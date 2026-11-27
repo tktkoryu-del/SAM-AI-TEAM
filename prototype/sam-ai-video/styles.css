@@ -7,3 +7,7 @@ button,select,textarea{font-family:inherit}
 textarea{font-family:inherit;font-size:14px;line-height:1.8}
 .upload-zone.dragging{border-color:var(--purple);background:#9b7bff12}
 button:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+
+
+/* SAM community rewards preview */
+.community-section{max-width:1180px;margin:0 auto;padding:55px 28px 70px;display:grid;grid-template-columns:1.1fr .9fr;gap:28px;align-items:center;border-top:1px solid var(--line)}.community-copy h2{font-size:clamp(25px,3vw,36px);line-height:1.45;margin:15px 0}.community-copy p{font-size:13px;line-height:2;color:#aab3c5;max-width:620px}.community-youtube,.community-submit{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:10px;padding:13px 18px;background:linear-gradient(110deg,#9a78ef,#6d8df4);color:#fff;font-weight:700;font-size:12px;margin-top:12px}.community-quiz{display:flex;flex-direction:column;gap:13px}.community-quiz>strong{font-size:15px;line-height:1.7}.community-option{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:9px;padding:11px;color:#dce2ee;font-size:12px}.community-option input{accent-color:#9a78ef}.community-submit{cursor:pointer;font-family:inherit}.community-quiz small{font-size:10px;line-height:1.8;color:#929db1}@media(max-width:760px){.community-section{grid-template-columns:1fr;padding:45px 18px}}
