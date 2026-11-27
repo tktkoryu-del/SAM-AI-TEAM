@@ -40,7 +40,7 @@ npm run typecheck
 - `api/projects/[id].ts`: owner-scoped project update and deletion.
 - `api/config.ts`: exposes only the public Supabase URL and anon key needed by the browser client.
 - `api/wallet/ledger.ts`: authenticated read-only recent credit ledger.
-- `api/assets/upload-url.ts` and `api/assets/finalize.ts`: owner-scoped signed upload and server-side metadata verification for private Supabase Storage (8 MB image limit).
+- `api/assets/upload-url.ts`, `api/assets/finalize.ts`, and `api/assets/download-url.ts`: owner-scoped signed upload, server-side metadata verification, and short-lived private download URLs for Supabase Storage (8 MB image limit).
 - `api/assets/index.ts`: owner-scoped listing of finalized assets only.
 - `api/generations/index.ts` and `api/generations/[id].ts`: owner-scoped job history/status; creation remains fail-closed until provider, pricing, durable queue, and integration tests are verified.
 - `api/admin/overview.ts`: database-backed admin metrics, restricted to the server-resolved admin role.
