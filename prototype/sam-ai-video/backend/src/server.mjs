@@ -278,6 +278,10 @@ export function createMemoryCreditReservationRepository() {
     wallets.set(userId, value);
     return value;
   }
+  function balance(userId) {
+    const value = account(userId);
+    return { available: value.available, reserved: value.reserved, total: value.available + value.reserved };
+  }
 
   return Object.freeze({
     setOpeningBalance(userId, amount) {
@@ -286,10 +290,7 @@ export function createMemoryCreditReservationRepository() {
       if (wallets.has(userId)) throw new Error("Opening balance can only be set once.");
       wallets.set(userId, { available: amount, reserved: 0 });
     },
-    getBalance(userId) {
-      const value = account(userId);
-      return { available: value.available, reserved: value.reserved, total: value.available + value.reserved };
-    },
+    getBalance(userId) { return balance(userId); },
     reserve(userId, amount, key) {
       valid(userId, amount, key);
       const fingerprint = "reserve:" + amount;
@@ -308,7 +309,7 @@ export function createMemoryCreditReservationRepository() {
         createdAt: new Date().toISOString()
       });
       reservations.set(reservation.id, reservation);
-      return record(userId, key, fingerprint, { reservation, balance: this.getBalance(userId) });
+      return record(userId, key, fingerprint, { reservation, balance: balance(userId) });
     },
     release(userId, reservationId, key) {
       valid(userId, 1, key);
@@ -335,7 +336,9 @@ export function createMemoryCreditReservationRepository() {
       return record(userId, key, fingerprint, { reservation: updated, balance: this.getBalance(userId) });
     },
     settle(userId, reservationId, actualCost, key) {
-      valid(userId, actualCost, key);
+      if (typeof userId !== "string" || !userId.trim()) throw new TypeError("A userId is required.");
+      if (!Number.isSafeInteger(actualCost) || actualCost < 0) throw new TypeError("Actual cost must be a non-negative safe integer.");
+      if (typeof key !== "string" || key.length < 8 || key.length > 128) throw new TypeError("A valid idempotency key is required.");
       if (typeof reservationId !== "string" || !reservationId) throw new TypeError("A reservationId is required.");
       const fingerprint = "settle:" + reservationId + ":" + actualCost;
       const previous = replay(userId, key, fingerprint);
