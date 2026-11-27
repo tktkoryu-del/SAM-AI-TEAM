@@ -26,14 +26,15 @@ export async function applyCreditMovement(input: {
 
   return withTransaction(async client => {
     const previous = await client.query(
-      "SELECT user_id, entry_type, amount FROM credit_ledger WHERE idempotency_key=$1",
+      "SELECT user_id, entry_type, amount, reserved_delta FROM credit_ledger WHERE idempotency_key=$1",
       [input.idempotencyKey],
     );
     if (previous.rows[0]) {
       const row = previous.rows[0];
       const expectedType = input.action;
-      const expectedAmount = input.action === "refund" ? input.amount.toString() : (-input.amount).toString();
-      if (row.user_id !== input.userId || row.entry_type !== expectedType || String(row.amount) !== expectedAmount) {
+      const expectedAmount = input.action === "refund" ? input.amount.toString() : (input.action === "capture" ? "0" : (-input.amount).toString());
+      const expectedReservedDelta = input.action === "reserve" ? input.amount.toString() : (-input.amount).toString();
+      if (row.user_id !== input.userId || row.entry_type !== expectedType || String(row.amount) !== expectedAmount || String(row.reserved_delta) !== expectedReservedDelta) {
         throw new Error("idempotency_conflict");
       }
       const wallet = await client.query(
@@ -58,14 +59,17 @@ export async function applyCreditMovement(input: {
     let nextAvailable = available;
     let nextReserved = reserved;
     let ledgerAmount = -input.amount;
+    let reservedDelta = input.amount;
 
     if (input.action === "reserve") {
       if (available < input.amount) throw new Error("insufficient_credits");
       nextAvailable -= input.amount;
       nextReserved += input.amount;
     } else {
+      reservedDelta = -input.amount;
       if (reserved < input.amount) throw new Error("insufficient_reserved_credits");
       nextReserved -= input.amount;
+      if (input.action === "capture") ledgerAmount = 0n;
       if (input.action === "refund") {
         nextAvailable += input.amount;
         ledgerAmount = input.amount;
@@ -77,8 +81,8 @@ export async function applyCreditMovement(input: {
       [nextAvailable.toString(), nextReserved.toString(), input.userId],
     );
     await client.query(
-      "INSERT INTO credit_ledger (user_id, job_id, entry_type, amount, idempotency_key, note) VALUES ($1,$2,$3,$4,$5,$6)",
-      [input.userId, input.jobId || null, input.action, ledgerAmount.toString(), input.idempotencyKey, input.note || null],
+      "INSERT INTO credit_ledger (user_id, job_id, entry_type, amount, reserved_delta, idempotency_key, note) VALUES ($1,$2,$3,$4,$5,$6,$7)",
+      [input.userId, input.jobId || null, input.action, ledgerAmount.toString(), reservedDelta.toString(), input.idempotencyKey, input.note || null],
     );
 
     return {
