@@ -22,7 +22,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const duration = Number(body.durationSeconds ?? 5);
       const quality = body.qualityPreset === "high" ? "high" : "standard";
       const supplied = body.featureSettings && typeof body.featureSettings === "object" ? body.featureSettings : {};
-      const features = { lipSync: supplied.lipSync !== false, captions: supplied.captions !== false, music: supplied.music === true, effects: supplied.effects === true };
+      const features = { lipSync: supplied.lipSync === true, captions: supplied.captions === true, music: supplied.music === true, effects: supplied.effects === true };
       if (!prompt || prompt.length > 2000) return res.status(400).json({ error: "invalid_prompt", maxLength: 2000 });
       if (!["16:9", "9:16", "1:1"].includes(aspect) || ![5, 8, 10, 30].includes(duration)) return res.status(400).json({ error: "invalid_project_settings" });
       const result = await getPool().query(
