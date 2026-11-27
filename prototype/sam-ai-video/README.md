@@ -1,11 +1,38 @@
-# SAM AI VIDEO — UI prototype
+# SAM AI VIDEO — UI and local backend prototype
 
-A static, responsive, trilingual (Arabic RTL / Turkish / English) front-end prototype for the SAM AI VIDEO product.
+A static, responsive, trilingual (Arabic RTL / Turkish / English) front-end prototype plus a dependency-free local mock API.
 
-## Run locally
+## Run the UI
 Open `index.html` in a modern browser. No build step or package installation is required.
 
-## Included
+## Run the local mock API
+Requires Node.js 22 or newer:
+
+```bash
+cd backend
+npm test
+npm start
+```
+
+The API listens only on `127.0.0.1:8787` by default.
+
+### Local endpoints
+- `GET /api/v1/health` — reports `mode: local-mock` and `generationEnabled: false`.
+- `POST /api/v1/generations` — validates prompt/settings and creates an in-memory preview job. Requires an `Idempotency-Key` header.
+- `GET /api/v1/generations/{jobId}` — reads a mock job while the local process remains running.
+
+Example request:
+
+```bash
+curl -X POST http://127.0.0.1:8787/api/v1/generations \
+  -H 'content-type: application/json' \
+  -H 'Idempotency-Key: local-demo-0001' \
+  -d '{"prompt":"A cinematic sunrise over the sea","aspectRatio":"16:9","durationSeconds":5,"style":"cinematic"}'
+```
+
+**Important:** this is a local engineering scaffold only. It has no authentication, database, persistent queue, storage, provider integration, wallet, or payment processing. It does not upload files or generate a video. Never expose it publicly or use it as a production API.
+
+## Included UI features
 - Landing page and product positioning
 - Prompt composer with character counter
 - Local image preview with file type and 8 MB size validation
@@ -15,22 +42,21 @@ Open `index.html` in a modern browser. No build step or package installation is 
 - Clear UI-only notice: no AI provider, authentication, billing, storage or video rendering is connected
 
 ## Automated checks
-Run the dependency-free checks with Node.js 22 or newer:
+Run the checks with Node.js 22 or newer:
 
 ```bash
 node --check app.js
 node --test tests/smoke.test.mjs
+cd backend && npm test
 ```
 
-GitHub Actions runs these checks on pushes to the prototype branch and pull requests targeting `main`.
+GitHub Actions runs client syntax, UI smoke tests, backend syntax and backend API tests on pushes to the prototype branch and pull requests targeting `main`.
 
-## Important
-The Generate button intentionally does not call a fake generator. It validates the prompt and explains that a real generation engine still needs to be integrated. Do not advertise this prototype as a live video-generation service.
-
-## Next engineering steps
-1. Confirm the application repository and hosting target.
-2. Select a real video provider and verify API capabilities, pricing, and commercial terms.
-3. Add server-side job orchestration and private object storage.
-4. Add authentication, database, usage ledger, and admin authorization.
-5. Add payment provider only after legal and payout eligibility checks.
-6. Add automated tests and deploy a private preview before production approval.
+## Production integration gates
+1. Configure an application host and private deployment target.
+2. Select identity, database, queue, and private object storage services.
+3. Select a real video provider and verify its current API capabilities, pricing, data terms and commercial rights.
+4. Add server-side authentication, authorization, quotas and persistent idempotent jobs.
+5. Add wallet ledger and payment processing only after legal and payout eligibility checks.
+6. Run security, integration and end-to-end tests, then a private preview.
+7. Obtain explicit owner approval before production deployment or payment activation.
