@@ -15,7 +15,10 @@
       const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
       const ctx=canvas.getContext("2d");
       if(!ctx){reject(new Error("تعذر تشغيل مساحة رسم الفيديو على هذا الجهاز."));return;}
-      const stream=canvas.captureStream(30);
+      const videoStream=canvas.captureStream(30);
+      let audioContext=null,audioStream=null,oscillators=[];
+      try{audioContext=new(window.AudioContext||window.webkitAudioContext)();const destination=audioContext.createMediaStreamDestination();const master=audioContext.createGain();master.gain.value=0.035;master.connect(destination);[130.81,164.81,196,261.63].forEach((frequency,index)=>{const oscillator=audioContext.createOscillator(),gain=audioContext.createGain();oscillator.type=index===0?"sine":"triangle";oscillator.frequency.value=frequency;gain.gain.value=index===0?0.28:0.12;oscillator.connect(gain);gain.connect(master);oscillator.start();oscillators.push(oscillator);});audioStream=destination.stream;}catch{}
+      const stream=new MediaStream([...videoStream.getVideoTracks(),...(audioStream?.getAudioTracks()||[])]);
       const candidates=["video/mp4;codecs=avc1.42E01E","video/mp4","video/webm;codecs=vp8","video/webm"];
       const mime=candidates.find(t=>{try{return MediaRecorder.isTypeSupported(t);}catch{return false;}});
       if(!mime){stream.getTracks().forEach(t=>t.stop());reject(new Error("هذا المتصفح لا يدعم تصدير MP4 أو WebM. حدّث Safari أو جرّب Chrome."));return;}
@@ -23,7 +26,7 @@
       try{recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:4000000});}
       catch(e){stream.getTracks().forEach(t=>t.stop());reject(new Error("تعذر بدء تسجيل الفيديو بهذا الترميز: "+e.message));return;}
       const chunks=[];let stopped=false;
-      const cleanup=()=>{if(stopped)return;stopped=true;stream.getTracks().forEach(t=>t.stop());};
+      const cleanup=()=>{if(stopped)return;stopped=true;stream.getTracks().forEach(t=>t.stop());oscillators.forEach(o=>{try{o.stop();}catch{}});audioContext?.close().catch(()=>{});};
       recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
       recorder.onerror=e=>{cleanup();reject(new Error("حدث خطأ أثناء تسجيل الفيديو."));};
       recorder.onstop=()=>{
@@ -54,14 +57,14 @@
     });
   }
   document.addEventListener("click",async event=>{
-    const button=event.target.closest("#generateBtn");if(!button)return;
+    const button=event.target.closest("#createSimpleAnimationBtn");if(!button)return;
     event.preventDefault();event.stopImmediatePropagation();
     const prompt=$("prompt")?.value?.trim()||"", result=$("previewResult");
     if(!prompt){if(result){result.hidden=false;result.textContent="اكتب وصف الفيديو أولاً."; }return;}
     const duration=Math.max(3,Math.min(30,Number($("durationSeconds")?.value||8)));
     const ratio=$("aspectRatio")?.value||"16:9";
-    const original=button.innerHTML;button.disabled=true;button.textContent="جارٍ إنشاء الفيديو محلياً…";
-    if(result){result.hidden=false;result.textContent="يجري إنشاء الفيديو على جهازك. انتظر حتى يكتمل التسجيل.";}
+    const original=button.innerHTML;button.disabled=true;button.textContent="جارٍ إنشاء الرسوم المتحركة…";
+    if(result){result.hidden=false;result.textContent="يجري إنشاء رسوم متحركة نصية محلياً مع ترجمة مرئية وموسيقى أصلية بسيطة. هذا ليس توليد مشاهد واقعية بالذكاء الاصطناعي.";}
     try{
       const {blob,mime}=await renderVideo({prompt,duration,ratio});
       const ext=mime.includes("mp4")?"mp4":"webm";
@@ -71,7 +74,7 @@
       preview.onerror=()=>{if(result){const msg=document.createElement("p");msg.textContent="تم إنشاء الملف، لكن معاينته غير مدعومة في هذا المتصفح. استخدم زر التنزيل وافتحه من تطبيق الملفات.";result.appendChild(msg);}};
       if(result){result.replaceChildren(document.createTextNode("اكتمل إنشاء الفيديو. "),link,preview);result.hidden=false;}
       preview.load();
-      window.showToast?.("اكتمل الفيديو — صيغة "+ext.toUpperCase());
+      window.showToast?.("اكتملت الرسوم المتحركة — "+ext.toUpperCase());
     }catch(error){if(result){result.textContent=error.message||"تعذر إنشاء الفيديو المحلي.";result.hidden=false;}else alert(error.message);}
     finally{button.disabled=false;button.innerHTML=original;}
   },true);
