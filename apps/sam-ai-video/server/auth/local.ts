@@ -1,4 +1,4 @@
-import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
 import { SignJWT, jwtVerify } from "jose";
 import { getPool } from "../db";
 import type { TokenVerifier, VerifiedIdentity } from "./contracts";
@@ -49,12 +49,11 @@ export async function registerLocalAccount(email: string, password: string) {
   const client = await getPool().connect();
   try {
     await client.query("BEGIN");
-    const user = await client.query(
-      "INSERT INTO app_users (email,auth_subject) VALUES ($1,'local-pending') RETURNING id,email",
-      [normalized],
+    const id = randomUUID();
+    await client.query(
+      "INSERT INTO app_users (id,email,auth_subject) VALUES ($1,$2,$3)",
+      [id, normalized, "local:" + id],
     );
-    const id = user.rows[0].id as string;
-    await client.query("UPDATE app_users SET auth_subject=$1 WHERE id=$2", ["local:" + id, id]);
     await client.query("INSERT INTO auth_credentials(user_id,password_salt,password_hash) VALUES($1,$2,$3)", [id,salt,hash]);
     await client.query("INSERT INTO wallets(user_id) VALUES($1) ON CONFLICT(user_id) DO NOTHING", [id]);
     await client.query("COMMIT");
