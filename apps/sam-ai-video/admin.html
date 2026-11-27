@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080b16"><meta name="description" content="SAM AI TEAM administration">
+<title>SAM AI TEAM — الإدارة</title>
+<link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./portal.css">
+</head>
+<body data-page="admin">
+<div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
+<div id="portalRoot"><header class="portal-head"><a class="brand" href="./index.html"><span class="brand-mark">S</span><span>SAM <b>AI VIDEO</b></span></a><nav><a href="./index.html">الرئيسية</a><a href="./dashboard.html">حسابي</a><a href="./projects.html">المشاريع</a></nav></header>
+<main class="portal-main"><div class="portal-kicker">SAM AI TEAM / ADMIN</div><h1>لوحة الإدارة</h1><p class="portal-lead">مؤشرات تشغيلية وإدارة الأرصدة الداخلية. الوصول محمي بصلاحية المدير من قاعدة البيانات.</p>
+<p id="adminStatus" class="portal-note" role="status">جارٍ التحقق من الصلاحيات…</p>
+<section id="adminMetrics" class="portal-grid" aria-live="polite"></section>
+<section class="portal-card"><h2>منح رصيد داخلي</h2><p>تعديل محاسبي داخلي فقط، وليس دفعة مالية أو رصيداً نقدياً قابلاً للسحب.</p>
+<form id="grantForm" class="portal-form"><label>معرّف المستخدم<input name="userId" required placeholder="UUID"></label><label>عدد الأرصدة<input name="amount" type="number" min="1" max="999999999999" step="1" required></label><button class="primary" type="submit">تأكيد المنح</button></form><p id="grantStatus" role="status"></p></section>
+</main></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./auth-client.js"></script><script src="./admin.js"></script>
+</body></html>
