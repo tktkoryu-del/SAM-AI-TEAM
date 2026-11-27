@@ -33,7 +33,7 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
     capabilities: {
       persistentProjects: databaseConnected && authenticationConfigured,
       privateAssetStorage: databaseConnected && storageConfigured,
-      videoGeneration: false,
+      videoGeneration: videoProviderConfigured,
       payments: false,
     },
     note: "Database connectivity is checked with SELECT 1. Provider credentials and video/payment operations are not exercised by this endpoint.",

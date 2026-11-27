@@ -22,7 +22,7 @@ All portal pages share `portal.css` and `portal.js`. Navigation is linked from t
 - Database migrations `001`–`006`: core schema, user projects, duration options, project settings, transactional credit ledger, and asset upload states. Review and apply in order to a dedicated database.
 - `server/auth/contracts.ts` and `server/auth/supabase.ts`: Supabase JWT signature/issuer/audience verification plus authoritative email-confirmation lookup through Supabase Auth.
 - `server/billing/credits.ts`: pure credit mutation validation.
-- `server/billing/service.ts`: transactional PostgreSQL generation credit reservation, capture, and refund with wallet row locks and idempotency.
+- `server/billing/service.ts`: transactional PostgreSQL generation credit reservation, capture, and refund with wallet row locks and idempotency.\n- `server/generation/agnes.ts`: server-side Agnes Video 2.5 Flash adapter for asynchronous text-to-video and first-frame keyframe jobs; provider keys stay server-side.
 - `server/API_CONTRACT.md`: authenticated API surface and release blockers.
 
 ## Run locally
@@ -42,7 +42,7 @@ npm run typecheck
 - `api/wallet/ledger.ts`: authenticated read-only recent credit ledger.
 - `api/assets/upload-url.ts`, `api/assets/finalize.ts`, and `api/assets/download-url.ts`: owner-scoped signed upload, server-side metadata verification, and short-lived private download URLs for Supabase Storage (8 MB image limit).
 - `api/assets/index.ts`: owner-scoped listing of finalized assets only.
-- `api/generations/index.ts` and `api/generations/[id].ts`: owner-scoped job history/status; creation remains fail-closed until provider, pricing, durable queue, and integration tests are verified.
+- `api/generations/index.ts` and `api/generations/[id].ts`: owner-scoped asynchronous generation submission, status polling, and private MP4 persistence when the Agnes key is configured. Provider calls are not made when configuration is absent.
 - `api/admin/overview.ts`: database-backed admin metrics, restricted to the server-resolved admin role.
 - `api/admin/credits/grant.ts`: audited, idempotent admin-only credit grants.
 - `docs/ADMIN_BOOTSTRAP.md`: secure manual first-admin provisioning procedure.
@@ -51,7 +51,7 @@ npm run typecheck
 - Project records retain aspect ratio, duration, quality preset, and feature toggles.
 
 - `server/db.ts`: PostgreSQL pool and safe user provisioning with wallet initialization.\n- Apply migrations in order: `database/migrations/001_init.sql`, `002_user_projects.sql`, `003_duration_options.sql`, `004_project_settings.sql`, `005_transactional_credits.sql`, then `006_asset_upload_state.sql`.
-- Required server variables: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server only), `OBJECT_STORAGE_BUCKET`, and optionally `SUPABASE_JWT_ISSUER`, `AUTH_AUDIENCE`, `DATABASE_SSL`.
+- Required server variables for the current live configuration: `DATABASE_URL`, `AUTH_MODE=local`, `AUTH_JWT_SECRET` (at least 48 characters), and `OBJECT_STORAGE_MODE=database`. For video generation also set `VIDEO_PROVIDER=agnes` and `AGNES_API_KEY` (server only). Optional provider settings: `AGNES_API_BASE` (defaults to `https://apihub.agnes-ai.com`) and `AGNES_VIDEO_MODEL` (defaults to `agnes-video-2.5-flash`). For Supabase auth/storage, configure the corresponding `SUPABASE_*` variables and private bucket.
 - API routes fail closed when auth is missing and return unavailable when the database is not configured.
 
 ## Local draft workspace
@@ -60,7 +60,7 @@ The studio can save prompt drafts in browser localStorage. The projects page lis
 Manual browser test checklist: see `workspace-tests.md`.
 
 ## Verified limitations
-- The interface is a prototype; no real text-to-video, image-to-video, Arabic TTS, lip-sync, subtitle rendering, music mixing, or MP4 export is connected.
+- The web interface is live. The backend includes an Agnes Video 2.5 Flash adapter for text-to-video and first-frame keyframe generation, asynchronous status polling, and private MP4 storage. Live health currently reports database, local authentication, and database-backed asset storage as configured; it reports the video provider as NOT configured until `VIDEO_PROVIDER=agnes` and `AGNES_API_KEY` are present. Arabic TTS, lip-sync, subtitle rendering, music mixing, and timeline editing are not connected.
 - Authentication, account provisioning, persistent projects, private uploads, and admin authorization have code paths but require configured Supabase/PostgreSQL services and live integration tests. Upload completion now uses a server-side storage metadata check; no live storage integration test has been run.
 - Payments, subscriptions, checkout, and payouts are not enabled. Transactional credit service primitives are present but are not exposed to clients and have not been integration-tested.
 - Social URLs already present on the landing page are retained as existing project configuration; other portal pages do not invent new social destinations.

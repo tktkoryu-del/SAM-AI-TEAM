@@ -11,6 +11,12 @@ describe("Agnes free video adapter",()=>{
   expect(options.headers.Authorization).toBe("Bearer test-key");
   expect(JSON.parse(options.body)).toMatchObject({model:"agnes-video-2.5-flash",prompt:"A cinematic scene",mode:"text",seconds:"8",size:"720P",aspect_ratio:"16:9"});
  });
+ it("submits a reference image using the documented keyframe mode",async()=>{
+  fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({video_id:"keyframe-123"}),{status:200}));
+  await expect(submitAgnesVideo({prompt:"Animate this opening frame",duration:8,aspectRatio:"9:16",firstFrameDataUrl:"data:image/png;base64,aGVsbG8="})).resolves.toBe("keyframe-123");
+  const body=JSON.parse(fetchMock.mock.calls[0][1].body);
+  expect(body).toMatchObject({mode:"keyframe",first_frame:"data:image/png;base64,aGVsbG8=",seconds:"8",aspect_ratio:"9:16"});
+ });
  it("polls with model_name and reads completed video URL",async()=>{
   fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({status:"completed",progress:100,video_url:"https://cdn.agnes-ai.com/video.mp4"}),{status:200}));
   const result=await pollAgnesVideo("task-123");
