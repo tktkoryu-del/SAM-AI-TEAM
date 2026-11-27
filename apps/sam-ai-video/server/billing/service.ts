@@ -1,5 +1,6 @@
 import { withTransaction } from "../db";
 import { calculateGenerationSettlement } from "./settlement";
+import { assertGenerationReplayMatches } from "./idempotency";
 
 export interface ReserveGenerationInput {
   userId: string;
@@ -32,10 +33,10 @@ export async function reserveGeneration(input: ReserveGenerationInput) {
     );
     if (existing.rows[0]) {
       const job = existing.rows[0];
-      if (job.prompt !== prompt || Number(job.duration_seconds) !== input.durationSeconds ||
-          job.aspect_ratio !== input.aspectRatio || BigInt(job.reserved_credits) !== input.reservedCredits) {
-        throw new Error("IDEMPOTENCY_CONFLICT");
-      }
+      assertGenerationReplayMatches(job, {
+        prompt, durationSeconds: input.durationSeconds, aspectRatio: input.aspectRatio,
+        reservedCredits: input.reservedCredits,
+      });
       return { job, replayed: true };
     }
     if (BigInt(wallet.rows[0].available_credits) < input.reservedCredits) throw new Error("INSUFFICIENT_CREDITS");
