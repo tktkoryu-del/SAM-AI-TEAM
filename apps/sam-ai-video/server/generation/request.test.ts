@@ -10,7 +10,7 @@ describe("parseGenerationRequest", () => {
   });
 
   it("accepts every supported duration and aspect ratio", () => {
-    for (const duration of [5, 8, 10]) {
+    for (const duration of [5, 8, 10, 30]) {
       for (const aspectRatio of ["16:9", "9:16", "1:1"]) {
         expect(parseGenerationRequest({ prompt: "scene", duration, aspectRatio }).ok).toBe(true);
       }
