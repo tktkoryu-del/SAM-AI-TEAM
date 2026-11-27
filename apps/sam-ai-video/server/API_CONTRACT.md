@@ -34,7 +34,7 @@ These contracts describe the backend boundary. Some routes are implemented in th
 6. Use row locks or conditional updates to prevent concurrent overspending.
 
 ## Release blockers
-- Choose and configure an identity provider and implement its SDK-backed verifier.
+- Configure Supabase Auth, verify the production JWT signing algorithm/issuer, and test the Auth user lookup against a live project.
 - Provision a PostgreSQL database and run reviewed migrations.
 - Implement persistence/repository transactions and integration tests.
 - Configure private object storage and signed upload/download URLs.
