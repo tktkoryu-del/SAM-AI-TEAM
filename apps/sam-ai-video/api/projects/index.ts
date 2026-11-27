@@ -21,7 +21,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const aspect = typeof body.aspectRatio === "string" ? body.aspectRatio : "16:9";
       const duration = Number(body.durationSeconds ?? 5);
       if (!prompt || prompt.length > 2000) return res.status(400).json({ error: "invalid_prompt", maxLength: 2000 });
-      if (!["16:9", "9:16", "1:1"].includes(aspect) || ![5, 10].includes(duration)) return res.status(400).json({ error: "invalid_project_settings" });
+      if (!["16:9", "9:16", "1:1"].includes(aspect) || ![5, 8, 10].includes(duration)) return res.status(400).json({ error: "invalid_project_settings" });
       const result = await getPool().query(
         "INSERT INTO user_projects (user_id, title, prompt, aspect_ratio, duration_seconds) VALUES ($1,$2,$3,$4,$5) RETURNING id, title, prompt, aspect_ratio, duration_seconds, created_at, updated_at",
         [user.id, title || "مشروع جديد", prompt, aspect, duration],
