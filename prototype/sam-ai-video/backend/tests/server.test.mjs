@@ -110,3 +110,21 @@ test("invalid JSON and unknown routes return safe errors", async t => {
   assert.equal(missing.status, 404);
   assert.equal((await missing.json()).error.code, "NOT_FOUND");
 });
+
+
+test("duration must be a number, not a numeric string", () => {
+  assert.equal(validateGeneration({ prompt: "A scene", durationSeconds: "5" }).code, "UNSUPPORTED_DURATION");
+});
+
+test("oversized request bodies are rejected before JSON parsing", async t => {
+  const server = createApiServer();
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const response = await fetch(`http://127.0.0.1:${server.address().port}/api/v1/generations`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "idempotency-key": "large-body-0001" },
+    body: JSON.stringify({ prompt: "x".repeat(33 * 1024) })
+  });
+  assert.equal(response.status, 413);
+  assert.equal((await response.json()).error.code, "BODY_TOO_LARGE");
+});
