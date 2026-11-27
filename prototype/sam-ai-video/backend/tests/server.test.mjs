@@ -682,7 +682,7 @@ test("fal webhook verifier authenticates raw body with Ed25519 and enforces fres
   const userId = "sam-user";
   const timestamp = "1795800000";
   const bodyHash = createHash("sha256").update(rawBody).digest("hex");
-  const message = Buffer.from([requestId, userId, timestamp, bodyHash].join("\\n"), "utf8");
+  const message = Buffer.from([requestId, userId, timestamp, bodyHash].join("\n"), "utf8");
   const signature = sign(null, message, privateKey).toString("hex");
   const headers = {
     "X-Fal-Webhook-Request-Id": requestId,
