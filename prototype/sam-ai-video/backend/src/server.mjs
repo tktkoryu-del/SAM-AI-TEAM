@@ -245,3 +245,127 @@ export function createMemoryWalletRepository() {
     getLedger(userId) { return (ledger.get(userId) ?? []).map(entry => ({ ...entry })); }
   });
 }
+
+
+// Credit reservation lifecycle reference adapter. Process-local only; production
+// must perform each transition under a database transaction and row lock.
+export function createMemoryCreditReservationRepository() {
+  const wallets = new Map();
+  const reservations = new Map();
+  const operations = new Map();
+
+  function valid(userId, amount, key) {
+    if (typeof userId !== "string" || !userId.trim()) throw new TypeError("A userId is required.");
+    if (!Number.isSafeInteger(amount) || amount <= 0) throw new TypeError("Amount must be a positive safe integer.");
+    if (typeof key !== "string" || key.length < 8 || key.length > 128) throw new TypeError("A valid idempotency key is required.");
+  }
+  function replay(userId, key, fingerprint) {
+    const previous = operations.get(userId + ":" + key);
+    if (!previous) return null;
+    if (previous.fingerprint !== fingerprint) {
+      const error = new Error("Idempotency key was reused with a different reservation operation.");
+      error.code = "IDEMPOTENCY_KEY_REUSED";
+      throw error;
+    }
+    return { ...previous.result, reused: true };
+  }
+  function record(userId, key, fingerprint, result) {
+    operations.set(userId + ":" + key, { fingerprint, result });
+    return { ...result, reused: false };
+  }
+  function account(userId) {
+    const value = wallets.get(userId) ?? { available: 0, reserved: 0 };
+    wallets.set(userId, value);
+    return value;
+  }
+
+  return Object.freeze({
+    setOpeningBalance(userId, amount) {
+      if (typeof userId !== "string" || !userId.trim()) throw new TypeError("A userId is required.");
+      if (!Number.isSafeInteger(amount) || amount < 0) throw new TypeError("Opening balance must be a non-negative safe integer.");
+      if (wallets.has(userId)) throw new Error("Opening balance can only be set once.");
+      wallets.set(userId, { available: amount, reserved: 0 });
+    },
+    getBalance(userId) {
+      const value = account(userId);
+      return { available: value.available, reserved: value.reserved, total: value.available + value.reserved };
+    },
+    reserve(userId, amount, key) {
+      valid(userId, amount, key);
+      const fingerprint = "reserve:" + amount;
+      const previous = replay(userId, key, fingerprint);
+      if (previous) return previous;
+      const value = account(userId);
+      if (value.available < amount) {
+        const error = new Error("Insufficient available credits.");
+        error.code = "INSUFFICIENT_CREDITS";
+        throw error;
+      }
+      value.available -= amount;
+      value.reserved += amount;
+      const reservation = Object.freeze({
+        id: randomUUID(), userId, amount, status: "reserved",
+        createdAt: new Date().toISOString()
+      });
+      reservations.set(reservation.id, reservation);
+      return record(userId, key, fingerprint, { reservation, balance: this.getBalance(userId) });
+    },
+    release(userId, reservationId, key) {
+      valid(userId, 1, key);
+      if (typeof reservationId !== "string" || !reservationId) throw new TypeError("A reservationId is required.");
+      const fingerprint = "release:" + reservationId;
+      const previous = replay(userId, key, fingerprint);
+      if (previous) return previous;
+      const reservation = reservations.get(reservationId);
+      if (!reservation || reservation.userId !== userId) {
+        const error = new Error("Reservation not found.");
+        error.code = "RESERVATION_NOT_FOUND";
+        throw error;
+      }
+      if (reservation.status !== "reserved") {
+        const error = new Error("Reservation is already finalized.");
+        error.code = "RESERVATION_FINALIZED";
+        throw error;
+      }
+      const value = account(userId);
+      value.reserved -= reservation.amount;
+      value.available += reservation.amount;
+      const updated = Object.freeze({ ...reservation, status: "released", finalizedAt: new Date().toISOString() });
+      reservations.set(reservationId, updated);
+      return record(userId, key, fingerprint, { reservation: updated, balance: this.getBalance(userId) });
+    },
+    settle(userId, reservationId, actualCost, key) {
+      valid(userId, actualCost, key);
+      if (typeof reservationId !== "string" || !reservationId) throw new TypeError("A reservationId is required.");
+      const fingerprint = "settle:" + reservationId + ":" + actualCost;
+      const previous = replay(userId, key, fingerprint);
+      if (previous) return previous;
+      const reservation = reservations.get(reservationId);
+      if (!reservation || reservation.userId !== userId) {
+        const error = new Error("Reservation not found.");
+        error.code = "RESERVATION_NOT_FOUND";
+        throw error;
+      }
+      if (reservation.status !== "reserved") {
+        const error = new Error("Reservation is already finalized.");
+        error.code = "RESERVATION_FINALIZED";
+        throw error;
+      }
+      if (actualCost > reservation.amount) {
+        const error = new Error("Actual cost exceeds reserved credits.");
+        error.code = "ACTUAL_COST_EXCEEDS_RESERVATION";
+        throw error;
+      }
+      const value = account(userId);
+      value.reserved -= reservation.amount;
+      value.available += reservation.amount - actualCost;
+      const updated = Object.freeze({
+        ...reservation, status: "settled", actualCost,
+        refunded: reservation.amount - actualCost,
+        finalizedAt: new Date().toISOString()
+      });
+      reservations.set(reservationId, updated);
+      return record(userId, key, fingerprint, { reservation: updated, balance: this.getBalance(userId) });
+    }
+  });
+}
