@@ -1,0 +1,29 @@
+name: SAM AI VIDEO backend checks
+
+on:
+  pull_request:
+    paths:
+      - "apps/sam-ai-video/**"
+      - ".github/workflows/sam-ai-video-checks.yml"
+  push:
+    branches:
+      - feat/sam-ai-video-mvp
+    paths:
+      - "apps/sam-ai-video/**"
+      - ".github/workflows/sam-ai-video-checks.yml"
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/sam-ai-video
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/sam-ai-video/package-lock.json
+      - run: npm install --ignore-scripts
+      - run: npm run typecheck
