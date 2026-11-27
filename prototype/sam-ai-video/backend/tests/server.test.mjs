@@ -243,3 +243,13 @@ test("concurrent identical requests create only one canonical mock job", async t
   assert.equal(bodies.filter(body => body.reused === false).length, 1);
   assert.equal(bodies.filter(body => body.reused === true).length, 1);
 });
+
+
+test("database design prevents cross-tenant source asset attachment", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { fileURLToPath } = await import("node:url");
+  const sqlPath = fileURLToPath(new URL("../../../../docs/projects/SAM_AI_VIDEO/database/001_initial_schema.sql", import.meta.url));
+  const sql = await readFile(sqlPath, "utf8");
+  assert.match(sql, /unique \(id, user_id\)/i);
+  assert.match(sql, /foreign key \(source_asset_id, user_id\) references assets\(id, user_id\)/i);
+});
