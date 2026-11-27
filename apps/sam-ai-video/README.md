@@ -22,7 +22,8 @@ All portal pages share `portal.css` and `portal.js`. Navigation is linked from t
 - Database migrations `001`–`006`: core schema, user projects, duration options, project settings, transactional credit ledger, and asset upload states. Review and apply in order to a dedicated database.
 - `server/auth/contracts.ts` and `server/auth/supabase.ts`: Supabase JWT signature/issuer/audience verification plus authoritative email-confirmation lookup through Supabase Auth.
 - `server/billing/credits.ts`: pure credit mutation validation.
-- `server/billing/service.ts`: transactional PostgreSQL generation credit reservation, capture, and refund with wallet row locks and idempotency.\n- `server/generation/agnes.ts`: server-side Agnes Video 2.5 Flash adapter for asynchronous text-to-video and first-frame keyframe jobs; provider keys stay server-side.
+- `server/billing/service.ts`: transactional PostgreSQL generation credit reservation, capture, and refund with wallet row locks and idempotency.
+- `server/generation/agnes.ts`: server-side Agnes Video 2.5 Flash adapter for asynchronous text-to-video and first-frame keyframe jobs; provider keys stay server-side.
 - `server/API_CONTRACT.md`: authenticated API surface and release blockers.
 
 ## Run locally
@@ -50,7 +51,8 @@ npm run typecheck
 - `.github/workflows/sam-ai-video-checks.yml`: CI typecheck and unit-test workflow.
 - Project records retain aspect ratio, duration, quality preset, and feature toggles.
 
-- `server/db.ts`: PostgreSQL pool and safe user provisioning with wallet initialization.\n- Apply migrations in order: `database/migrations/001_init.sql`, `002_user_projects.sql`, `003_duration_options.sql`, `004_project_settings.sql`, `005_transactional_credits.sql`, then `006_asset_upload_state.sql`.
+- `server/db.ts`: PostgreSQL pool and safe user provisioning with wallet initialization.
+- Apply migrations in order: `database/migrations/001_init.sql`, `002_user_projects.sql`, `003_duration_options.sql`, `004_project_settings.sql`, `005_transactional_credits.sql`, then `006_asset_upload_state.sql`.
 - Required server variables for the current live configuration: `DATABASE_URL`, `AUTH_MODE=local`, `AUTH_JWT_SECRET` (at least 48 characters), and `OBJECT_STORAGE_MODE=database`. For video generation also set `VIDEO_PROVIDER=agnes` and `AGNES_API_KEY` (server only). Optional provider settings: `AGNES_API_BASE` (defaults to `https://apihub.agnes-ai.com`) and `AGNES_VIDEO_MODEL` (defaults to `agnes-video-2.5-flash`). For Supabase auth/storage, configure the corresponding `SUPABASE_*` variables and private bucket.
 - API routes fail closed when auth is missing and return unavailable when the database is not configured.
 
