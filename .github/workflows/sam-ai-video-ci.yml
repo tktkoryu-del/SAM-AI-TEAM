@@ -1,0 +1,31 @@
+name: SAM AI VIDEO CI
+
+on:
+  push:
+    branches: [feat/sam-ai-video-mvp]
+    paths:
+      - "apps/sam-ai-video/**"
+      - ".github/workflows/sam-ai-video-ci.yml"
+  pull_request:
+    paths:
+      - "apps/sam-ai-video/**"
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/sam-ai-video
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/sam-ai-video/package.json
+      - name: Install dependencies
+        run: npm install
+      - name: TypeScript check
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
