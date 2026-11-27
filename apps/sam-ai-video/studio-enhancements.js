@@ -3,9 +3,9 @@
   const $ = id => document.getElementById(id);
   const languageKey = "sam-ai-video.language";
   const copy = {
-    ar: {lang:"TR / EN", hero:"إنشاء فيديوهات احترافية بالذكاء الاصطناعي", sub:"حوّل أفكارك ونصوصك وصورك إلى فيديوهات واقعية بجودة عالية", prompt:"وصف الفيديو (النص)", placeholder:"اكتب فكرة الفيديو هنا... مثال: رجل عربي يشرح عن الذكاء الاصطناعي في استوديو احترافي", aspect:"نسبة العرض", duration:"مدة الفيديو", sound:"الصوت", character:"الشخصية", captions:"إضافة ترجمة", music:"موسيقى خلفية", lips:"مزامنة الشفاه (قيد الربط)", effects:"مؤثرات بصرية", generate:"إنشاء الفيديو الآن", preview:"معاينة", save:"حفظ كمسودة", voice:"تحويل النص إلى صوت", wallet:"رصيدي", login:"سجّل الدخول لعرض رصيدك", voiceTitle:"معاينة الصوت العربي على جهازك", voiceNote:"معاينة مجانية باستخدام الأصوات المثبتة في المتصفح، وليست ملفاً صوتياً نهائياً للتنزيل.", voiceText:"النص المراد نطقه", voiceSelect:"الصوت المتاح", speak:"استمع للمعاينة", stop:"إيقاف الصوت", noVoice:"لم يعثر المتصفح على صوت عربي مثبت. يمكنك تثبيت صوت عربي في نظام التشغيل ثم إعادة فتح الصفحة.", localVoice:"هذه معاينة محلية؛ جودة الصوت وتوفر اللهجة يعتمدان على الأصوات المثبتة في جهازك.", providerReady:"توليد الفيديو: مفتاح Agnes مضبوط", providerMissing:"توليد الفيديو: أضف AGNES_API_KEY في Render", providerUnknown:"تعذر التحقق من إعداد محرك الفيديو.", projectsLogin:"سجّل الدخول لعرض مشاريع حسابك.", noProjects:"لا توجد مشاريع سحابية بعد."},
-    tr: {lang:"AR / EN", hero:"Yapay zekâ ile profesyonel videolar oluşturun", sub:"Fikirlerinizi, metinlerinizi ve görsellerinizi yüksek kaliteli videolara dönüştürün", prompt:"Video açıklaması", placeholder:"Video fikrinizi yazın...", aspect:"En-boy oranı", duration:"Video süresi", sound:"Ses", character:"Karakter", captions:"Altyazı ekle", music:"Arka plan müziği", lips:"Dudak senkronu (entegrasyon aşamasında)", effects:"Görsel efektler", generate:"Videoyu oluştur", preview:"Önizleme", save:"Taslak olarak kaydet", voice:"Metinden sese", wallet:"Bakiyem", login:"Bakiyenizi görmek için giriş yapın", voiceTitle:"Cihazınızda Arapça ses önizlemesi", voiceNote:"Tarayıcıda yüklü seslerle ücretsiz önizleme; indirilebilir son ses dosyası değildir.", voiceText:"Okunacak metin", voiceSelect:"Kullanılabilir ses", speak:"Önizlemeyi dinle", stop:"Sesi durdur", noVoice:"Tarayıcıda yüklü Arapça ses bulunamadı.", localVoice:"Bu yerel bir önizlemedir; ses kalitesi cihazınızdaki seslere bağlıdır.", providerReady:"Video üretimi: Agnes anahtarı ayarlı", providerMissing:"Video üretimi: Render ortamına AGNES_API_KEY ekleyin", providerUnknown:"Video motoru ayarları doğrulanamadı.", projectsLogin:"Projelerinizi görmek için giriş yapın.", noProjects:"Henüz bulut projesi yok."},
-    en: {lang:"AR / TR", hero:"Create professional videos with AI", sub:"Turn ideas, text and images into high-quality videos", prompt:"Video description", placeholder:"Describe your video idea...", aspect:"Aspect ratio", duration:"Video duration", sound:"Audio", character:"Character", captions:"Add captions", music:"Background music", lips:"Lip sync (integration pending)", effects:"Visual effects", generate:"Create video", preview:"Preview", save:"Save draft", voice:"Text to speech", wallet:"My balance", login:"Sign in to view your balance", voiceTitle:"Arabic voice preview on your device", voiceNote:"Free preview using voices installed in your browser; this is not a downloadable final audio file.", voiceText:"Text to speak", voiceSelect:"Available voice", speak:"Play preview", stop:"Stop audio", noVoice:"No installed Arabic voice was found in this browser.", localVoice:"This is a local preview; voice quality depends on voices installed on your device.", providerReady:"Video generation: Agnes key configured", providerMissing:"Video generation: add AGNES_API_KEY in Render", providerUnknown:"Could not verify video engine settings.", projectsLogin:"Sign in to view your account projects.", noProjects:"No cloud projects yet."}
+    ar: {lang:"TR / EN", hero:"إنشاء فيديوهات احترافية بالذكاء الاصطناعي", sub:"حوّل أفكارك ونصوصك وصورك إلى فيديوهات واقعية بجودة عالية", prompt:"وصف الفيديو (النص)", placeholder:"اكتب فكرة الفيديو هنا... مثال: رجل عربي يشرح عن الذكاء الاصطناعي في استوديو احترافي", aspect:"نسبة العرض", duration:"مدة الفيديو", sound:"الصوت", character:"الشخصية", captions:"إضافة ترجمة", music:"موسيقى خلفية", lips:"مزامنة الشفاه (قيد الربط)", effects:"مؤثرات بصرية", generate:"إنشاء الفيديو الآن", preview:"معاينة", save:"حفظ كمسودة", voice:"تحويل النص إلى صوت", wallet:"رصيدي", login:"سجّل الدخول لعرض رصيدك", voiceTitle:"معاينة الصوت العربي على جهازك", voiceNote:"معاينة مجانية باستخدام الأصوات المثبتة في المتصفح، وليست ملفاً صوتياً نهائياً للتنزيل.", voiceText:"النص المراد نطقه", voiceSelect:"الصوت المتاح", speak:"استمع للمعاينة", stop:"إيقاف الصوت", noVoice:"لم يعثر المتصفح على صوت عربي مثبت. يمكنك تثبيت صوت عربي في نظام التشغيل ثم إعادة فتح الصفحة.", localVoice:"هذه معاينة محلية؛ جودة الصوت وتوفر اللهجة يعتمدان على الأصوات المثبتة في جهازك.", providerReady:"محرك الفيديو السحابي مهيأ", providerMissing:"توليد الفيديو غير متاح: لم يتم ربط مفتاح المحرك", providerUnknown:"تعذر التحقق من إعداد محرك الفيديو.", projectsLogin:"سجّل الدخول لعرض مشاريع حسابك.", noProjects:"لا توجد مشاريع سحابية بعد."},
+    tr: {lang:"AR / EN", hero:"Yapay zekâ ile profesyonel videolar oluşturun", sub:"Fikirlerinizi, metinlerinizi ve görsellerinizi yüksek kaliteli videolara dönüştürün", prompt:"Video açıklaması", placeholder:"Video fikrinizi yazın...", aspect:"En-boy oranı", duration:"Video süresi", sound:"Ses", character:"Karakter", captions:"Altyazı ekle", music:"Arka plan müziği", lips:"Dudak senkronu (entegrasyon aşamasında)", effects:"Görsel efektler", generate:"Videoyu oluştur", preview:"Önizleme", save:"Taslak olarak kaydet", voice:"Metinden sese", wallet:"Bakiyem", login:"Bakiyenizi görmek için giriş yapın", voiceTitle:"Cihazınızda Arapça ses önizlemesi", voiceNote:"Tarayıcıda yüklü seslerle ücretsiz önizleme; indirilebilir son ses dosyası değildir.", voiceText:"Okunacak metin", voiceSelect:"Kullanılabilir ses", speak:"Önizlemeyi dinle", stop:"Sesi durdur", noVoice:"Tarayıcıda yüklü Arapça ses bulunamadı.", localVoice:"Bu yerel bir önizlemedir; ses kalitesi cihazınızdaki seslere bağlıdır.", providerReady:"Bulut video motoru yapılandırıldı", providerMissing:"Video üretimi kullanılamıyor: motor anahtarı bağlı değil", providerUnknown:"Video motoru ayarları doğrulanamadı.", projectsLogin:"Projelerinizi görmek için giriş yapın.", noProjects:"Henüz bulut projesi yok."},
+    en: {lang:"AR / TR", hero:"Create professional videos with AI", sub:"Turn ideas, text and images into high-quality videos", prompt:"Video description", placeholder:"Describe your video idea...", aspect:"Aspect ratio", duration:"Video duration", sound:"Audio", character:"Character", captions:"Add captions", music:"Background music", lips:"Lip sync (integration pending)", effects:"Visual effects", generate:"Create video", preview:"Preview", save:"Save draft", voice:"Text to speech", wallet:"My balance", login:"Sign in to view your balance", voiceTitle:"Arabic voice preview on your device", voiceNote:"Free preview using voices installed in your browser; this is not a downloadable final audio file.", voiceText:"Text to speak", voiceSelect:"Available voice", speak:"Play preview", stop:"Stop audio", noVoice:"No installed Arabic voice was found in this browser.", localVoice:"This is a local preview; voice quality depends on voices installed on your device.", providerReady:"Cloud video engine configured", providerMissing:"Video generation unavailable: provider key is not connected", providerUnknown:"Could not verify video engine settings.", projectsLogin:"Sign in to view your account projects.", noProjects:"No cloud projects yet."}
   };
   let language = localStorage.getItem(languageKey) || "ar";
   const setText = (selector, value) => { const el = document.querySelector(selector); if (el) el.textContent = value; };
@@ -62,7 +62,7 @@
       const configured=config.videoProviderConfigured===true;
       status.textContent=configured?t.providerReady:t.providerMissing;
       status.dataset.state=configured?"ready":"needs-key";
-      status.title=configured?"The server has an Agnes API key configured.":"Add AGNES_API_KEY as a secret environment variable in the Render service; never place it in browser code.";
+      status.title=configured?("The server has a configured "+String(config.videoProvider||"video")+" provider."):"A server-side FAL_KEY or Agnes key is required. Never place provider keys in browser code.";
     }catch{status.textContent=(copy[language]||copy.ar).providerUnknown;status.dataset.state="unknown";}
   }
   const cycle = () => { language = language==="ar"?"tr":language==="tr"?"en":"ar"; localStorage.setItem(languageKey,language); applyLanguage(); };
@@ -125,5 +125,62 @@
       if(recent)recent.textContent=language==="ar"?"تعذر تحميل بيانات الحساب حالياً.":"Account data is currently unavailable.";
     }
   }
+
+  // Real cloud generation flow. No local canvas animation is presented as AI video.
+  const generateButton=$("generateBtn"), previewResult=$("previewResult"), previewButton=$("previewBtn");
+  let generationBusy=false, previewObjectUrl=null;
+  const showGenerationMessage=message=>{if(previewResult){previewResult.hidden=false;previewResult.textContent=message;}};
+  previewButton?.addEventListener("click",()=>{const video=previewResult?.querySelector("video");if(video){video.scrollIntoView({behavior:"smooth",block:"center"});video.play().catch(()=>{});}});
+  generateButton?.addEventListener("click",async()=>{
+    if(generationBusy)return;
+    const prompt=$("prompt")?.value?.trim()||"";
+    if(!prompt){showGenerationMessage(language==="ar"?"اكتب وصف الفيديو أولاً.":"Enter a video prompt first.");$("prompt")?.focus();return;}
+    const token=await window.SAMAuth?.getAccessToken?.();
+    if(!token){showGenerationMessage(language==="ar"?"يلزم تسجيل الدخول قبل إنشاء فيديو. افتح صفحة تسجيل الدخول ثم ارجع للاستوديو.":"Sign in before creating a video.");return;}
+    const config=await fetch("/api/config",{cache:"no-store"}).then(r=>r.json()).catch(()=>({}));
+    if(config.videoProviderConfigured!==true){showGenerationMessage(language==="ar"?"محرك الفيديو غير مفعّل على الخادم. لم يتم إرسال طلب ولم يُخصم أي رصيد.":"The cloud video engine is not configured. No job was submitted and no credits were charged.");return;}
+    generationBusy=true;generateButton.disabled=true;const old=generateButton.textContent;generateButton.textContent=language==="ar"?"جارٍ إرسال طلب الفيديو…":"Submitting video job…";
+    if(previewButton)previewButton.disabled=true;
+    showGenerationMessage(language==="ar"?"جارٍ إرسال الطلب إلى محرك الفيديو السحابي…":"Submitting to the cloud video engine…");
+    try{
+      const duration=Number($("durationSeconds")?.value||5),aspectRatio=$("aspectRatio")?.value||"16:9";
+      const submitted=await window.SAMAuth.api("/api/generations",token,{method:"POST",body:JSON.stringify({prompt,duration,aspectRatio})});
+      const jobId=submitted.job?.id;if(!jobId)throw new Error("invalid_job_response");
+      let completed=null;
+      for(let attempt=0;attempt<120;attempt++){
+        await new Promise(resolve=>setTimeout(resolve,5000));
+        const current=await window.SAMAuth.api("/api/generations/"+encodeURIComponent(jobId),token);
+        if(current.job?.status==="succeeded"){completed=current;break;}
+        if(current.job?.status==="failed"||current.job?.status==="cancelled")throw new Error(current.job?.failure_code||"generation_failed");
+        showGenerationMessage((language==="ar"?"حالة إنشاء الفيديو: ":"Video generation status: ")+(current.job?.status||"running")+" · "+(attempt+1)+"/120");
+      }
+      if(!completed)throw new Error("generation_timeout");
+      if(!completed.downloadUrl)throw new Error("generated_file_missing");
+      const response=await fetch(completed.downloadUrl,{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+      if(!response.ok)throw new Error("video_download_failed");
+      const blob=await response.blob();if(!blob.size)throw new Error("empty_video_file");
+      if(previewObjectUrl)URL.revokeObjectURL(previewObjectUrl);
+      previewObjectUrl=URL.createObjectURL(blob);
+      const video=document.createElement("video");video.controls=true;video.playsInline=true;video.preload="metadata";video.src=previewObjectUrl;video.style.cssText="display:block;width:100%;max-width:820px;margin:14px auto;border-radius:16px;background:#05060b";
+      const download=document.createElement("a");download.href=previewObjectUrl;download.download="SAM-AI-VIDEO-"+jobId+".mp4";download.textContent=language==="ar"?"تنزيل الفيديو MP4":"Download MP4";download.className="ref-primary";download.style.cssText="display:inline-flex;margin:12px;padding:12px 20px;border-radius:12px";
+      previewResult.replaceChildren(document.createTextNode(language==="ar"?"تم إنشاء الفيديو بنجاح. يمكنك معاينته أو تنزيله.":"Video generated successfully. Preview or download it."),video,download);
+      previewResult.hidden=false;if(previewButton)previewButton.disabled=false;
+      window.showToast?.(language==="ar"?"اكتمل إنشاء الفيديو.":"Video generation completed.");
+    }catch(error){
+      const code=error instanceof Error?error.message:"generation_failed";
+      const messages={
+        generation_provider_not_configured:"محرك الفيديو غير مفعّل على الخادم.",
+        provider_auth_failed:"مفتاح مزوّد الفيديو غير صالح أو غير مخوّل.",
+        provider_billing_blocked:"رصيد مزوّد الفيديو غير كافٍ. لم يتم إنشاء الفيديو.",
+        insufficient_credits:"رصيد حسابك غير كافٍ.",
+        generation_timeout:"تأخر المحرك أكثر من المعتاد. افتح صفحة المشاريع وتحقق من حالة الطلب قبل إعادة المحاولة.",
+        generation_failed:"فشل إنشاء الفيديو. لم يتم عرض ملف وهمي.",
+        video_download_failed:"اكتمل التوليد لكن تعذر تنزيل الملف الخاص.",
+        generated_file_missing:"لم يرجع محرك الفيديو ملفاً قابلاً للتنزيل."
+      };
+      showGenerationMessage(messages[code]||(language==="ar"?"تعذر إنشاء الفيديو: "+code:"Video generation failed: "+code));
+    }finally{generationBusy=false;generateButton.disabled=false;generateButton.textContent=old||copy[language].generate;}
+  });
+
   document.addEventListener("DOMContentLoaded",loadAccountWidgets);
 })();
