@@ -475,6 +475,8 @@ export function createMemoryGenerationWorkflow({ credits = createMemoryCreditRes
       idem(idempotencyKey);
       const job = jobs.get(jobId);
       if (!job || job.userId !== userId) return null;
+      reason = requiredText(reason, "reason");
+      if (reason.length > 120) throw new RangeError("Failure reason must be 120 characters or fewer.");
       const fingerprint = "fail:" + jobId + ":" + reason;
       const prior = replay(finalizeOperations, userId, idempotencyKey, fingerprint);
       if (prior) return prior;
@@ -483,8 +485,6 @@ export function createMemoryGenerationWorkflow({ credits = createMemoryCreditRes
         error.code = "JOB_FINALIZED";
         throw error;
       }
-      reason = requiredText(reason, "reason");
-      if (reason.length > 120) throw new RangeError("Failure reason must be 120 characters or fewer.");
       const releaseKey = "job-release:" + createHash("sha256").update(userId + ":" + idempotencyKey).digest("hex");
       const released = credits.release(userId, job.reservationId, releaseKey);
       const updated = Object.freeze({ ...job, status: "failed", failureReason: reason, updatedAt: new Date().toISOString() });
@@ -492,6 +492,59 @@ export function createMemoryGenerationWorkflow({ credits = createMemoryCreditRes
       const result = { job: clone(updated), balance: released.balance };
       finalizeOperations.set(userId + ":" + idempotencyKey, { fingerprint, result });
       return { ...result, reused: false };
+    }
+  });
+}
+
+
+// Provider boundary. Real providers must be injected server-side; never expose
+// provider credentials to browsers. This adapter normalizes asynchronous tasks
+// without assuming one vendor's request or response schema.
+export function createVideoProviderAdapter({ providerName, submitTask, getTask }) {
+  if (typeof providerName !== "string" || !/^[a-z0-9_-]{2,40}$/i.test(providerName)) {
+    throw new TypeError("A valid providerName is required.");
+  }
+  if (typeof submitTask !== "function" || typeof getTask !== "function") {
+    throw new TypeError("Provider submitTask and getTask functions are required.");
+  }
+  const statuses = new Set(["queued", "processing", "succeeded", "failed"]);
+  function normalize(task) {
+    if (!task || typeof task !== "object" || Array.isArray(task)) {
+      throw new TypeError("Provider returned an invalid task.");
+    }
+    if (typeof task.id !== "string" || !task.id.trim() || task.id.length > 200) {
+      throw new TypeError("Provider returned an invalid task id.");
+    }
+    if (!statuses.has(task.status)) throw new TypeError("Provider returned an unsupported task status.");
+    let outputUrl = null;
+    if (task.outputUrl != null) {
+      if (typeof task.outputUrl !== "string") throw new TypeError("Provider output URL must be a string.");
+      let parsed;
+      try { parsed = new URL(task.outputUrl); } catch { throw new TypeError("Provider output URL must be a valid HTTPS URL."); }
+      if (parsed.protocol !== "https:" || parsed.username || parsed.password) {
+        throw new TypeError("Provider output URL must be a credential-free HTTPS URL.");
+      }
+      outputUrl = parsed.toString();
+    }
+    if (task.status === "succeeded" && !outputUrl) {
+      throw new TypeError("A succeeded provider task must include an output URL.");
+    }
+    const failureCode = task.failureCode == null ? null : String(task.failureCode).slice(0, 120);
+    return Object.freeze({ provider: providerName, providerTaskId: task.id, status: task.status, outputUrl, failureCode });
+  }
+  return Object.freeze({
+    async submit(input, { idempotencyKey } = {}) {
+      if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("Provider input must be an object.");
+      if (typeof idempotencyKey !== "string" || idempotencyKey.length < 8 || idempotencyKey.length > 128) {
+        throw new TypeError("A valid provider idempotency key is required.");
+      }
+      return normalize(await submitTask(structuredClone(input), { idempotencyKey }));
+    },
+    async get(providerTaskId) {
+      if (typeof providerTaskId !== "string" || !providerTaskId.trim() || providerTaskId.length > 200) {
+        throw new TypeError("A valid provider task id is required.");
+      }
+      return normalize(await getTask(providerTaskId));
     }
   });
 }
