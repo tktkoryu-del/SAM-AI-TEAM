@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080b16">
+  <meta name="description" content="SAM AI VIDEO — منصة صناعة الفيديو بالذكاء الاصطناعي.">
+  <title>SAM AI VIDEO — اصنع فكرتك</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Tajawal:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="SAM AI VIDEO home">
+      <span class="brand-mark">S<span>A</span>M</span>
+      <span class="brand-copy"><strong>SAM AI VIDEO</strong><small>CREATE WITHOUT LIMITS</small></span>
+    </a>
+    <nav class="nav-links"><a href="#studio" data-i18n="studio">الاستوديو</a><a href="#how" data-i18n="how">كيف يعمل</a><a href="#plans" data-i18n="plans">الخطط</a></nav>
+    <div class="top-actions">
+      <select id="language" class="language" aria-label="Language"><option value="ar">العربية</option><option value="en">English</option><option value="tr">Türkçe</option></select>
+      <button class="login-btn" type="button" data-i18n="login">تسجيل الدخول</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="spark">✦</span><span data-i18n="eyebrow">استوديو الإبداع القادم</span><span class="live-dot"></span></div>
+        <h1 data-i18n="headline">حوّل خيالك<br><em>إلى مشهد ينبض بالحياة.</em></h1>
+        <p data-i18n="subheadline">اكتب فكرتك. أضف صورتك. ودع أدوات الذكاء الاصطناعي تساعدك على صناعة الفيديو الذي تتخيله.</p>
+        <div class="hero-actions"><a class="primary-btn" href="#studio"><span data-i18n="start">ابدأ بصناعة فيديو</span><span>↙</span></a><a class="text-btn" href="#how" data-i18n="explore">اكتشف كيف يعمل</a></div>
+        <div class="trust-row"><div class="avatar-stack"><i>S</i><i>A</i><i>M</i></div><span data-i18n="trust">مساحة إبداعية واحدة. أفكار بلا حدود.</span></div>
+      </div>
+      <div class="hero-art" aria-label="Abstract cinematic preview">
+        <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
+        <div class="art-card card-back"><div class="mini-label">FRAME 024</div><div class="mountain"></div></div>
+        <div class="art-card card-front"><div class="scene-top"><span>SCENE / 01</span><span class="scene-live">● PREVIEW</span></div><div class="scene-sun"></div><div class="scene-land"></div><div class="scene-caption">IMAGINE<br>WHAT'S NEXT.</div><div class="scene-bottom"><span>16:9</span><span>✦ AI CREATIVE STUDIO</span></div></div>
+        <div class="floating-chip chip-one">✦ <span data-i18n="chip1">من الفكرة إلى الفيديو</span></div><div class="floating-chip chip-two">◉ <span data-i18n="chip2">تحكّم بإبداعك</span></div>
+      </div>
+    </section>
+
+    <section class="studio-section" id="studio">
+      <div class="section-heading"><div><div class="eyebrow"><span class="spark">✦</span><span data-i18n="workspace">مساحة العمل</span></div><h2 data-i18n="studioTitle">ابدأ من هنا.</h2></div><span class="step-count">01 <i>—</i> 03</span></div>
+      <div class="studio-grid">
+        <div class="composer panel">
+          <div class="panel-heading"><div><span class="panel-icon">✧</span><strong data-i18n="describe">صف المشهد الذي تتخيله</strong></div><span class="optional" data-i18n="optional">مطلوب</span></div>
+          <textarea id="prompt" maxlength="1200" data-i18n-placeholder="promptPlaceholder" placeholder="مثلاً: لقطة سينمائية لمدينة مستقبلية عند الغروب، أضواء نيون وانعكاسات على الشوارع المبللة..."></textarea>
+          <div class="textarea-footer"><span data-i18n="promptHint">اكتب وصفاً واضحاً للمشهد والحركة والإضاءة.</span><span id="counter">0 / 1200</span></div>
+          <div class="upload-zone" id="dropzone">
+            <input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+            <div class="upload-symbol">＋</div><div><strong data-i18n="uploadTitle">أضف صورة مرجعية</strong><small data-i18n="uploadHint">اسحب الصورة إلى هنا أو اختر من جهازك · PNG, JPG, WEBP</small></div>
+            <button id="chooseImage" class="outline-btn" type="button" data-i18n="choose">اختيار صورة</button>
+            <div id="imagePreview" class="image-preview" hidden><img id="previewImg" alt="Image preview"><button id="removeImage" type="button" aria-label="Remove image">×</button></div>
+          </div>
+          <div class="settings-row">
+            <label><span data-i18n="ratio">نسبة العرض</span><select id="ratio"><option>16:9</option><option>9:16</option><option>1:1</option></select></label>
+            <label><span data-i18n="duration">المدة</span><select id="duration"><option value="5">5 sec</option><option value="10">10 sec</option><option value="15">15 sec</option></select></label>
+            <label><span data-i18n="style">الأسلوب</span><select id="style"><option value="cinematic" data-i18n="cinematic">سينمائي</option><option value="anime" data-i18n="anime">أنمي</option><option value="realistic" data-i18n="realistic">واقعي</option><option value="3d">3D</option></select></label>
+          </div>
+          <button id="generate" class="generate-btn" type="button"><span data-i18n="generate">جهّز الفيديو</span><span>✦</span></button>
+          <p class="fine-print" data-i18n="finePrint">هذه نسخة معاينة للواجهة. توليد الفيديو الفعلي غير مفعّل بعد.</p>
+        </div>
+        <aside class="output panel">
+          <div class="panel-heading"><div><span class="panel-icon">◫</span><strong data-i18n="preview">معاينة النتيجة</strong></div><span class="preview-tag">PREVIEW</span></div>
+          <div class="output-screen"><div class="screen-grid"></div><div class="play-orb">▶</div><div class="screen-center"><span class="screen-spark">✦</span><strong data-i18n="yourCreation">إبداعك يبدأ بفكرة</strong><small data-i18n="previewHint">ستظهر معاينة الفيديو هنا بعد ربط محرك التوليد.</small></div><div class="screen-meta"><span>00:00</span><span>— / —</span></div></div>
+          <div class="output-details"><div><small data-i18n="projectStatus">حالة المشروع</small><strong class="status-pending"><i></i><span data-i18n="notConnected">بانتظار ربط المحرك</span></strong></div><div><small data-i18n="exportFormat">صيغة التصدير</small><strong>MP4 · HD*</strong></div></div>
+          <div class="notice"><span>ⓘ</span><p data-i18n="notice">لن يتم خصم أي رصيد أو تشغيل خدمة مدفوعة في هذه المعاينة.</p></div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="how-section" id="how"><div class="eyebrow"><span class="spark">✦</span><span data-i18n="simple">بكل بساطة</span></div><h2 data-i18n="howTitle">من الخيال إلى الشاشة، بثلاث خطوات.</h2><div class="steps"><article><span>01</span><h3 data-i18n="step1">اكتب فكرتك</h3><p data-i18n="step1p">صف المشهد الذي تريد رؤيته، أو أضف صورة لتكون نقطة البداية.</p></article><article><span>02</span><h3 data-i18n="step2">اضبط التفاصيل</h3><p data-i18n="step2p">اختر المقاس والمدة والأسلوب المناسب لرؤيتك الإبداعية.</p></article><article><span>03</span><h3 data-i18n="step3">شاهد وصدّر</h3><p data-i18n="step3p">بعد ربط محرك التوليد، ستتمكن من معاينة النتيجة وتنزيلها.</p></article></div></section>
+    <section class="plans-section" id="plans"><div><div class="eyebrow"><span class="spark">✦</span><span data-i18n="coming">قريباً</span></div><h2 data-i18n="plansTitle">ابدأ مجاناً. وتوسّع عندما تكون جاهزاً.</h2><p data-i18n="plansText">سيتم الإعلان عن الخطط بعد اختبار تكلفة التوليد وتحديد حدود الاستخدام المجاني.</p></div><span class="coming-pill" data-i18n="plansSoon">الخطط قيد الإعداد</span></section>
+  </main>
+  <footer><a class="brand" href="#"><span class="brand-mark">S<span>A</span>M</span><span class="brand-copy"><strong>SAM AI VIDEO</strong><small>PART OF SAM AI TEAM</small></span></a><div class="socials"><a href="https://www.instagram.com/samv2581/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">ig</a><a href="https://www.youtube.com/channel/UC87tsEh72BV5rn43txHZoXw" target="_blank" rel="noopener noreferrer" aria-label="YouTube">▶</a><a href="https://www.facebook.com/1439242299275237" target="_blank" rel="noopener noreferrer" aria-label="Facebook">f</a><a href="https://www.tiktok.com/@sam_akw" target="_blank" rel="noopener noreferrer" aria-label="TikTok">♪</a></div><span class="copyright">© 2026 SAM AI TEAM</span></footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="./app.js"></script>
+</body>
+</html>
