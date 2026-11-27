@@ -9,7 +9,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const user = await requireUser(req, res);
     if (!user) return;
     const result = await getPool().query(
-      "SELECT id, mime_type, byte_size, visibility, created_at FROM assets WHERE user_id=$1 ORDER BY created_at DESC LIMIT 100",
+      "SELECT id, mime_type, byte_size, visibility, created_at FROM assets WHERE user_id=$1 AND upload_status='ready' ORDER BY created_at DESC LIMIT 100",
       [user.id],
     );
     return res.status(200).json({ assets: result.rows });
