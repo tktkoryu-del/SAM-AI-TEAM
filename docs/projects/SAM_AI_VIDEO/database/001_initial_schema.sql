@@ -67,6 +67,7 @@ create table assets (
   validation_status text not null default 'pending'
     check (validation_status in ('pending','valid','rejected')),
   created_at timestamptz not null default now(),
+  unique (id, user_id),
   foreign key (project_id, user_id) references projects(id, user_id) on delete restrict
 );
 
@@ -74,7 +75,7 @@ create table generation_jobs (
   id uuid primary key default gen_random_uuid(),
   project_id uuid not null,
   user_id uuid not null,
-  source_asset_id uuid references assets(id) on delete restrict,
+  source_asset_id uuid,
   mode text not null check (mode in ('text_to_video','image_to_video')),
   prompt text not null check (char_length(prompt) between 1 and 12000),
   provider_key text not null,
@@ -89,6 +90,7 @@ create table generation_jobs (
   updated_at timestamptz not null default now(),
   completed_at timestamptz,
   foreign key (project_id, user_id) references projects(id, user_id) on delete restrict,
+  foreign key (source_asset_id, user_id) references assets(id, user_id) on delete restrict,
   unique (id, user_id),
   unique (user_id, idempotency_key),
   unique (provider_key, provider_job_id)
