@@ -1,24 +1,43 @@
-# SAM AI VIDEO — MVP interface
+# SAM AI VIDEO
 
-This is the first public-facing UI prototype for SAM AI VIDEO, built as a static, dependency-free front end.
+A responsive Arabic-first creative video platform interface and guarded backend scaffold for SAM AI TEAM.
 
-## Included
-- Responsive landing page and studio preview
-- Arabic, Turkish, and English interface switching
-- Prompt character counter
-- Local image preview with type and 8 MB size checks
-- Clear demo-only generation state (no fake video output)
-- Social links from the connected SAM brand accounts
+## Pages
+- `index.html`: landing page and studio preview
+- `tools.html`: AI tool catalogue and integration states
+- `projects.html`: project workspace status
+- `gallery.html`: showcase status
+- `login.html`: account integration status (no credential collection)
+- `dashboard.html`: user dashboard status
+- `plans.html`: plan and billing status
+- `support.html`: support information
+- `about.html`: project information
 
-## Not implemented yet
-- Real text-to-video or image-to-video generation
-- Authentication and user accounts
-- Credit ledger, subscriptions, payments, refunds, and payouts
-- Persistent storage, moderation, abuse controls, and admin dashboard
-- MP4 rendering/export, Arabic voice, lip-sync, and character animation
+All portal pages share `portal.css` and `portal.js`. Navigation is linked from the landing page. Arabic, Turkish, and English language switching is available on the landing page; portal copy is currently Arabic.
+
+## Backend scaffold
+- `api/health.ts`: reports configuration presence only; it does not verify database connectivity.
+- `api/generations/estimate.ts`: validates request input and refuses to invent pricing. Provider integration is not enabled.
+- `database/migrations/001_init.sql`: initial PostgreSQL schema; review and test before applying.
+- `server/auth/contracts.ts`: provider-neutral, fail-closed identity contracts; no provider SDK adapter is connected.
+- `server/billing/credits.ts`: pure credit mutation validation; not a persistent transactional wallet service.
+- `server/API_CONTRACT.md`: planned authenticated API surface and release blockers.
 
 ## Run locally
-Open `index.html` in a browser. No build step is required.
+Open `index.html` in a modern browser. No build step is required for the static UI.
 
-## Deployment
-Deploy this directory as a static site (Vercel root directory: `apps/sam-ai-video`). Do not add provider API keys to browser code or this public repository. Backend integration must use server-side secrets and enforce per-user quotas.
+To type-check the API scaffold, install dependencies and run:
+```sh
+npm install
+npm run typecheck
+```
+
+## Verified limitations
+- The interface is a prototype; no real text-to-video, image-to-video, Arabic TTS, lip-sync, subtitle rendering, music mixing, or MP4 export is connected.
+- Authentication, account creation, persistent projects, uploads to private storage, and admin authorization are not operational.
+- Payments, subscriptions, credits, and payouts are not enabled.
+- Social URLs already present on the landing page are retained as existing project configuration; other portal pages do not invent new social destinations.
+- No live browser/device QA or deployed preview has been performed in this repository workflow.
+
+## Security and release
+Keep all provider keys server-side. Configure an identity provider, database, private object storage, provider adapter, and verified payment integration before enabling real user data or generation. Do not deploy publicly until security and integration tests pass.
