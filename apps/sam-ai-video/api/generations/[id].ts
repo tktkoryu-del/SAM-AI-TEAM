@@ -8,7 +8,8 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
  if(req.method!=="GET"){res.setHeader("Allow","GET");return res.status(405).json({error:"method_not_allowed"});}
  try{
   const user=await requireUser(req,res);if(!user)return;
-  const id=typeof req.query.id==="string"?req.query.id:"";
+  const routeId = (req as VercelRequest & { params?: Record<string,string> }).params?.id;
+  const id=typeof req.query.id==="string"?req.query.id:typeof routeId==="string"?routeId:"";
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))return res.status(400).json({error:"invalid_job_id"});
   const pool=getPool();
   const result=await pool.query("SELECT id,status,provider,provider_task_id,output_asset_id,failure_code FROM generation_jobs WHERE id=$1 AND user_id=$2",[id,user.id]);
