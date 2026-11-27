@@ -14,6 +14,16 @@ Open `index.html` in a modern browser. No build step or package installation is 
 - Social links sourced from the SAM AI TEAM brand profiles
 - Clear UI-only notice: no AI provider, authentication, billing, storage or video rendering is connected
 
+## Automated checks
+Run the dependency-free checks with Node.js 22 or newer:
+
+```bash
+node --check app.js
+node --test tests/smoke.test.mjs
+```
+
+GitHub Actions runs these checks on pushes to the prototype branch and pull requests targeting `main`.
+
 ## Important
 The Generate button intentionally does not call a fake generator. It validates the prompt and explains that a real generation engine still needs to be integrated. Do not advertise this prototype as a live video-generation service.
 
