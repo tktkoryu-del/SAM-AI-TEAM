@@ -17,7 +17,7 @@
 ## Release gates
 1. Provision Supabase and PostgreSQL; run migrations in order.
 2. Configure and test email confirmation, password recovery, OAuth redirect URLs, and Google provider credentials.
-3. Run typecheck and automated unit/integration tests in CI.
+3. Run typecheck and automated unit/integration tests in CI; confirm the credit ledger service against a disposable PostgreSQL database.
 4. Verify project CRUD, ownership boundaries, expired-token behavior, and concurrent requests.
 5. Add per-user rate limiting, CSRF/CORS policy, request size limits, and abuse monitoring.
 6. Implement private object storage, signed URLs, MIME sniffing, and malware/content checks.
