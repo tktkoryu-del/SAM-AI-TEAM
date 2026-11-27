@@ -471,3 +471,57 @@ test("generation workflow validates failure reasons before releasing credits", a
   assert.equal(failed.job.failureReason, "provider_timeout");
   assert.equal(failed.balance.available, 50);
 });
+
+
+test("provider adapter normalizes submit and poll responses without exposing credentials", async () => {
+  const { createVideoProviderAdapter } = await import("../src/server.mjs");
+  const seen = [];
+  const provider = createVideoProviderAdapter({
+    providerName: "test-provider",
+    async submitTask(input, options) {
+      seen.push({ input, options });
+      return { id: "task-123", status: "queued" };
+    },
+    async getTask(id) {
+      assert.equal(id, "task-123");
+      return { id, status: "succeeded", outputUrl: "https://cdn.example.test/video.mp4" };
+    }
+  });
+  const submitted = await provider.submit({ prompt: "A test video" }, { idempotencyKey: "provider-key-01" });
+  assert.deepEqual(submitted, {
+    provider: "test-provider", providerTaskId: "task-123",
+    status: "queued", outputUrl: null, failureCode: null
+  });
+  assert.deepEqual(seen[0].options, { idempotencyKey: "provider-key-01" });
+  assert.equal((await provider.get("task-123")).status, "succeeded");
+  assert.equal((await provider.get("task-123")).outputUrl, "https://cdn.example.test/video.mp4");
+});
+
+test("provider adapter rejects malformed task states and unsafe output URLs", async () => {
+  const { createVideoProviderAdapter } = await import("../src/server.mjs");
+  let task = { id: "task-456", status: "processing" };
+  const provider = createVideoProviderAdapter({
+    providerName: "test-provider",
+    async submitTask() { return task; },
+    async getTask() { return task; }
+  });
+  task = { id: "task-456", status: "complete" };
+  await assert.rejects(() => provider.get("task-456"), /unsupported task status/);
+  task = { id: "task-456", status: "succeeded", outputUrl: "http://cdn.example.test/video.mp4" };
+  await assert.rejects(() => provider.get("task-456"), /HTTPS URL/);
+  task = { id: "task-456", status: "succeeded", outputUrl: "https://user:pass@cdn.example.test/video.mp4" };
+  await assert.rejects(() => provider.get("task-456"), /credential-free HTTPS/);
+  task = { id: "task-456", status: "succeeded" };
+  await assert.rejects(() => provider.get("task-456"), /must include an output URL/);
+});
+
+test("provider adapter validates task identifiers and idempotency keys", async () => {
+  const { createVideoProviderAdapter } = await import("../src/server.mjs");
+  const provider = createVideoProviderAdapter({
+    providerName: "test-provider",
+    async submitTask() { return { id: "task-789", status: "queued" }; },
+    async getTask() { return { id: "task-789", status: "queued" }; }
+  });
+  await assert.rejects(() => provider.submit({ prompt: "x" }, { idempotencyKey: "short" }), /idempotency key/);
+  await assert.rejects(() => provider.get(""), /task id/);
+});
