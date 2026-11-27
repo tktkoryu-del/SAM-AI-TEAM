@@ -1,5 +1,6 @@
 import { createServer } from "node:http";
 import { createHash, randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 
 const MAX_BODY_BYTES = 32 * 1024;
 const MAX_PROMPT_LENGTH = 1200;
@@ -99,6 +100,29 @@ export function createApiServer({ repository = createMemoryGenerationRepository(
     const url = new URL(request.url ?? "/", "http://localhost");
     if (request.method === "GET" && url.pathname === "/api/v1/health") {
       return send(response, 200, { status: "ok", mode: "local-mock", generationEnabled: false });
+    }
+
+    const staticFiles = {
+      "/": ["../../index.html", "text/html; charset=utf-8"],
+      "/index.html": ["../../index.html", "text/html; charset=utf-8"],
+      "/app.js": ["../../app.js", "text/javascript; charset=utf-8"],
+      "/styles.css": ["../../styles.css", "text/css; charset=utf-8"]
+    };
+    if (request.method === "GET" && Object.hasOwn(staticFiles, url.pathname)) {
+      try {
+        const [relativePath, contentType] = staticFiles[url.pathname];
+        const content = await readFile(new URL(relativePath, import.meta.url));
+        response.writeHead(200, {
+          "content-type": contentType,
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "no-referrer"
+        });
+        response.end(content);
+        return;
+      } catch {
+        return send(response, 500, { error: { code: "STATIC_ASSET_UNAVAILABLE", message: "The local preview asset could not be loaded." } });
+      }
     }
 
     let identity = null;
