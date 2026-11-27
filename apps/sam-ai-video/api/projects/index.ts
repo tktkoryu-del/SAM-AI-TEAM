@@ -24,7 +24,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const supplied = body.featureSettings && typeof body.featureSettings === "object" ? body.featureSettings : {};
       const features = { lipSync: supplied.lipSync !== false, captions: supplied.captions !== false, music: supplied.music === true, effects: supplied.effects === true };
       if (!prompt || prompt.length > 2000) return res.status(400).json({ error: "invalid_prompt", maxLength: 2000 });
-      if (!["16:9", "9:16", "1:1"].includes(aspect) || ![5, 8, 10].includes(duration)) return res.status(400).json({ error: "invalid_project_settings" });
+      if (!["16:9", "9:16", "1:1"].includes(aspect) || ![5, 8, 10, 30].includes(duration)) return res.status(400).json({ error: "invalid_project_settings" });
       const result = await getPool().query(
         "INSERT INTO user_projects (user_id, title, prompt, aspect_ratio, duration_seconds, quality_preset, feature_settings) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id, title, prompt, aspect_ratio, duration_seconds, quality_preset, feature_settings, created_at, updated_at",
         [user.id, title || "مشروع جديد", prompt, aspect, duration, quality, JSON.stringify(features)],
