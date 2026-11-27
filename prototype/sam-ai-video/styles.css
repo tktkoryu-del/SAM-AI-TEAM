@@ -19,3 +19,6 @@ button:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible
 .profile-btn img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;background:#20243a}
 .profile-online{position:absolute;bottom:1px;left:1px;width:9px;height:9px;border:2px solid #101626;border-radius:50%;background:#56d99b}
 @media(max-width:560px){.top-actions{gap:7px}.notification-btn{width:34px;height:34px}.profile-btn{width:36px;height:36px}.language{padding:8px 7px}}
+
+.profile-initials{position:absolute;inset:0;display:grid;place-items:center;font:800 10px "DM Sans";letter-spacing:-.4px;color:#e7dcff;background:linear-gradient(145deg,#4c347f,#17253c);border-radius:50%}
+.profile-btn img{position:relative;z-index:1}.profile-btn img[hidden]{display:none}
