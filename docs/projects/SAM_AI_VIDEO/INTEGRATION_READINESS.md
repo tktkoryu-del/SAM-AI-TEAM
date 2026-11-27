@@ -76,3 +76,11 @@ The current branch is a tested development foundation, not a production-ready pu
 - Updated the API contract to require exactly one terminal transition and transactional enforcement in the production database.
 - Latest verified CI run: 46040010110, commit 028f593521b2c0efd79c0a9113663471430c0488, conclusion success.
 - This adapter is process-local test code. It is not connected to real generation jobs or a persistent ledger; no PostgreSQL transaction or provider settlement has been exercised.
+
+
+## Generation workflow orchestration update — 2026-11-27
+- Added a process-local workflow service joining generation job state with credit reservation: create/queue, mark processing, settle on success, release on failure, and owner-scoped retrieval.
+- Added tests for idempotent creation/finalization, changed-payload conflicts, terminal-state enforcement, insufficient credits, cross-user access, successful settlement, and failure release.
+- The first CI run exposed a test expectation mismatch between idempotency conflict and finalized-job conflict. The assertion was corrected to test both conditions independently.
+- Latest verified CI run: 46040386796, commit 1542de46664151c373f3937fbe625b96772a10d1, conclusion success.
+- The workflow remains an in-memory reference and is not wired to the HTTP endpoint, persistent database, worker queue, or video provider. No production generation or real credit charging is enabled.
