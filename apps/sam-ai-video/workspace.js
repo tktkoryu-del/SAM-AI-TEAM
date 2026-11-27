@@ -101,7 +101,7 @@
           localStorage.setItem("sam-ai-video.last-generation", jobId);
         } finally { generate.disabled = false; generate.textContent = original; }
       } catch (error) {
-        const messages = { generation_provider_not_configured: "محرك الفيديو المجاني جاهز للربط، لكن مفتاح Agnes المجاني لم يُضف إلى الخادم بعد.", duration_not_supported: "المحرك المجاني يدعم حتى 20 ثانية للمقطع الواحد. اختر 5 أو 8 أو 10 ثوانٍ.", provider_rate_limited: "طابور التوليد مزدحم حالياً. حاول بعد قليل.", generation_timeout: "تأخر المحرك أكثر من 15 دقيقة. تحقق من مشاريعك لاحقاً.", download_failed: "اكتمل التوليد لكن تعذر تنزيل الملف. حاول تحديث الحالة." };
+        const messages = { generation_provider_not_configured: "محرك الفيديو المجاني جاهز للربط، لكن مفتاح Agnes المجاني لم يُضف إلى الخادم بعد.", duration_not_supported: "المحرك المجاني يدعم حتى 12 ثانية للمقطع الواحد. اختر 5 أو 8 أو 10 ثوانٍ.", provider_rate_limited: "طابور التوليد مزدحم حالياً. حاول بعد قليل.", generation_timeout: "تأخر المحرك أكثر من 15 دقيقة. تحقق من مشاريعك لاحقاً.", download_failed: "اكتمل التوليد لكن تعذر تنزيل الملف. حاول تحديث الحالة." };
         if (result) { result.textContent = messages[error.message] || "تعذر إنشاء الفيديو: " + error.message; result.hidden = false; }
       }
     });
