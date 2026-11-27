@@ -167,3 +167,113 @@ comment on function sam_private.current_user_id() is
 --    never leak identity between requests.
 -- 5) Admin access requires a separate reviewed backend role/path; do not add a client
 --    writable admin flag or a broad user-facing policy.
+
+
+-- Migration 005: transactional wallet mutation boundary.
+-- Design only. Apply after 001-004 using a reviewed migration runner.
+-- The application runtime must not receive direct INSERT/UPDATE/DELETE on wallets
+-- or credit_ledger. Only the narrowly scoped service role may execute this function.
+create or replace function sam_private.apply_credit_entry(
+  p_user_id uuid,
+  p_delta bigint,
+  p_entry_type text,
+  p_reference_type text,
+  p_reference_id text,
+  p_idempotency_key text,
+  p_reason text default null,
+  p_actor_user_id uuid default null
+)
+returns table(entry_id uuid, available_balance bigint, reused boolean)
+language plpgsql
+security definer
+set search_path = pg_catalog, public, sam_private
+as $$
+declare
+  v_wallet wallets%rowtype;
+  v_existing credit_ledger%rowtype;
+  v_entry_id uuid;
+  v_balance bigint;
+begin
+  if p_user_id is null or p_delta = 0
+     or p_entry_type not in ('grant','reserve','settle','release','adjustment','refund')
+     or nullif(btrim(p_reference_type), '') is null
+     or nullif(btrim(p_reference_id), '') is null
+     or nullif(btrim(p_idempotency_key), '') is null then
+    raise exception 'invalid wallet operation' using errcode = '22023';
+  end if;
+
+  if p_entry_type in ('grant','release','refund') and p_delta < 0 then
+    raise exception 'entry type requires a positive credit delta' using errcode = '22023';
+  end if;
+  if p_entry_type in ('reserve','settle') and p_delta > 0 then
+    raise exception 'entry type requires a negative credit delta' using errcode = '22023';
+  end if;
+
+  -- Serialize globally by idempotency key, then serialize balance changes per wallet.
+  perform pg_advisory_xact_lock(hashtextextended(p_idempotency_key, 0));
+  select * into v_existing
+    from public.credit_ledger
+   where idempotency_key = p_idempotency_key;
+
+  if found then
+    if v_existing.user_id <> p_user_id
+       or v_existing.amount <> p_delta
+       or v_existing.entry_type <> p_entry_type
+       or v_existing.reference_type <> p_reference_type
+       or v_existing.reference_id <> p_reference_id then
+      raise exception 'idempotency key reused with different wallet operation'
+        using errcode = '23505';
+    end if;
+    select w.available_balance into v_balance
+      from public.wallets w where w.user_id = p_user_id;
+    return query select v_existing.id, coalesce(v_balance, 0), true;
+    return;
+  end if;
+
+  select * into v_wallet
+    from public.wallets
+   where user_id = p_user_id
+   for update;
+  if not found then
+    raise exception 'wallet not found' using errcode = 'P0002';
+  end if;
+
+  if v_wallet.available_balance + p_delta < 0 then
+    raise exception 'insufficient credits' using errcode = 'P0001';
+  end if;
+
+  insert into public.credit_ledger (
+    user_id, entry_type, amount, reference_type, reference_id,
+    idempotency_key, reason, actor_user_id
+  ) values (
+    p_user_id, p_entry_type, p_delta, p_reference_type, p_reference_id,
+    p_idempotency_key, p_reason, p_actor_user_id
+  ) returning id into v_entry_id;
+
+  update public.wallets
+     set available_balance = available_balance + p_delta,
+         updated_at = now()
+   where user_id = p_user_id
+   returning available_balance into v_balance;
+
+  return query select v_entry_id, v_balance, false;
+end;
+$$;
+
+revoke all on function sam_private.apply_credit_entry(
+  uuid, bigint, text, text, text, text, text, uuid
+) from public;
+
+comment on function sam_private.apply_credit_entry(
+  uuid, bigint, text, text, text, text, text, uuid
+) is
+  'Atomic wallet ledger + balance mutation. Grant EXECUTE only to the reviewed server-side wallet service role.';
+
+-- Example after creating the dedicated role:
+-- grant usage on schema sam_private to sam_wallet_service;
+-- grant execute on function sam_private.apply_credit_entry(
+--   uuid, bigint, text, text, text, text, text, uuid
+-- ) to sam_wallet_service;
+-- Do not grant this function to anon/authenticated browser roles.
+-- The function owner must be a non-login, narrowly privileged role with only
+-- required table privileges; never own the protected tables as the API runtime role.
