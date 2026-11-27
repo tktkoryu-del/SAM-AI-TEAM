@@ -79,3 +79,91 @@ comment on function reject_credit_ledger_mutation() is
 
 -- Triggers do not replace database privileges. The production runtime role must not
 -- own these tables and must not have TRUNCATE, ALTER, or trigger-disabling privileges.
+
+
+-- Migration 004: tenant isolation with PostgreSQL Row-Level Security (RLS).
+-- Design artifact only. The trusted API must set app.user_id transaction-locally
+-- after validating its server-side session, using SET LOCAL / set_config(..., true).
+-- Never derive this setting from an untrusted request field or client-controlled SQL.
+-- The runtime role must not own these tables and must not have BYPASSRLS.
+create schema if not exists sam_private;
+
+create or replace function sam_private.current_user_id()
+returns uuid
+language sql
+stable
+as $$
+  select nullif(current_setting('app.user_id', true), '')::uuid
+$$;
+
+alter table app_users enable row level security;
+alter table app_users force row level security;
+create policy app_users_select_self on app_users
+  for select using (id = sam_private.current_user_id());
+
+alter table wallets enable row level security;
+alter table wallets force row level security;
+create policy wallets_select_self on wallets
+  for select using (user_id = sam_private.current_user_id());
+
+alter table credit_ledger enable row level security;
+alter table credit_ledger force row level security;
+create policy credit_ledger_select_self on credit_ledger
+  for select using (user_id = sam_private.current_user_id());
+
+alter table projects enable row level security;
+alter table projects force row level security;
+create policy projects_owner_all on projects
+  for all
+  using (user_id = sam_private.current_user_id())
+  with check (user_id = sam_private.current_user_id());
+
+alter table assets enable row level security;
+alter table assets force row level security;
+create policy assets_owner_all on assets
+  for all
+  using (user_id = sam_private.current_user_id())
+  with check (user_id = sam_private.current_user_id());
+
+alter table generation_jobs enable row level security;
+alter table generation_jobs force row level security;
+create policy generation_jobs_owner_all on generation_jobs
+  for all
+  using (user_id = sam_private.current_user_id())
+  with check (user_id = sam_private.current_user_id());
+
+alter table generation_job_events enable row level security;
+alter table generation_job_events force row level security;
+create policy generation_job_events_owner_select on generation_job_events
+  for select using (user_id = sam_private.current_user_id());
+
+alter table provider_usage_records enable row level security;
+alter table provider_usage_records force row level security;
+create policy provider_usage_records_owner_select on provider_usage_records
+  for select using (
+    exists (
+      select 1 from generation_jobs job
+      where job.id = provider_usage_records.job_id
+        and job.user_id = sam_private.current_user_id()
+    )
+  );
+
+-- Payment events and admin audit logs intentionally have no end-user policy:
+-- access is denied by RLS unless a separately reviewed privileged backend path is used.
+alter table payment_events enable row level security;
+alter table payment_events force row level security;
+alter table admin_audit_logs enable row level security;
+alter table admin_audit_logs force row level security;
+
+comment on function sam_private.current_user_id() is
+  'Reads the transaction-local authenticated user UUID set by trusted server middleware.';
+
+-- Deployment checklist:
+-- 1) Create a non-owner runtime role with no BYPASSRLS and least-privilege grants.
+-- 2) Revoke direct INSERT/UPDATE/DELETE on wallets and credit_ledger from that role.
+-- 3) Expose wallet mutations only through audited SECURITY DEFINER functions owned by a
+--    narrowly privileged role, with fixed search_path and strict input/actor checks.
+-- 4) Set app.user_id with SET LOCAL inside every transaction; connection-pool state must
+--    never leak identity between requests.
+-- 5) Admin access requires a separate reviewed backend role/path; do not add a client
+--    writable admin flag or a broad user-facing policy.
