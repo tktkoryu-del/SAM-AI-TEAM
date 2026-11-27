@@ -182,5 +182,35 @@
     }finally{generationBusy=false;generateButton.disabled=false;generateButton.textContent=old||copy[language].generate;}
   });
 
+
+  // Persist the current editor state to the authenticated cloud project library.
+  const saveButton=$("saveProjectBtn");
+  saveButton?.addEventListener("click",async()=>{
+    const prompt=$("prompt")?.value?.trim()||"";
+    if(!prompt){showGenerationMessage(language==="ar"?"اكتب وصف المشروع قبل الحفظ.":"Enter a project description before saving.");$("prompt")?.focus();return;}
+    const token=await window.SAMAuth?.getAccessToken?.();
+    if(!token){showGenerationMessage(language==="ar"?"سجّل الدخول أولاً لحفظ المشروع سحابياً.":"Sign in to save this project to the cloud.");return;}
+    const original=saveButton.textContent;saveButton.disabled=true;saveButton.textContent=language==="ar"?"جارٍ الحفظ…":"Saving…";
+    try{
+      const result=await window.SAMAuth.api("/api/projects",token,{method:"POST",body:JSON.stringify({
+        title:prompt.slice(0,64),prompt,
+        aspectRatio:$("aspectRatio")?.value||"16:9",
+        durationSeconds:Number($("durationSeconds")?.value||5),
+        featureSettings:{
+          lipSync:$("enableLipSync")?.checked===true,
+          captions:$("enableCaptions")?.checked===true,
+          music:$("enableMusic")?.checked===true,
+          effects:$("enableEffects")?.checked===true
+        }
+      })});
+      showGenerationMessage(language==="ar"?"تم حفظ المشروع في مكتبتك السحابية.":"Project saved to your cloud library.");
+      window.showToast?.(language==="ar"?"تم حفظ المشروع":"Project saved");
+      if(result.project?.id)saveButton.dataset.projectId=result.project.id;
+    }catch(error){
+      const messages={authentication_required:"سجّل الدخول أولاً.",invalid_prompt:"تحقق من وصف المشروع.",invalid_project_settings:"إعدادات المشروع غير مدعومة."};
+      showGenerationMessage(messages[error.message]||(language==="ar"?"تعذر حفظ المشروع: "+error.message:"Could not save project: "+error.message));
+    }finally{saveButton.disabled=false;saveButton.textContent=original;}
+  });
+
   document.addEventListener("DOMContentLoaded",loadAccountWidgets);
 })();
