@@ -4,7 +4,7 @@ const attempts = new Map<string, { count: number; reset: number }>();
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control","no-store");
   if(req.method!=="POST"){res.setHeader("Allow","POST");return res.status(405).json({error:"method_not_allowed"});}
-  const ip=String(req.headers["x-forwarded-for"]||"unknown").split(",")[0].trim();
+  const ip=String(req.socket?.remoteAddress || "unknown");
   const now=Date.now(), current=attempts.get(ip);
   if(current&&current.reset>now&&current.count>=10)return res.status(429).json({error:"too_many_attempts"});
   if(!current||current.reset<=now)attempts.set(ip,{count:1,reset:now+15*60_000});else current.count++;
