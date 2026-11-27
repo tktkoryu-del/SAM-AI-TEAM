@@ -47,3 +47,23 @@ A deployable application project and a hosting target must be configured. No pub
 
 ## Current next gate
 Before inspecting Render services or creating any hosted resource, the owner must explicitly confirm which Render workspace may be used. Until then, continue only with branch-local code, documentation, and automated tests.
+
+
+## Wallet foundation update — 2026-11-27
+- Added a process-local wallet reference service with integer-only grants/spends, per-user balances, immutable ledger snapshots, insufficient-credit rejection, and idempotent replay protection.
+- Added unit tests for balance changes, overspending, user isolation, and idempotency conflicts.
+- Added a proposed PostgreSQL SECURITY DEFINER wallet mutation function. It serializes idempotency keys, locks the wallet row, checks available balance, and writes the ledger entry and wallet balance atomically.
+- Added CI contract checks for the SQL security boundary. The SQL has NOT been executed against PostgreSQL; concurrency, role grants, SECURITY DEFINER ownership, and RLS behavior remain unverified against a live database.
+- Latest verified GitHub Actions run: 46039431898, commit 1958a02add2bfedb800434bb8d81bd669cfc4b9a, conclusion success.
+- The Render workspace previously inspected contained no services, PostgreSQL instances, or Key Value instances. No cloud resources were created.
+
+## Remaining production blockers
+1. No provisioned PostgreSQL database and no applied migrations.
+2. No real identity provider or production session verification.
+3. No private object storage, upload validation service, or background job queue.
+4. No owned Runway Public API project, validated model, or provider secret configured server-side.
+5. No payment merchant account eligibility check, webhook integration, or sandbox payment test.
+6. No Vercel project or production hosting configuration.
+7. No production domain, email delivery, monitoring, backups, privacy/terms pages, or security/load/end-to-end verification.
+
+The current branch is a tested development foundation, not a production-ready public service. Continue branch-local implementation and testing; do not claim public launch readiness until each blocker is closed and the owner approves external provisioning, billable provider tests, and deployment.
