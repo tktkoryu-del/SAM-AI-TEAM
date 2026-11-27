@@ -6,11 +6,15 @@ export default function handler(_req: VercelRequest, res: VercelResponse) {
   const localAuth = process.env.AUTH_MODE === "local" && Boolean(process.env.AUTH_JWT_SECRET);
   const url = process.env.SUPABASE_URL || "";
   const anonKey = process.env.SUPABASE_ANON_KEY || "";
+  const falConfigured = Boolean(process.env.FAL_KEY);
+  const agnesConfigured = process.env.VIDEO_PROVIDER === "agnes" && Boolean(process.env.AGNES_API_KEY);
   return res.status(200).json({
     authConfigured: localAuth || Boolean(url && anonKey),
     authMode: localAuth ? "local" : "supabase",
-    videoProviderConfigured: process.env.VIDEO_PROVIDER === "agnes" && Boolean(process.env.AGNES_API_KEY),
+    videoProviderConfigured: falConfigured || agnesConfigured,
+    videoProvider: falConfigured ? "fal" : agnesConfigured ? "agnes" : null,
+    paymentsConfigured: false,
     supabaseUrl: url || null,
-    supabaseAnonKey: anonKey || null,
+    supabaseAnonKey: anonKey || null
   });
 }
