@@ -312,3 +312,49 @@ test("wallet SQL migration uses atomic ledger and balance mutation with scoped e
   assert.match(sql, /revoke all on function sam_private\.apply_credit_entry[\s\S]*from public/i);
   assert.match(sql, /Do not grant this function to anon\/authenticated browser roles/i);
 });
+
+
+test("credit reservations release unused credits after successful generation", async () => {
+  const { createMemoryCreditReservationRepository } = await import("../src/server.mjs");
+  const wallet = createMemoryCreditReservationRepository();
+  wallet.setOpeningBalance("alice", 100);
+  const reserved = wallet.reserve("alice", 40, "reserve-key-0001");
+  assert.deepEqual(reserved.balance, { available: 60, reserved: 40, total: 100 });
+  const settled = wallet.settle("alice", reserved.reservation.id, 25, "settle-key-0001");
+  assert.equal(settled.reservation.status, "settled");
+  assert.equal(settled.reservation.refunded, 15);
+  assert.deepEqual(settled.balance, { available: 75, reserved: 0, total: 75 });
+});
+
+test("credit reservations can be released after failed generation", async () => {
+  const { createMemoryCreditReservationRepository } = await import("../src/server.mjs");
+  const wallet = createMemoryCreditReservationRepository();
+  wallet.setOpeningBalance("alice", 80);
+  const reserved = wallet.reserve("alice", 30, "reserve-key-0002");
+  const released = wallet.release("alice", reserved.reservation.id, "release-key-0001");
+  assert.equal(released.reservation.status, "released");
+  assert.deepEqual(released.balance, { available: 80, reserved: 0, total: 80 });
+});
+
+test("credit reservations enforce ownership, sufficient funds, and one finalization", async () => {
+  const { createMemoryCreditReservationRepository } = await import("../src/server.mjs");
+  const wallet = createMemoryCreditReservationRepository();
+  wallet.setOpeningBalance("alice", 10);
+  assert.throws(() => wallet.reserve("alice", 11, "reserve-key-0003"), error => error.code === "INSUFFICIENT_CREDITS");
+  const reserved = wallet.reserve("alice", 10, "reserve-key-0004");
+  assert.throws(() => wallet.release("bob", reserved.reservation.id, "release-key-0002"), error => error.code === "RESERVATION_NOT_FOUND");
+  wallet.release("alice", reserved.reservation.id, "release-key-0003");
+  assert.throws(() => wallet.settle("alice", reserved.reservation.id, 1, "settle-key-0002"), error => error.code === "RESERVATION_FINALIZED");
+});
+
+test("credit reservation idempotency replays safely and rejects changed operations", async () => {
+  const { createMemoryCreditReservationRepository } = await import("../src/server.mjs");
+  const wallet = createMemoryCreditReservationRepository();
+  wallet.setOpeningBalance("alice", 50);
+  const first = wallet.reserve("alice", 20, "reserve-key-0005");
+  const replay = wallet.reserve("alice", 20, "reserve-key-0005");
+  assert.equal(replay.reused, true);
+  assert.equal(replay.reservation.id, first.reservation.id);
+  assert.throws(() => wallet.reserve("alice", 21, "reserve-key-0005"), error => error.code === "IDEMPOTENCY_KEY_REUSED");
+  assert.equal(wallet.getBalance("alice").available, 30);
+});
