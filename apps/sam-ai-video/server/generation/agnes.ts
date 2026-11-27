@@ -9,7 +9,7 @@ export async function submitAgnesVideo(input:{prompt:string;duration:number;aspe
  if(input.duration<4||input.duration>12)throw new Error("duration_not_supported");
  const dimensions=input.aspectRatio==="9:16"?{width:720,height:1280}:input.aspectRatio==="1:1"?{width:720,height:720}:{width:1280,height:720};
  const response=await fetch(BASE+"/v1/videos",{method:"POST",headers:headers(),body:JSON.stringify({model:MODEL,prompt:input.prompt,mode:"text",seconds:String(input.duration),size:"720P",aspect_ratio:input.aspectRatio}),signal:AbortSignal.timeout(30_000)});
- if(!response.ok){if(response.status===429)throw new Error("provider_rate_limited");throw new Error("provider_submit_failed");}
+ if(!response.ok){if(response.status===429)throw new Error("provider_rate_limited");if(response.status===503)throw new Error("provider_queue_full");throw new Error("provider_submit_failed");}
  const body=await response.json() as Record<string,unknown>;
  const id=typeof body.video_id==="string"?body.video_id:typeof body.task_id==="string"?body.task_id:typeof body.id==="string"?body.id:"";
  if(!id||id.length>256)throw new Error("provider_invalid_response");
