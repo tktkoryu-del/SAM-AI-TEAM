@@ -92,27 +92,46 @@ async function readJson(request) {
   }
 }
 
-export function createMemoryRateLimiter({ limit = 20, windowMs = 60_000, now = Date.now } = {}) {
-  if (!Number.isSafeInteger(limit) || limit < 1 || !Number.isSafeInteger(windowMs) || windowMs < 1 || typeof now !== "function") {
+export function createMemoryRateLimiter({ limit = 20, windowMs = 60_000, maxKeys = 10_000, now = Date.now } = {}) {
+  if (!Number.isSafeInteger(limit) || limit < 1 || !Number.isSafeInteger(windowMs) || windowMs < 1 ||
+      !Number.isSafeInteger(maxKeys) || maxKeys < 1 || typeof now !== "function") {
     throw new TypeError("Invalid rate limiter configuration.");
   }
   const buckets = new Map();
+  let operations = 0;
   return Object.freeze({
     consume(key) {
       if (typeof key !== "string" || !key) throw new TypeError("A rate-limit key is required.");
       const current = now();
       const previous = buckets.get(key);
+      if (!previous && buckets.size >= maxKeys) {
+        // Periodically evict expired buckets before refusing a new key. This
+        // bounds memory use even if an attacker rotates source addresses.
+        for (const [candidate, bucket] of buckets) {
+          if (current - bucket.startedAt >= windowMs) buckets.delete(candidate);
+        }
+        if (buckets.size >= maxKeys) {
+          return { allowed: false, retryAfterMs: windowMs, reason: "capacity" };
+        }
+      }
       const bucket = !previous || current - previous.startedAt >= windowMs
         ? { startedAt: current, count: 0 }
         : previous;
       if (bucket.count >= limit) {
-        return { allowed: false, retryAfterMs: Math.max(0, windowMs - (current - bucket.startedAt)) };
+        return { allowed: false, retryAfterMs: Math.max(0, windowMs - (current - bucket.startedAt)), reason: "limit" };
       }
       bucket.count += 1;
       buckets.set(key, bucket);
+      operations += 1;
+      if (operations % 256 === 0) {
+        for (const [candidate, item] of buckets) {
+          if (current - item.startedAt >= windowMs) buckets.delete(candidate);
+        }
+      }
       return { allowed: true, remaining: limit - bucket.count };
     },
-    clear() { buckets.clear(); }
+    clear() { buckets.clear(); operations = 0; },
+    get size() { return buckets.size; }
   });
 }
 
