@@ -12,6 +12,7 @@ A responsive Arabic-first creative video platform interface and guarded backend 
 - `plans.html`: plan and billing status
 - `support.html`: support information
 - `about.html`: project information
+- `workspace.js` / `workspace.css`: local draft saving, listing, editing, and deletion
 
 All portal pages share `portal.css` and `portal.js`. Navigation is linked from the landing page. Arabic, Turkish, and English language switching is available on the landing page; portal copy is currently Arabic.
 
@@ -31,6 +32,11 @@ To type-check the API scaffold, install dependencies and run:
 npm install
 npm run typecheck
 ```
+
+## Local draft workspace
+The studio can save prompt drafts in browser localStorage. The projects page lists, edits, and deletes these drafts; the dashboard displays the local draft count. This is device/browser-local only, not account storage or cloud sync. Uploaded image bytes are not saved.
+
+Manual browser test checklist: see `workspace-tests.md`.
 
 ## Verified limitations
 - The interface is a prototype; no real text-to-video, image-to-video, Arabic TTS, lip-sync, subtitle rendering, music mixing, or MP4 export is connected.
