@@ -18,7 +18,7 @@
   const saveProject = project => {
     const projects = readProjects();
     const now = new Date().toISOString();
-    projects.unshift({ id: makeId(), title: (project.prompt || "مشروع جديد").trim().slice(0, 64), prompt: project.prompt.trim(), aspectRatio: project.aspectRatio || "16:9", duration: project.duration || 8, imageName: project.imageName || "", createdAt: now, updatedAt: now });
+    projects.unshift({ id: makeId(), title: (project.prompt || "مشروع جديد").trim().slice(0, 64), prompt: project.prompt.trim(), aspectRatio: project.aspectRatio || "16:9", duration: project.duration || 5, features: project.features || {}, quality: project.quality || "standard", imageName: project.imageName || "", createdAt: now, updatedAt: now });
     return writeProjects(projects);
   };
   const renderProjects = () => {
@@ -71,7 +71,7 @@
       const prompt = promptInput ? promptInput.value.trim() : "";
       if (!prompt) { promptInput?.focus(); alert("اكتب وصف المشروع أولاً."); return; }
       const image = document.getElementById("imageInput")?.files?.[0];
-      const ok = saveProject({ prompt, imageName: image?.name || "", aspectRatio: document.getElementById("aspectRatio")?.value || "16:9", duration: Number(document.getElementById("durationSeconds")?.value || 8) });
+      const ok = saveProject({ prompt, imageName: image?.name || "", aspectRatio: document.getElementById("aspectRatio")?.value || "16:9", duration: Number(document.getElementById("durationSeconds")?.value || 5), quality: document.getElementById("qualityPreset")?.value || "standard", features: { lipSync: !!document.getElementById("enableLipSync")?.checked, captions: !!document.getElementById("enableCaptions")?.checked, music: !!document.getElementById("enableMusic")?.checked, effects: !!document.getElementById("enableEffects")?.checked } });
       alert(ok ? "تم حفظ المسودة على هذا الجهاز." : "تعذر الحفظ. قد تكون مساحة تخزين المتصفح ممتلئة.");
     });
     renderProjects();
