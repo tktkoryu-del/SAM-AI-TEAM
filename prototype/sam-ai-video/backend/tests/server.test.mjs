@@ -728,3 +728,19 @@ test("local preview API returns 429 with Retry-After after its per-IP limit", as
   const payload = await last.json();
   assert.equal(payload.error.code, "RATE_LIMITED");
 });
+
+
+test("rate limiter bounds memory when clients rotate keys and evicts expired buckets", async () => {
+  const { createMemoryRateLimiter } = await import("../src/server.mjs");
+  let now = 0;
+  const limiter = createMemoryRateLimiter({ limit: 1, windowMs: 1000, maxKeys: 2, now: () => now });
+  assert.equal(limiter.consume("client-a").allowed, true);
+  assert.equal(limiter.consume("client-b").allowed, true);
+  assert.deepEqual(limiter.consume("client-c"), { allowed: false, retryAfterMs: 1000, reason: "capacity" });
+  assert.equal(limiter.size, 2);
+  now = 1000;
+  assert.equal(limiter.consume("client-c").allowed, true);
+  assert.equal(limiter.size, 1);
+  limiter.clear();
+  assert.equal(limiter.size, 0);
+});
