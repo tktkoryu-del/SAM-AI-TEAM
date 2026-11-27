@@ -70,6 +70,10 @@ queued -> validating -> reserved -> submitted -> processing -> succeeded
 4. Settle against measured provider usage after completion; record any difference as a separate ledger entry.
 5. Release the reservation exactly once on terminal failure.
 6. Enforce unique constraints on idempotency key, provider event ID, and reservation/settlement reference.
+7. A reservation moves through exactly one terminal transition: `reserved -> settled` or `reserved -> released`; never both.
+8. Settlement records measured actual usage and refunds the unused reserved amount. Actual cost may be zero but may not exceed the reservation; any overrun must fail closed and enter an audited reconciliation path rather than silently creating a negative balance.
+9. Retries use a distinct idempotency key per transition and replay the original result; a key reused with different parameters is a conflict.
+10. The process-local reservation adapter in the prototype is a behavioral reference only. Production must enforce these invariants with a single database transaction, wallet row lock, unique ledger references, and rollback on every failed transition.
 
 ## Admin boundaries
 - Admin endpoints require server-verified admin role and MFA policy.
