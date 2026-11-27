@@ -49,7 +49,7 @@ npm run typecheck
 - `.github/workflows/sam-ai-video-checks.yml`: CI typecheck and unit-test workflow.
 - Project records retain aspect ratio, duration, quality preset, and feature toggles.
 - `server/auth/supabase.ts`: Supabase JWT verification via the project's public JWKS endpoint.
-- `server/db.ts`: PostgreSQL pool and safe user provisioning with wallet initialization.\n- Apply migrations in order: `database/migrations/001_init.sql`, `002_user_projects.sql`, `003_project_settings.sql`, then `004_transactional_credits.sql`.
+- `server/db.ts`: PostgreSQL pool and safe user provisioning with wallet initialization.\n- Apply migrations in order: `database/migrations/001_init.sql`, `002_user_projects.sql`, `003_duration_options.sql`, `004_project_settings.sql`, then `005_transactional_credits.sql`.
 - Required server variables: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server only), `OBJECT_STORAGE_BUCKET`, and optionally `SUPABASE_JWT_ISSUER`, `AUTH_AUDIENCE`, `DATABASE_SSL`.
 - API routes fail closed when auth is missing and return unavailable when the database is not configured.
 
