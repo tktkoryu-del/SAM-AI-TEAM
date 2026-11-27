@@ -29,8 +29,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const key = user.id + "/" + randomUUID() + "." + ALLOWED[mime];
     const response = await fetch(base + "/storage/v1/object/upload/sign/" + encodeURIComponent(bucket) + "/" + key.split("/").map(encodeURIComponent).join("/"), {
       method: "POST",
-      headers: { Authorization: "Bearer " + serviceKey, apikey: serviceKey, "Content-Type": "application/json" },
-      body: JSON.stringify({ upsert: false }),
+      headers: { Authorization: "Bearer " + serviceKey, apikey: serviceKey },
     });
     if (!response.ok) return res.status(502).json({ error: "storage_signing_failed" });
     const signed = await response.json() as { url?: string; signedURL?: string; token?: string };
