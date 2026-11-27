@@ -194,11 +194,12 @@ declare
   v_entry_id uuid;
   v_balance bigint;
 begin
-  if p_user_id is null or p_delta = 0
-     or p_entry_type not in ('grant','reserve','settle','release','adjustment','refund')
+  if p_user_id is null or p_delta is null or p_delta = 0
+     or p_entry_type is null or p_entry_type not in ('grant','reserve','settle','release','adjustment','refund')
      or nullif(btrim(p_reference_type), '') is null
      or nullif(btrim(p_reference_id), '') is null
-     or nullif(btrim(p_idempotency_key), '') is null then
+     or nullif(btrim(p_idempotency_key), '') is null
+     or length(p_idempotency_key) > 128 then
     raise exception 'invalid wallet operation' using errcode = '22023';
   end if;
 
