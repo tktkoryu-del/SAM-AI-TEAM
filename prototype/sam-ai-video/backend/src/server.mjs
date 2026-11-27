@@ -5,16 +5,20 @@ const MAX_BODY_BYTES = 32 * 1024;
 const MAX_PROMPT_LENGTH = 1200;
 
 // Process-local demo adapter. Production PostgreSQL must implement the same contract
-// with transactions and unique constraints on owner + idempotency key.
+// with one atomic INSERT/unique-conflict transaction on owner + idempotency key.
 export function createMemoryGenerationRepository() {
   const jobs = new Map();
   const idempotency = new Map();
   return {
     async findByIdempotencyKey(key) { return idempotency.get(key) ?? null; },
     async create(job, key, requestHash) {
+      // This check-and-write is synchronous within one JS turn, so concurrent
+      // requests cannot both claim the same key in this process-local adapter.
+      const existing = idempotency.get(key);
+      if (existing) return { created: false, previous: existing };
       jobs.set(job.id, job);
       idempotency.set(key, { jobId: job.id, requestHash });
-      return job;
+      return { created: true, job };
     },
     async getById(id) { return jobs.get(id) ?? null; }
   };
@@ -107,6 +111,10 @@ export function createApiServer({ repository = createMemoryGenerationRepository(
 
     if (request.method === "POST" && url.pathname === "/api/v1/generations") {
       let body;
+      const contentType = request.headers["content-type"] ?? "";
+      if (!/^application\/json(?:\s*;|\s*$)/i.test(contentType)) {
+        return send(response, 415, { error: { code: "UNSUPPORTED_MEDIA_TYPE", message: "Send the request as application/json." } });
+      }
       try { body = await readJson(request); }
       catch (error) {
         return send(response, error.status ?? 400, { error: { code: error.message, message: "Request body could not be read." } });
@@ -141,8 +149,21 @@ export function createApiServer({ repository = createMemoryGenerationRepository(
         createdAt: new Date().toISOString(),
         message: "Mock only. No provider call, upload, or credit charge was made."
       };
-      await repository.create(job, scopedKey, requestHash);
-      return send(response, 202, { job, reused: false });
+      const created = await repository.create(job, scopedKey, requestHash);
+      // The persistent adapter must implement this operation atomically. If another
+      // request won the unique-key race, return that canonical result instead.
+      if (!created?.created) {
+        const raced = created?.previous;
+        if (!raced || raced.requestHash !== requestHash) {
+          return send(response, 409, { error: { code: "IDEMPOTENCY_KEY_REUSED", message: "This key was already used with a different request." } });
+        }
+        const existing = await repository.getById(raced.jobId);
+        if (!existing || (identity && existing.ownerId !== identity.userId)) {
+          return send(response, 404, { error: { code: "JOB_NOT_FOUND", message: "Generation job was not found." } });
+        }
+        return send(response, 200, { job: existing, reused: true });
+      }
+      return send(response, 202, { job: created.job ?? job, reused: false });
     }
 
     const match = url.pathname.match(/^\/api\/v1\/generations\/([0-9a-f-]{36})$/i);
