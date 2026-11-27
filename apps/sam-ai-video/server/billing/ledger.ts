@@ -1,4 +1,5 @@
 import { withTransaction } from "../db";
+import { assertLedgerReplayMatches } from "./ledger-idempotency";
 
 export type LedgerAction = "reserve" | "capture" | "refund";
 
@@ -37,13 +38,7 @@ export async function applyCreditMovement(input: {
       [input.idempotencyKey],
     );
     if (previous.rows[0]) {
-      const row = previous.rows[0];
-      const expectedType = input.action;
-      const expectedAmount = input.action === "refund" ? input.amount.toString() : (input.action === "capture" ? "0" : (-input.amount).toString());
-      const expectedReservedDelta = input.action === "reserve" ? input.amount.toString() : (-input.amount).toString();
-      if (row.user_id !== input.userId || row.entry_type !== expectedType || String(row.amount) !== expectedAmount || String(row.reserved_delta) !== expectedReservedDelta) {
-        throw new Error("idempotency_conflict");
-      }
+      assertLedgerReplayMatches(previous.rows[0], input);
       return {
         replayed: true,
         availableCredits: String(locked.rows[0].available_credits),
