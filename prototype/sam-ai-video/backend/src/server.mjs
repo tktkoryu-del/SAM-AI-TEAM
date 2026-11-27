@@ -186,3 +186,62 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
     process.stdout.write(`SAM AI VIDEO local mock API listening on http://${host}:${port}\\n`);
   });
 }
+
+
+// Process-local wallet reference implementation for tests and UI prototyping only.
+// Production must replace this with a transactional database implementation.
+export function createMemoryWalletRepository() {
+  const balances = new Map();
+  const ledger = new Map();
+  const operations = new Map();
+
+  function validate(userId, amount, key) {
+    if (typeof userId !== "string" || !userId.trim()) throw new TypeError("A userId is required.");
+    if (!Number.isSafeInteger(amount) || amount <= 0) throw new TypeError("Amount must be a positive safe integer.");
+    if (typeof key !== "string" || key.length < 8 || key.length > 128) throw new TypeError("A valid idempotency key is required.");
+  }
+
+  function apply(kind, userId, amount, key) {
+    validate(userId, amount, key);
+    const operationKey = userId + ":" + key;
+    const requestHash = kind + ":" + amount;
+    const previous = operations.get(operationKey);
+    if (previous) {
+      if (previous.requestHash !== requestHash) {
+        const error = new Error("Idempotency key was reused with a different wallet operation.");
+        error.code = "IDEMPOTENCY_KEY_REUSED";
+        throw error;
+      }
+      return { ...previous.result, reused: true };
+    }
+
+    const current = balances.get(userId) ?? 0;
+    if (kind === "spend" && current < amount) {
+      const error = new Error("Insufficient credits.");
+      error.code = "INSUFFICIENT_CREDITS";
+      throw error;
+    }
+    const next = kind === "grant" ? current + amount : current - amount;
+    if (!Number.isSafeInteger(next) || next < 0) throw new RangeError("Wallet balance is outside the safe integer range.");
+
+    const entry = Object.freeze({
+      id: randomUUID(), userId, kind, amount,
+      balanceAfter: next, idempotencyKey: key,
+      createdAt: new Date().toISOString()
+    });
+    balances.set(userId, next);
+    const entries = ledger.get(userId) ?? [];
+    entries.push(entry);
+    ledger.set(userId, entries);
+    const result = { entry, balance: next };
+    operations.set(operationKey, { requestHash, result });
+    return { ...result, reused: false };
+  }
+
+  return Object.freeze({
+    getBalance(userId) { return balances.get(userId) ?? 0; },
+    grant(userId, amount, key) { return apply("grant", userId, amount, key); },
+    spend(userId, amount, key) { return apply("spend", userId, amount, key); },
+    getLedger(userId) { return (ledger.get(userId) ?? []).map(entry => ({ ...entry })); }
+  });
+}
