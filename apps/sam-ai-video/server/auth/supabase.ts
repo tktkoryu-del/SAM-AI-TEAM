@@ -25,7 +25,8 @@ export const supabaseTokenVerifier: TokenVerifier = {
       audience: expectedAudience,
       algorithms: ["ES256", "RS256"],
     });
-    if (typeof payload.sub !== "string" || typeof payload.email !== "string") {
+    if (typeof payload.sub !== "string" || typeof payload.email !== "string" ||
+        typeof payload.exp !== "number" || payload.exp <= Math.floor(Date.now() / 1000)) {
       throw new Error("INVALID_IDENTITY_CLAIMS");
     }
     // email_verified is not a standard Supabase access-token claim.
@@ -35,6 +36,7 @@ export const supabaseTokenVerifier: TokenVerifier = {
     if (!base || !anonKey) throw new Error("AUTH_NOT_CONFIGURED");
     const response = await fetch(base + "/auth/v1/user", {
       headers: { apikey: anonKey, Authorization: "Bearer " + token },
+      signal: AbortSignal.timeout(5_000),
     });
     if (!response.ok) throw new Error("AUTH_USER_LOOKUP_FAILED");
     const authUser = await response.json() as {
