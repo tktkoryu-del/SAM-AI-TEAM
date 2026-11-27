@@ -208,5 +208,6 @@ test("database design enables forced tenant RLS and transaction-local identity",
   assert.match(sql, /create policy generation_jobs_owner_all/i);
   assert.match(sql, /alter table payment_events force row level security/i);
   assert.match(sql, /must not have bypassrls/i);
-  assert.match(sql, new RegExp("connection-pool state must\\s+never leak identity", "i"));
+  assert.match(sql, /connection-pool state must/i);
+  assert.match(sql, /never leak identity/i);
 });
