@@ -62,7 +62,7 @@ CREATE TABLE IF NOT EXISTS assets (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
-DO $
+DO $sam$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
@@ -73,7 +73,7 @@ BEGIN
       ADD CONSTRAINT generation_jobs_output_asset_fk
       FOREIGN KEY (output_asset_id) REFERENCES assets(id) ON DELETE SET NULL;
   END IF;
-END $;
+END $sam$;
 
 CREATE TABLE IF NOT EXISTS payment_records (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
