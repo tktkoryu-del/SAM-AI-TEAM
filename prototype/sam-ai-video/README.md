@@ -18,7 +18,7 @@ The API listens only on `127.0.0.1:8787` by default.
 
 ### Local endpoints
 - `GET /api/v1/health` — reports `mode: local-mock` and `generationEnabled: false`.
-- `POST /api/v1/generations` — validates prompt/settings and creates an in-memory preview job. Requires an `Idempotency-Key` header.
+- `POST /api/v1/generations` — accepts JSON only, validates prompt/settings, and creates an in-memory preview job. Requires an `Idempotency-Key` header; concurrent duplicate requests converge on one canonical job in the local adapter.
 - `GET /api/v1/generations/{jobId}` — reads a mock job while the local process remains running.
 
 Example request:
@@ -31,7 +31,7 @@ curl -X POST http://127.0.0.1:8787/api/v1/generations \
 ```
 
 ### Backend extension points (new)
-- The API now accepts an injected generation repository implementing `findByIdempotencyKey(key)`, `create(job, key, requestHash)`, and `getById(id)`.
+- The API accepts an injected generation repository implementing `findByIdempotencyKey(key)`, atomic `create(job, key, requestHash)`, and `getById(id)`. The production adapter must enforce the owner-scoped idempotency key with a database unique constraint and handle unique-conflict races inside a transaction.
 - The included memory repository is still process-local and loses data on restart. It is only a test/demo adapter.
 - A trusted authentication adapter can be injected with `createBearerAuthenticator(verifyAccessToken)`. The verifier must validate signature, issuer, audience, expiry, and allowed algorithms using the identity provider's official server-side SDK or a vetted JWT library.
 - When an authenticator is configured, API routes fail closed without a valid bearer token and job reads are scoped to the authenticated user. User identity is never accepted from request JSON or arbitrary identity headers.
