@@ -43,7 +43,7 @@
           try {
             const token = await window.SAMAuth?.getAccessToken?.();
             if (!token) { alert("سجّل الدخول أولاً لحفظ المشروع في حسابك."); return; }
-            await window.SAMAuth.api("/api/projects", token, { method: "POST", body: JSON.stringify({ title: project.title, prompt: project.prompt, aspectRatio: project.aspectRatio, durationSeconds: [5,8,10,30].includes(Number(project.duration)) ? Number(project.duration) : 5, qualityPreset: project.quality || "standard", featureSettings: project.features || {} }) });
+            await window.SAMAuth.api("/api/projects", token, { method: "POST", body: JSON.stringify({ title: project.title, prompt: project.prompt, aspectRatio: project.aspectRatio, durationSeconds: [5,8,10].includes(Number(project.duration)) ? Number(project.duration) : 5, qualityPreset: project.quality || "standard", featureSettings: project.features || {} }) });
             button.textContent = "تم الحفظ في الحساب";
             button.disabled = true;
           } catch (error) { alert(error.message || "تعذر حفظ المشروع في الحساب."); }
