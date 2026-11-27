@@ -5,10 +5,10 @@ const ALLOWED_VIDEO_HOSTS = ["apihub.agnes-ai.com","cdn.agnes-ai.com","media.agn
 export interface AgnesTask { id:string; status:"queued"|"running"|"succeeded"|"failed"; progress:number|null; videoUrl?:string; error?:string; }
 function apiKey(){const key=process.env.AGNES_API_KEY;if(!key)throw new Error("VIDEO_PROVIDER_NOT_CONFIGURED");return key;}
 function headers(){return {Authorization:"Bearer "+apiKey(),"Content-Type":"application/json"};}
-export async function submitAgnesVideo(input:{prompt:string;duration:number;aspectRatio:string}):Promise<string>{
+export async function submitAgnesVideo(input:{prompt:string;duration:number;aspectRatio:string;firstFrameDataUrl?:string}):Promise<string>{
  if(input.duration<4||input.duration>12)throw new Error("duration_not_supported");
  const dimensions=input.aspectRatio==="9:16"?{width:720,height:1280}:input.aspectRatio==="1:1"?{width:720,height:720}:{width:1280,height:720};
- const response=await fetch(BASE+"/v1/videos",{method:"POST",headers:headers(),body:JSON.stringify({model:MODEL,prompt:input.prompt,mode:"text",seconds:String(input.duration),size:"720P",aspect_ratio:input.aspectRatio}),signal:AbortSignal.timeout(30_000)});
+ const response=await fetch(BASE+"/v1/videos",{method:"POST",headers:headers(),body:JSON.stringify({model:MODEL,prompt:input.prompt,mode:input.firstFrameDataUrl?"img2video":"text",...(input.firstFrameDataUrl?{first_frame:input.firstFrameDataUrl}:{}),seconds:String(input.duration),size:"720P",aspect_ratio:input.aspectRatio}),signal:AbortSignal.timeout(30_000)});
  if(!response.ok){if(response.status===429)throw new Error("provider_rate_limited");if(response.status===503)throw new Error("provider_queue_full");throw new Error("provider_submit_failed");}
  const body=await response.json() as Record<string,unknown>;
  const id=typeof body.video_id==="string"?body.video_id:typeof body.task_id==="string"?body.task_id:typeof body.id==="string"?body.id:"";
