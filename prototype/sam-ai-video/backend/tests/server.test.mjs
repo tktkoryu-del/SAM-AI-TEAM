@@ -704,7 +704,7 @@ test("memory rate limiter enforces a bounded window and resets deterministically
   const limiter = createMemoryRateLimiter({ limit: 2, windowMs: 1000, now: () => now });
   assert.deepEqual(limiter.consume("127.0.0.1"), { allowed: true, remaining: 1 });
   assert.deepEqual(limiter.consume("127.0.0.1"), { allowed: true, remaining: 0 });
-  assert.deepEqual(limiter.consume("127.0.0.1"), { allowed: false, retryAfterMs: 1000 });
+  assert.deepEqual(limiter.consume("127.0.0.1"), { allowed: false, retryAfterMs: 1000, reason: "limit" });
   assert.deepEqual(limiter.consume("127.0.0.2"), { allowed: true, remaining: 1 });
   now += 1000;
   assert.deepEqual(limiter.consume("127.0.0.1"), { allowed: true, remaining: 1 });
