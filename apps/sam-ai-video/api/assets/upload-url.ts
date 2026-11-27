@@ -37,11 +37,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const signedUrl = signed.signedURL || signed.url;
     if (!signedUrl) return res.status(502).json({ error: "storage_signing_invalid_response" });
     const inserted = await getPool().query(
-      "INSERT INTO assets (user_id, storage_key, mime_type, byte_size, visibility) VALUES ($1,$2,$3,$4,'private') RETURNING id",
+      "INSERT INTO assets (user_id, storage_key, mime_type, byte_size, visibility, upload_status) VALUES ($1,$2,$3,$4,'private','pending') RETURNING id",
       [user.id, bucket + "/" + key, mime, size],
     );
     const path = signedUrl.startsWith("http") ? signedUrl : base + signedUrl;
-    return res.status(201).json({ assetId: inserted.rows[0].id, uploadUrl: path, token: signed.token || null, storageKey: key, expiresInSeconds: 120 });
+    return res.status(201).json({ assetId: inserted.rows[0].id, uploadUrl: path, token: signed.token || null, storageKey: key, expiresInSeconds: 7200 });
   } catch (error) {
     const code = error instanceof Error ? error.message : "internal_error";
     return res.status(code === "DATABASE_NOT_CONFIGURED" ? 503 : 500).json({ error: code === "DATABASE_NOT_CONFIGURED" ? "database_not_configured" : "internal_error" });
