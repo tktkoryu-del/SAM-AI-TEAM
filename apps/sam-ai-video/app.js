@@ -11,6 +11,22 @@ $("prompt").addEventListener("input",e=>$("counter").textContent=e.target.value.
 let imageUrl=null;
 $("imageInput").addEventListener("change",e=>{const file=e.target.files&&e.target.files[0];if(!file)return;if(!["image/png","image/jpeg","image/webp"].includes(file.type)){showToast("PNG, JPG or WEBP only");e.target.value="";return}if(file.size>8*1024*1024){showToast("Image must be smaller than 8 MB");e.target.value="";return}if(imageUrl)URL.revokeObjectURL(imageUrl);imageUrl=URL.createObjectURL(file);$("previewImg").src=imageUrl;$("fileName").textContent=file.name;$("imagePreview").hidden=false;});
 $("removeImage").addEventListener("click",()=>{if(imageUrl)URL.revokeObjectURL(imageUrl);imageUrl=null;$("imageInput").value="";$("imagePreview").hidden=true});
+$("uploadAssetBtn").addEventListener("click",async()=>{
+ const file=$("imageInput").files&&$("imageInput").files[0];
+ const status=$("assetUploadStatus");
+ const button=$("uploadAssetBtn");
+ if(!file){showToast("اختر صورة أولاً");return}
+ button.disabled=true;status.textContent="جارٍ تجهيز رابط رفع آمن…";
+ try{
+  const token=await window.SAMAuth?.getAccessToken?.();
+  if(!token)throw new Error("سجّل الدخول أولاً لرفع الصورة إلى حسابك.");
+  const signed=await window.SAMAuth.api("/api/assets/upload-url",token,{method:"POST",body:JSON.stringify({contentType:file.type,size:file.size})});
+  const uploaded=await fetch(signed.uploadUrl,{method:"POST",headers:{"Content-Type":file.type,"x-upsert":"false"},body:file});
+  if(!uploaded.ok)throw new Error("فشل رفع الملف إلى التخزين. حاول مجدداً.");
+  status.textContent="تم رفع الصورة إلى التخزين الخاص بحسابك. معرّف الملف: "+signed.assetId;
+  button.textContent="تم الرفع";
+ }catch(error){status.textContent=error.message||"تعذر رفع الصورة.";button.disabled=false}
+});
 $("generateBtn").addEventListener("click",()=>{if(!$("prompt").value.trim()){showToast(translations[language].emptyPrompt);$("prompt").focus();return}$("previewEmpty").hidden=true;$("previewResult").hidden=false;showToast(translations[language].demoNotice)});
 let toastTimer;function showToast(message){const t=$("toast");t.textContent=message;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),4200)}
 setLanguage("ar");
