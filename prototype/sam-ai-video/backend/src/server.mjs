@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, createPublicKey, randomUUID, verify as verifySignature } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
 const MAX_BODY_BYTES = 32 * 1024;
@@ -662,4 +662,53 @@ export function createMemoryVideoGenerationCoordinator({
       return { ...completed, outputUrl: parsed.toString(), providerTask: current, terminal: true };
     }
   });
+}
+
+
+// Verify fal's documented Ed25519 webhook signature over the original raw body.
+// Fetch/cache the official JWKS separately; callers must pass current keys here.
+// This helper does not parse JSON or mutate a job.
+export function verifyFalWebhook({ headers, rawBody, publicKeys, nowSeconds = Math.floor(Date.now() / 1000), toleranceSeconds = 300 } = {}) {
+  if (!headers || typeof headers !== "object") return { ok: false, reason: "missing_headers" };
+  const header = name => headers[name] ?? headers[name.toLowerCase()];
+  const requestId = header("X-Fal-Webhook-Request-Id");
+  const userId = header("X-Fal-Webhook-User-Id");
+  const timestamp = header("X-Fal-Webhook-Timestamp");
+  const signatureHex = header("X-Fal-Webhook-Signature");
+  if (![requestId, userId, timestamp, signatureHex].every(value => typeof value === "string" && value.length > 0)) {
+    return { ok: false, reason: "missing_signature_headers" };
+  }
+  if (typeof rawBody !== "string" && !Buffer.isBuffer(rawBody)) return { ok: false, reason: "invalid_raw_body" };
+  if (!Array.isArray(publicKeys) || publicKeys.length === 0) return { ok: false, reason: "missing_public_keys" };
+  if (!/^\d{1,12}$/.test(timestamp)) return { ok: false, reason: "invalid_timestamp" };
+  const timestampSeconds = Number(timestamp);
+  if (!Number.isSafeInteger(nowSeconds) || !Number.isSafeInteger(toleranceSeconds) || toleranceSeconds < 0 ||
+      Math.abs(nowSeconds - timestampSeconds) > toleranceSeconds) {
+    return { ok: false, reason: "stale_timestamp" };
+  }
+  if (!/^[a-f0-9]{128}$/i.test(signatureHex)) return { ok: false, reason: "invalid_signature_encoding" };
+  const body = Buffer.isBuffer(rawBody) ? rawBody : Buffer.from(rawBody, "utf8");
+  const bodyHash = createHash("sha256").update(body).digest("hex");
+  const message = Buffer.from([requestId, userId, timestamp, bodyHash].join("\n"), "utf8");
+  const signature = Buffer.from(signatureHex, "hex");
+  const ed25519SpkiPrefix = Buffer.from("302a300506032b6570032100", "hex");
+
+  for (const candidate of publicKeys) {
+    try {
+      if (typeof candidate?.x !== "string") continue;
+      const rawKey = Buffer.from(candidate.x, "base64url");
+      if (rawKey.length !== 32) continue;
+      const key = createPublicKey({
+        key: Buffer.concat([ed25519SpkiPrefix, rawKey]),
+        format: "der",
+        type: "spki"
+      });
+      if (verifySignature(null, message, key, signature)) {
+        return { ok: true, requestId, userId, timestamp: timestampSeconds };
+      }
+    } catch {
+      // Ignore malformed/stale JWKS entries and try the remaining keys.
+    }
+  }
+  return { ok: false, reason: "signature_mismatch" };
 }
