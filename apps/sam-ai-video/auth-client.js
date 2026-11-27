@@ -12,7 +12,7 @@
     return body;
   };
   const escapeHtml=value=>String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  window.SAMAuth={getAccessToken:async()=>token(),api};
+  window.SAMAuth={getAccessToken:async()=>token(),api,uploadAsset:async file=>{const accessToken=token();if(!accessToken)throw new Error("authentication_required");if(!file||file.size>8*1024*1024||!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("unsupported_file");const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]);reader.onerror=reject;reader.readAsDataURL(file);});return api("/api/assets/upload",accessToken,{method:"POST",body:JSON.stringify({contentType:file.type,data})});},assetUrl:id=>"/api/assets/download?id="+encodeURIComponent(id)};
   async function boot(){
     const status=document.getElementById("accountStatus");
     const config=await fetch("/api/config",{cache:"no-store"}).then(r=>r.json());
