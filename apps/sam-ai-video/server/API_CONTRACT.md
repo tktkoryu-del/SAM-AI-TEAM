@@ -1,0 +1,40 @@
+# API contracts — implementation gate
+
+These are contracts for the next backend phase. They are not deployed endpoints.
+
+## Identity
+- Provider-neutral token verification is defined in `auth/contracts.ts`.
+- A production adapter must validate signature, issuer, audience, expiry, and allowed algorithms using the identity provider's official SDK.
+- User records must be resolved by the verified token subject, never by an email or user ID supplied in request JSON.
+- Admin authorization is server-side and deny-by-default.
+
+## Planned routes
+| Method | Route | Access | Behavior |
+|---|---|---|---|
+| GET | /api/me | authenticated | Return the caller's profile and wallet snapshot |
+| GET | /api/wallet/ledger | authenticated | Return only the caller's ledger entries |
+| POST | /api/generations/estimate | authenticated | Return estimate from a versioned server-side rate card |
+| POST | /api/generations | authenticated | Reserve credits and enqueue a job atomically |
+| GET | /api/generations/:id | owner/admin | Return job state; enforce ownership |
+| POST | /api/webhooks/video/:provider | provider signature | Verify signature and process idempotently |
+| POST | /api/webhooks/payments/:provider | provider signature | Verify signature and process idempotently |
+| GET | /api/admin/overview | admin | Aggregate operational and financial metrics |
+
+## Wallet invariants
+1. Credits are integer units; currency is integer minor units.
+2. Reserve, ledger insert, and job insert must commit in one database transaction.
+3. A unique idempotency key prevents duplicate grants, captures, refunds, and webhook processing.
+4. Failed jobs refund the reserved amount exactly once.
+5. Browser-supplied prices, roles, balances, and provider task IDs are never authoritative.
+6. Use row locks or conditional updates to prevent concurrent overspending.
+
+## Release blockers
+- Choose and configure an identity provider and implement its SDK-backed verifier.
+- Provision a PostgreSQL database and run reviewed migrations.
+- Implement persistence/repository transactions and integration tests.
+- Configure private object storage and signed upload/download URLs.
+- Select a video provider and verify its model capabilities, rates, and budget.
+- Select an eligible payment provider and verify webhook signatures.
+- Add rate limits, abuse controls, retention policy, and operational alerts.
+
+No authentication provider, database, payment provider, or video provider is active in this scaffold.
