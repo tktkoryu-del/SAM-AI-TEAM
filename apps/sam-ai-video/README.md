@@ -44,6 +44,8 @@ npm run typecheck
 - `api/assets/index.ts`: owner-scoped asset metadata listing.
 - `api/generations/index.ts` and `api/generations/[id].ts`: owner-scoped job history/status; creation remains fail-closed until provider, pricing, durable queue, and integration tests are verified.
 - `api/admin/overview.ts`: database-backed admin metrics, restricted to the server-resolved admin role.
+- `api/admin/credits/grant.ts`: audited, idempotent admin-only credit grants.
+- `docs/ADMIN_BOOTSTRAP.md`: secure manual first-admin provisioning procedure.
 - `api/me.ts`: authenticated profile and wallet snapshot.
 - `tests/auth-contracts.test.ts`: bearer-token and role authorization unit tests.
 - `.github/workflows/sam-ai-video-checks.yml`: CI typecheck and unit-test workflow.
