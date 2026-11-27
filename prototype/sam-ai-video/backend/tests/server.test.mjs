@@ -744,3 +744,34 @@ test("rate limiter bounds memory when clients rotate keys and evicts expired buc
   limiter.clear();
   assert.equal(limiter.size, 0);
 });
+
+
+test("provider coordinator rejects unsafe output URLs before calling storage", async () => {
+  const {
+    createMemoryCreditReservationRepository,
+    createMemoryGenerationWorkflow,
+    createMemoryVideoGenerationCoordinator
+  } = await import("../src/server.mjs");
+  const credits = createMemoryCreditReservationRepository();
+  credits.setOpeningBalance("alice", 50);
+  const workflow = createMemoryGenerationWorkflow({ credits });
+  const providerTask = {
+    provider: "test-provider", providerTaskId: "task-unsafe",
+    status: "succeeded", outputUrl: "http://127.0.0.1/private", failureCode: null
+  };
+  let storageCalls = 0;
+  const coordinator = createMemoryVideoGenerationCoordinator({
+    workflow,
+    provider: { async submit() { return providerTask; }, async get() { return providerTask; } },
+    async estimateCredits() { return 20; },
+    async measureActualCredits() { return 10; },
+    async persistOutput() { storageCalls += 1; return "https://storage.example.test/out.mp4"; }
+  });
+  const created = await coordinator.create({
+    userId: "alice", prompt: "Unsafe provider URL",
+    generationInput: { prompt: "x" }, idempotencyKey: "unsafe-url-create-01"
+  });
+  await assert.rejects(() => coordinator.poll({ userId: "alice", jobId: created.job.id }), /not eligible/);
+  assert.equal(storageCalls, 0);
+  assert.deepEqual(credits.getBalance("alice"), { available: 30, reserved: 20, total: 50 });
+});
