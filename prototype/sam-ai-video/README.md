@@ -30,6 +30,13 @@ curl -X POST http://127.0.0.1:8787/api/v1/generations \
   -d '{"prompt":"A cinematic sunrise over the sea","aspectRatio":"16:9","durationSeconds":5,"style":"cinematic"}'
 ```
 
+### Backend extension points (new)
+- The API now accepts an injected generation repository implementing `findByIdempotencyKey(key)`, `create(job, key, requestHash)`, and `getById(id)`.
+- The included memory repository is still process-local and loses data on restart. It is only a test/demo adapter.
+- A trusted authentication adapter can be injected with `createBearerAuthenticator(verifyAccessToken)`. The verifier must validate signature, issuer, audience, expiry, and allowed algorithms using the identity provider's official server-side SDK or a vetted JWT library.
+- When an authenticator is configured, API routes fail closed without a valid bearer token and job reads are scoped to the authenticated user. User identity is never accepted from request JSON or arbitrary identity headers.
+- No real identity provider, PostgreSQL driver/adapter, database connection, or OAuth login is configured in this repository yet.
+
 **Important:** this is a local engineering scaffold only. It has no authentication, database, persistent queue, storage, provider integration, wallet, or payment processing. It does not upload files or generate a video. Never expose it publicly or use it as a production API.
 
 ## Included UI features
