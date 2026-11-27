@@ -89,6 +89,7 @@ create table generation_jobs (
   updated_at timestamptz not null default now(),
   completed_at timestamptz,
   foreign key (project_id, user_id) references projects(id, user_id) on delete restrict,
+  unique (id, user_id),
   unique (user_id, idempotency_key),
   unique (provider_key, provider_job_id)
 );
