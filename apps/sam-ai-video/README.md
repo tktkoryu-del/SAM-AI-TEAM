@@ -33,6 +33,16 @@ npm install
 npm run typecheck
 ```
 
+## Persistent API backend scaffold
+- `api/me.ts`: authenticated profile and wallet snapshot.
+- `api/projects/index.ts`: authenticated project listing and creation.
+- `api/projects/[id].ts`: owner-scoped project update and deletion.
+- `server/auth/supabase.ts`: Supabase JWT verification via the project's public JWKS endpoint.
+- `server/db.ts`: PostgreSQL pool and safe user provisioning with wallet initialization.
+- Apply migrations in order: `database/migrations/001_init.sql`, then `002_user_projects.sql`.
+- Required server variables: `DATABASE_URL`, `SUPABASE_URL`, and optionally `SUPABASE_JWT_ISSUER`, `AUTH_AUDIENCE`, `DATABASE_SSL`.
+- API routes fail closed when auth is missing and return unavailable when the database is not configured.
+
 ## Local draft workspace
 The studio can save prompt drafts in browser localStorage. The projects page lists, edits, and deletes these drafts; the dashboard displays the local draft count. This is device/browser-local only, not account storage or cloud sync. Uploaded image bytes are not saved.
 
