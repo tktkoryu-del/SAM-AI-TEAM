@@ -548,3 +548,87 @@ export function createVideoProviderAdapter({ providerName, submitTask, getTask }
     }
   });
 }
+
+
+// Process-local coordinator joining the wallet workflow to an injected provider.
+// A production implementation must persist providerTaskId, job state, webhook
+// inbox, and settlement atomically; this adapter is for contract tests only.
+export function createMemoryVideoGenerationCoordinator({
+  workflow,
+  provider,
+  estimateCredits,
+  measureActualCredits,
+  persistOutput
+} = {}) {
+  if (!workflow || !["create", "get", "markProcessing", "succeed", "fail"].every(name => typeof workflow[name] === "function")) {
+    throw new TypeError("A compatible generation workflow is required.");
+  }
+  if (!provider || typeof provider.submit !== "function" || typeof provider.get !== "function") {
+    throw new TypeError("A compatible video provider adapter is required.");
+  }
+  for (const [name, fn] of Object.entries({ estimateCredits, measureActualCredits, persistOutput })) {
+    if (typeof fn !== "function") throw new TypeError(name + " must be a function.");
+  }
+  const providerTasks = new Map();
+
+  return Object.freeze({
+    async create({ userId, prompt, generationInput, idempotencyKey }) {
+      const estimatedCredits = await estimateCredits(generationInput);
+      const created = workflow.create({ userId, prompt, estimatedCredits, idempotencyKey });
+      const existingTask = providerTasks.get(created.job.id);
+      if (existingTask) return { ...created, providerTask: existingTask, reused: true };
+      try {
+        const providerTask = await provider.submit(generationInput, {
+          idempotencyKey: "sam-job-" + created.job.id
+        });
+        providerTasks.set(created.job.id, providerTask);
+        return { ...created, providerTask, reused: created.reused };
+      } catch (error) {
+        workflow.fail({
+          userId, jobId: created.job.id,
+          reason: "provider_submission_failed",
+          idempotencyKey: "coordinator-fail:" + created.job.id
+        });
+        throw error;
+      }
+    },
+    async poll({ userId, jobId }) {
+      const job = workflow.get(userId, jobId);
+      if (!job) return null;
+      if (job.status === "succeeded" || job.status === "failed") return { job, terminal: true };
+      const providerTask = providerTasks.get(jobId);
+      if (!providerTask) {
+        const error = new Error("Provider task handle is unavailable; reconciliation is required.");
+        error.code = "PROVIDER_TASK_UNAVAILABLE";
+        throw error;
+      }
+      const current = await provider.get(providerTask.providerTaskId);
+      if (current.status === "queued") return { job, providerTask: current, terminal: false };
+      if (current.status === "processing") {
+        if (job.status === "queued") workflow.markProcessing(userId, jobId);
+        return { job: workflow.get(userId, jobId), providerTask: current, terminal: false };
+      }
+      if (current.status === "failed") {
+        const failed = workflow.fail({
+          userId, jobId,
+          reason: current.failureCode || "provider_generation_failed",
+          idempotencyKey: "coordinator-fail:" + jobId
+        });
+        return { ...failed, providerTask: current, terminal: true };
+      }
+      const durableOutput = await persistOutput(current.outputUrl, { userId, jobId, provider: current.provider });
+      if (typeof durableOutput !== "string") throw new TypeError("persistOutput must return a durable HTTPS URL.");
+      let parsed;
+      try { parsed = new URL(durableOutput); } catch { throw new TypeError("persistOutput must return a durable HTTPS URL."); }
+      if (parsed.protocol !== "https:" || parsed.username || parsed.password) {
+        throw new TypeError("persistOutput must return a credential-free HTTPS URL.");
+      }
+      const actualCredits = await measureActualCredits({ job, providerTask: current });
+      const completed = workflow.succeed({
+        userId, jobId, actualCredits,
+        idempotencyKey: "coordinator-success:" + jobId
+      });
+      return { ...completed, outputUrl: parsed.toString(), providerTask: current, terminal: true };
+    }
+  });
+}
