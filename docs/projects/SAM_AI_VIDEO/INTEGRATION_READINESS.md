@@ -67,3 +67,12 @@ Before inspecting Render services or creating any hosted resource, the owner mus
 7. No production domain, email delivery, monitoring, backups, privacy/terms pages, or security/load/end-to-end verification.
 
 The current branch is a tested development foundation, not a production-ready public service. Continue branch-local implementation and testing; do not claim public launch readiness until each blocker is closed and the owner approves external provisioning, billable provider tests, and deployment.
+
+
+## Credit reservation lifecycle update — 2026-11-27
+- Added a process-local reservation reference adapter covering reserve, settle, and release transitions.
+- Settlement supports zero-cost jobs, refunds unused reserved credits, and rejects actual usage above the reserved amount.
+- Reservations are owner-scoped, idempotent, and can be finalized only once; tests cover insufficient balance, cross-user access, duplicate replay, conflicting idempotency keys, release, settlement, and zero-cost settlement.
+- Updated the API contract to require exactly one terminal transition and transactional enforcement in the production database.
+- Latest verified CI run: 46040010110, commit 028f593521b2c0efd79c0a9113663471430c0488, conclusion success.
+- This adapter is process-local test code. It is not connected to real generation jobs or a persistent ledger; no PostgreSQL transaction or provider settlement has been exercised.
