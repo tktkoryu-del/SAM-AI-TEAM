@@ -1,25 +1,41 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
+import { getPool } from "../server/db";
 
-export default function handler(_req: VercelRequest, res: VercelResponse) {
+export default async function handler(_req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Content-Type-Options", "nosniff");
   const databaseConfigured = Boolean(process.env.DATABASE_URL);
-  const authConfigured = Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY);
-  const videoConfigured = Boolean(process.env.VIDEO_PROVIDER && process.env.VIDEO_PROVIDER_API_KEY);
+  const authenticationConfigured = Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY && process.env.SUPABASE_SERVICE_ROLE_KEY);
+  const storageConfigured = Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.OBJECT_STORAGE_BUCKET);
+  const videoProviderConfigured = Boolean(process.env.VIDEO_PROVIDER && process.env.VIDEO_PROVIDER_API_KEY);
+  let databaseConnected = false;
+  if (databaseConfigured) {
+    try {
+      await getPool().query("SELECT 1");
+      databaseConnected = true;
+    } catch {
+      databaseConnected = false;
+    }
+  }
+  const ready = databaseConnected && authenticationConfigured && storageConfigured;
   return res.status(200).json({
     ok: true,
     service: "sam-ai-video-api",
+    ready,
     readiness: {
       databaseConfigured,
-      authenticationConfigured: authConfigured,
-      videoProviderConfigured: videoConfigured,
+      databaseConnected,
+      authenticationConfigured,
+      storageConfigured,
+      videoProviderConfigured,
       paymentsConfigured: Boolean(process.env.PAYMENT_PROVIDER && process.env.PAYMENT_WEBHOOK_SECRET),
     },
     capabilities: {
-      persistentProjects: databaseConfigured && authConfigured,
+      persistentProjects: databaseConnected && authenticationConfigured,
+      privateAssetStorage: databaseConnected && storageConfigured,
       videoGeneration: false,
       payments: false,
     },
-    note: "Configuration presence only; this endpoint does not test connectivity or provider credentials.",
+    note: "Database connectivity is checked with SELECT 1. Provider credentials and video/payment operations are not exercised by this endpoint.",
   });
 }
