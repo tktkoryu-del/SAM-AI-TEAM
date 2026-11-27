@@ -82,8 +82,8 @@ export async function settleGeneration(input: {
       [input.userId,input.jobId,"0",(-actual).toString(),"capture:"+input.idempotencyKey],
     );
     await client.query(
-      "UPDATE generation_jobs SET status=$2,actual_cost_minor=NULL,completed_at=now() WHERE id=$1",
-      [input.jobId,input.outcome],
+      "UPDATE generation_jobs SET status=$2,actual_credits=$3,completed_at=now() WHERE id=$1",
+      [input.jobId,input.outcome,actual.toString()],
     );
     return { status: input.outcome, replayed: false, refundedCredits: refund.toString(), capturedCredits: actual.toString() };
   });
