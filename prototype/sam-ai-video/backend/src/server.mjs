@@ -3,8 +3,50 @@ import { createHash, randomUUID } from "node:crypto";
 
 const MAX_BODY_BYTES = 32 * 1024;
 const MAX_PROMPT_LENGTH = 1200;
-const jobs = new Map();
-const idempotency = new Map();
+// Replaceable repository boundary. The default adapter is intentionally process-local.
+// A PostgreSQL adapter must implement these methods with transactions and unique constraints.
+export function createMemoryGenerationRepository() {
+  const jobs = new Map();
+  const idempotency = new Map();
+  return {
+    async findByIdempotencyKey(key) { return idempotency.get(key) ?? null; },
+    async create(job, key, requestHash) {
+      await repository.create(job, key, requestHash);
+      return job;
+    },
+    async getById(id) { return jobs.get(id) ?? null; }
+  };
+}
+
+function assertRepository(repository) {
+  for (const method of ["findByIdempotencyKey", "create", "getById"]) {
+    if (typeof repository?.[method] !== "function") {
+      throw new TypeError(`Generation repository must implement ${method}().`);
+    }
+  }
+  return repository;
+}
+
+// Authentication is deliberately injected by a trusted server-side identity adapter.
+// Never trust user IDs, roles, or email addresses supplied in request bodies/headers.
+export function createBearerAuthenticator(verifyAccessToken) {
+  if (typeof verifyAccessToken !== "function") {
+    throw new TypeError("A trusted access-token verifier is required.");
+  }
+  return async request => {
+    const header = request.headers.authorization;
+    if (typeof header !== "string" || !header.startsWith("Bearer ")) return null;
+    const token = header.slice(7).trim();
+    if (!token) return null;
+    try {
+      const identity = await verifyAccessToken(token);
+      if (!identity || typeof identity.userId !== "string" || !identity.userId) return null;
+      return { userId: identity.userId, role: identity.role === "admin" ? "admin" : "user" };
+    } catch {
+      return null;
+    }
+  };
+}
 
 export function validateGeneration(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
@@ -62,7 +104,11 @@ async function readJson(request) {
   }
 }
 
-export function createApiServer() {
+export function createApiServer({ repository = createMemoryGenerationRepository(), authenticate = null } = {}) {
+  assertRepository(repository);
+  if (authenticate !== null && typeof authenticate !== "function") {
+    throw new TypeError("authenticate must be a trusted server-side function.");
+  }
   return createServer(async (request, response) => {
     const url = new URL(request.url ?? "/", "http://localhost");
     if (request.method === "GET" && url.pathname === "/api/v1/health") {
@@ -71,6 +117,14 @@ export function createApiServer() {
         mode: "local-mock",
         generationEnabled: false
       });
+    }
+
+    let identity = null;
+    if (authenticate) {
+      try { identity = await authenticate(request); } catch { identity = null; }
+      if (!identity?.userId) {
+        return send(response, 401, { error: { code: "UNAUTHENTICATED", message: "A valid sign-in session is required." } });
+      }
     }
 
     if (request.method === "POST" && url.pathname === "/api/v1/generations") {
@@ -97,19 +151,21 @@ export function createApiServer() {
         });
       }
       const requestHash = createHash("sha256").update(JSON.stringify(parsed.value)).digest("hex");
-      if (idempotency.has(key)) {
-        const previous = idempotency.get(key);
+      const previous = await repository.findByIdempotencyKey(key);
+      if (previous) {
         if (previous.requestHash !== requestHash) {
           return send(response, 409, {
             error: { code: "IDEMPOTENCY_KEY_REUSED", message: "This key was already used with a different request." }
           });
         }
-        const existing = jobs.get(previous.jobId);
+        const existing = await repository.getById(previous.jobId);
+        if (!existing || (identity && existing.ownerId !== identity.userId)) return send(response, 404, { error: { code: "JOB_NOT_FOUND", message: "Generation job was not found." } });
         return send(response, 200, { job: existing, reused: true });
       }
 
       const job = {
         id: randomUUID(),
+        ...(identity ? { ownerId: identity.userId } : {}),
         status: "preview_only",
         provider: null,
         input: parsed.value,
@@ -123,8 +179,8 @@ export function createApiServer() {
 
     const match = url.pathname.match(/^\/api\/v1\/generations\/([0-9a-f-]{36})$/i);
     if (request.method === "GET" && match) {
-      const job = jobs.get(match[1]);
-      if (!job) {
+      const job = await repository.getById(match[1]);
+      if (!job || (identity && job.ownerId !== identity.userId)) {
         return send(response, 404, {
           error: { code: "JOB_NOT_FOUND", message: "Generation job was not found." }
         });
