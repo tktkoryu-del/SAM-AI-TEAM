@@ -31,6 +31,18 @@ describe("parseGenerationRequest", () => {
     expect(parseGenerationRequest({ prompt: "scene", aspectRatio: "4:3" })).toMatchObject({ ok: false, error: "unsupported_generation_options" });
   });
 
+  it("accepts a valid image asset reference and rejects malformed IDs", () => {
+    const id = "123e4567-e89b-42d3-a456-426614174000";
+    expect(parseGenerationRequest({ prompt: "scene", imageAssetId: id })).toMatchObject({
+      ok: true,
+      value: { imageAssetId: id },
+    });
+    expect(parseGenerationRequest({ prompt: "scene", imageAssetId: "not-an-id" })).toMatchObject({
+      ok: false,
+      error: "unsupported_generation_options",
+    });
+  });
+
   it("rejects arrays and null bodies", () => {
     expect(parseGenerationRequest(null)).toMatchObject({ ok: false, error: "invalid_prompt" });
     expect(parseGenerationRequest([])).toMatchObject({ ok: false, error: "invalid_prompt" });
