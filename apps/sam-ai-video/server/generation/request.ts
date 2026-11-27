@@ -24,7 +24,7 @@ export function parseGenerationRequest(input: unknown): GenerationRequestResult 
     return { ok: false, error: "invalid_prompt" };
   }
 
-  const duration = body.duration === undefined ? 5 : body.duration;
+  const duration = body.duration ?? body.durationSeconds ?? 5;
   const aspectRatio = body.aspectRatio === undefined ? "16:9" : body.aspectRatio;
   if (
     typeof duration !== "number" ||
