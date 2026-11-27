@@ -696,7 +696,21 @@ export function createMemoryVideoGenerationCoordinator({
         });
         return { ...failed, providerTask: current, terminal: true };
       }
-      const durableOutput = await persistOutput(current.outputUrl, { userId, jobId, provider: current.provider });
+      if (typeof current.outputUrl !== "string" || current.outputUrl.length > 2048) {
+        throw new TypeError("Provider output must be a valid HTTPS URL.");
+      }
+      let providerOutput;
+      try { providerOutput = new URL(current.outputUrl); } catch { throw new TypeError("Provider output must be a valid HTTPS URL."); }
+      if (providerOutput.protocol !== "https:" || !providerOutput.hostname ||
+          providerOutput.username || providerOutput.password || providerOutput.hostname === "localhost" ||
+          providerOutput.hostname.endsWith(".localhost") || providerOutput.hostname.endsWith(".local") ||
+          /^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(providerOutput.hostname) ||
+          providerOutput.hostname.startsWith("[") || providerOutput.hash) {
+        throw new TypeError("Provider output URL is not eligible for remote persistence.");
+      }
+      // Production persistOutput must additionally enforce a provider CDN hostname
+      // allowlist and resolve/pin public IPs to prevent DNS-rebinding SSRF.
+      const durableOutput = await persistOutput(providerOutput.toString(), { userId, jobId, provider: current.provider });
       if (typeof durableOutput !== "string") throw new TypeError("persistOutput must return a durable HTTPS URL.");
       let parsed;
       try { parsed = new URL(durableOutput); } catch { throw new TypeError("persistOutput must return a durable HTTPS URL."); }
