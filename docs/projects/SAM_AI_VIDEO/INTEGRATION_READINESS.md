@@ -137,3 +137,13 @@ The current branch is a tested development foundation, not a production-ready pu
 - Added regression tests for normalized submission/polling, malformed states, unsafe URLs, missing output URLs, and invalid identifiers/keys.
 - CI run 46041297708 passed on commit 009038a0be39174d5a2a8b4ad5299837adaa7146.
 - This is a tested adapter contract, not a live fal/Runway/Replicate integration. No provider request, media upload, credit charge, payment, cloud resource creation, or deployment occurred.
+
+
+## Provider orchestration and local studio integration — 2026-11-27
+- Added a process-local provider coordinator that connects the credit reservation workflow to the normalized provider adapter: reserve estimate, submit with a stable job-derived provider idempotency key, poll task state, persist output before settling, and release on definite provider submission/failure.
+- Successful workflow records now retain a validated credential-free HTTPS output URL. Invalid URLs cannot finalize a job or settle its reservation.
+- Added tests for coordinator success/processing/failure, storage failure before settlement, output URL validation, and durable output metadata.
+- The studio Generate button now calls the local mock API, displays the returned job ID, and explicitly tells the user that no video is generated, no image is uploaded, and no credits are charged. The selected image remains browser-local.
+- The local Node server now serves the HTML, JS, and CSS from the same origin as the mock API on `127.0.0.1:8787`; the README now directs local users to open that address rather than opening the HTML file directly.
+- GitHub Actions run 46041693815 is the regression run for commit 5ca2d8185c6232613286accb666b51b0a2fe98dd; check its final conclusion before treating this commit as verified.
+- This coordinator and storage callback are process-local reference contracts. No actual provider request, provider billing, image upload, durable object storage, database transaction, or production webhook processing is enabled.
