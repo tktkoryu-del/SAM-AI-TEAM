@@ -253,3 +253,45 @@ test("database design prevents cross-tenant source asset attachment", async () =
   assert.match(sql, /unique \(id, user_id\)/i);
   assert.match(sql, /foreign key \(source_asset_id, user_id\) references assets\(id, user_id\)/i);
 });
+
+
+test("wallet grants and spends integer credits with an append-only ledger view", async () => {
+  const { createMemoryWalletRepository } = await import("../src/server.mjs");
+  const wallet = createMemoryWalletRepository();
+  assert.equal(wallet.getBalance("alice"), 0);
+  const grant = wallet.grant("alice", 100, "grant-test-0001");
+  assert.equal(grant.balance, 100);
+  const spend = wallet.spend("alice", 35, "spend-test-0001");
+  assert.equal(spend.balance, 65);
+  assert.deepEqual(wallet.getLedger("alice").map(row => [row.kind, row.amount, row.balanceAfter]), [
+    ["grant", 100, 100], ["spend", 35, 65]
+  ]);
+  const altered = wallet.getLedger("alice");
+  altered[0].amount = 9999;
+  assert.equal(wallet.getLedger("alice")[0].amount, 100);
+});
+
+test("wallet prevents overspending, invalid amounts, and cross-user balance leakage", async () => {
+  const { createMemoryWalletRepository } = await import("../src/server.mjs");
+  const wallet = createMemoryWalletRepository();
+  wallet.grant("alice", 20, "grant-test-0002");
+  assert.throws(() => wallet.spend("alice", 21, "spend-test-0002"), error => error.code === "INSUFFICIENT_CREDITS");
+  assert.throws(() => wallet.grant("alice", 1.5, "fractional-001"), /positive safe integer/);
+  assert.equal(wallet.getBalance("bob"), 0);
+  assert.equal(wallet.getLedger("alice").length, 1);
+});
+
+test("wallet idempotency replays identical operations and rejects changed operations", async () => {
+  const { createMemoryWalletRepository } = await import("../src/server.mjs");
+  const wallet = createMemoryWalletRepository();
+  const first = wallet.grant("alice", 50, "wallet-key-0001");
+  const replay = wallet.grant("alice", 50, "wallet-key-0001");
+  assert.equal(replay.reused, true);
+  assert.equal(replay.entry.id, first.entry.id);
+  assert.equal(wallet.getBalance("alice"), 50);
+  assert.throws(
+    () => wallet.spend("alice", 10, "wallet-key-0001"),
+    error => error.code === "IDEMPOTENCY_KEY_REUSED"
+  );
+  assert.equal(wallet.getLedger("alice").length, 1);
+});
