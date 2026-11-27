@@ -3,10 +3,12 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 export default function handler(_req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Content-Type-Options", "nosniff");
+  const localAuth = process.env.AUTH_MODE === "local" && Boolean(process.env.AUTH_JWT_SECRET);
   const url = process.env.SUPABASE_URL || "";
   const anonKey = process.env.SUPABASE_ANON_KEY || "";
   return res.status(200).json({
-    authConfigured: Boolean(url && anonKey),
+    authConfigured: localAuth || Boolean(url && anonKey),
+    authMode: localAuth ? "local" : "supabase",
     supabaseUrl: url || null,
     supabaseAnonKey: anonKey || null,
   });
