@@ -41,6 +41,16 @@ test("hidden image preview remains hidden until a file is selected", () => {
   assert.match(css, /\[hidden\]\s*\{\s*display:\s*none\s*!important\s*\}/);
 });
 
+test("login control gives an honest preview-only message", () => {
+  assert.match(js, /loginNotice:/);
+  assert.match(js, /login-btn.*loginNotice/);
+});
+
+test("invalid image selections can be retried and preview URLs are released", () => {
+  assert.match(js, /imageInvalid\);\$\("#imageInput"\)\.value=""/);
+  assert.match(js, /pagehide.*revokeObjectURL/s);
+});
+
 test("external social links use safe target attributes", () => {
   const links = [...html.matchAll(/<a[^>]+target="_blank"[^>]*>/g)].map(m => m[0]);
   assert.ok(links.length >= 4);
