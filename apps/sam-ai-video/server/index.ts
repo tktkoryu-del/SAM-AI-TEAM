@@ -6,7 +6,7 @@ import adminOverview from "../api/admin/overview";
 import assetDownloadUrl from "../api/assets/download-url";
 import assetFinalize from "../api/assets/finalize";
 import assets from "../api/assets";
-import assetUploadUrl from "../api/assets/upload-url";
+import assetUploadUrl from "../api/assets/upload-url";\nimport assetUpload from "../api/assets/upload";\nimport assetDownload from "../api/assets/download";
 import config from "../api/config";
 import authRegister from "../api/auth/register";
 import authLogin from "../api/auth/login";
@@ -39,7 +39,7 @@ app.use((_req: Request, res: Response, next: NextFunction) => {
   next();
 });
 
-app.use(express.json({ limit: "2mb" }));
+app.use(express.json({ limit: "12mb" }));
 app.use(express.urlencoded({ extended: false, limit: "2mb" }));
 
 const dispatch = (handler: ApiHandler) =>
@@ -51,7 +51,7 @@ const dispatch = (handler: ApiHandler) =>
 
 app.all("/api/admin/credits/grant", dispatch(adminGrant));
 app.all("/api/admin/overview", dispatch(adminOverview));
-app.all("/api/assets/download-url", dispatch(assetDownloadUrl));
+app.all("/api/assets/download-url", dispatch(assetDownloadUrl));\napp.all("/api/assets/download", dispatch(assetDownload));\napp.all("/api/assets/upload", dispatch(assetUpload));
 app.all("/api/assets/finalize", dispatch(assetFinalize));
 app.all("/api/assets/upload-url", dispatch(assetUploadUrl));
 app.all("/api/assets", dispatch(assets));
