@@ -13,7 +13,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       [user.id],
     );
     const wallet = result.rows[0] || { available_credits: "0", reserved_credits: "0" };
-    return res.status(200).json({ user: { id: user.id, email: user.email, role: user.role }, wallet: { availableCredits: Number(wallet.available_credits), reservedCredits: Number(wallet.reserved_credits) } });
+    return res.status(200).json({ user: { id: user.id, email: user.email, role: user.role }, wallet: { availableCredits: String(wallet.available_credits), reservedCredits: String(wallet.reserved_credits) } });
   } catch (error) {
     const code = error instanceof Error ? error.message : "internal_error";
     return res.status(code === "DATABASE_NOT_CONFIGURED" ? 503 : 500).json({ error: code === "DATABASE_NOT_CONFIGURED" ? "database_not_configured" : "internal_error" });
