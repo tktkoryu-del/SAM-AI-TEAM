@@ -56,16 +56,21 @@ export async function settleGeneration(input: {
   if (!input.idempotencyKey.trim() || input.idempotencyKey.length > 128) throw new Error("INVALID_IDEMPOTENCY_KEY");
   return withTransaction(async client => {
     const locked = await client.query(
-      "SELECT id,status,reserved_credits FROM generation_jobs WHERE id=$1 AND user_id=$2 FOR UPDATE",
+      "SELECT id,status,reserved_credits,actual_credits FROM generation_jobs WHERE id=$1 AND user_id=$2 FOR UPDATE",
       [input.jobId,input.userId],
     );
     const job = locked.rows[0];
     if (!job) throw new Error("JOB_NOT_FOUND");
-    if (["succeeded","failed","cancelled"].includes(job.status)) return { status: job.status, replayed: true };
     const reserved = BigInt(job.reserved_credits);
     const settlement = calculateGenerationSettlement({ reservedCredits: reserved, outcome: input.outcome, actualCredits: input.actualCredits });
     const actual = settlement.actualCredits;
     const refund = settlement.refundedCredits;
+    if (["succeeded","failed","cancelled"].includes(job.status)) {
+      if (job.status !== input.outcome || BigInt(job.actual_credits ?? "0") !== actual) {
+        throw new Error("SETTLEMENT_CONFLICT");
+      }
+      return { status: job.status, replayed: true };
+    }
     const wallet = await client.query("SELECT reserved_credits FROM wallets WHERE user_id=$1 FOR UPDATE",[input.userId]);
     if (!wallet.rows[0] || BigInt(wallet.rows[0].reserved_credits) < reserved) throw new Error("RESERVATION_INVARIANT_FAILED");
     await client.query(
