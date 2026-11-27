@@ -8,7 +8,8 @@ export default function handler(_req: VercelRequest, res: VercelResponse) {
   const anonKey = process.env.SUPABASE_ANON_KEY || "";
   return res.status(200).json({
     authConfigured: localAuth || Boolean(url && anonKey),
-    authMode: localAuth ? "local" : "supabase",\n    videoProviderConfigured: process.env.VIDEO_PROVIDER === "agnes" && Boolean(process.env.AGNES_API_KEY),
+    authMode: localAuth ? "local" : "supabase",
+    videoProviderConfigured: process.env.VIDEO_PROVIDER === "agnes" && Boolean(process.env.AGNES_API_KEY),
     supabaseUrl: url || null,
     supabaseAnonKey: anonKey || null,
   });
