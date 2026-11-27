@@ -16,6 +16,7 @@ import me from "../api/me";
 import projectById from "../api/projects/[id]";
 import projects from "../api/projects";
 import wallet from "../api/wallet";
+import { runMigrations } from "./migrate";
 
 type ApiHandler = (req: VercelRequest, res: VercelResponse) => unknown;
 
@@ -78,6 +79,20 @@ app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
 });
 
 const port = Number(process.env.PORT || 3000);
-app.listen(port, "0.0.0.0", () => {
-  console.log(`SAM AI VIDEO server listening on ${port}`);
+
+async function start(): Promise<void> {
+  if (process.env.DATABASE_URL) {
+    await runMigrations();
+  } else {
+    console.warn("DATABASE_URL is not configured; database migrations were skipped.");
+  }
+
+  app.listen(port, "0.0.0.0", () => {
+    console.log(`SAM AI VIDEO server listening on ${port}`);
+  });
+}
+
+void start().catch(error => {
+  console.error("SAM AI VIDEO startup failed", error);
+  process.exitCode = 1;
 });
