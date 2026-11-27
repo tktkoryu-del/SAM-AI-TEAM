@@ -24,7 +24,12 @@ export async function withTransaction<T>(work: (client: PoolClient) => Promise<T
     await client.query("COMMIT");
     return result;
   } catch (error) {
-    await client.query("ROLLBACK");
+    // Preserve the original failure if BEGIN failed or ROLLBACK itself errors.
+    try {
+      await client.query("ROLLBACK");
+    } catch {
+      // The connection is still released in finally; the original error is more useful.
+    }
     throw error;
   } finally {
     client.release();
