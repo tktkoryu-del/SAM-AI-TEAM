@@ -10,3 +10,19 @@
 .feature-toggles input{accent-color:#8a55ff;width:16px;height:16px}
 @media(max-width:800px){.feature-toggles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.feature-toggles{grid-template-columns:1fr}}
+
+
+/* Premium workspace details */
+.saved-project{border-radius:18px;border-color:#a99cff26;background:linear-gradient(145deg,#171e35,#0c1222)}
+.saved-project-top small,.saved-project-meta{color:#8f9bb6;font-size:10px}
+.saved-project h3{font-size:16px;color:#f1f2fb}
+.saved-project .portal-actions button{border-color:#a99cff36;background:#ffffff08;color:#d9d7f7}
+.studio-controls .option{border-color:#a99cff24;background:linear-gradient(145deg,#ffffff07,#ffffff02);border-radius:13px}
+.studio-controls select{background:#10182a;color:#f4f5ff;border-color:#aebaff24;border-radius:9px;padding:8px 10px;font-size:11px}
+.feature-toggles{gap:8px}
+.feature-toggles label{border-color:#a99cff24;background:linear-gradient(120deg,#a99cff0c,#ffffff03);border-radius:99px;color:#c5cce0;font-size:10px}
+.feature-toggles label:hover{border-color:#a99cff70}
+.feature-toggles input{accent-color:#a99cff}
+.workspace-disclaimer{color:#8f9bb6;font-size:11px}
+@media(max-width:800px){.feature-toggles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.feature-toggles{grid-template-columns:1fr}}
