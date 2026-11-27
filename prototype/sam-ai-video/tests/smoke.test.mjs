@@ -1,0 +1,48 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const root = new URL("../", import.meta.url);
+const [html, js, css] = await Promise.all([
+  readFile(new URL("index.html", root), "utf8"),
+  readFile(new URL("app.js", root), "utf8"),
+  readFile(new URL("styles.css", root), "utf8"),
+]);
+
+test("HTML exposes all controls referenced by the client script", () => {
+  for (const id of ["language", "prompt", "counter", "chooseImage", "imageInput", "previewImg", "imagePreview", "removeImage", "dropzone", "generate", "toast"]) {
+    assert.match(html, new RegExp('id="' + id + '"'), `Missing #${id}`);
+  }
+});
+
+test("all three locales exist and include generation guard messages", () => {
+  for (const locale of ["ar", "en", "tr"]) {
+    assert.match(js, new RegExp("\\b" + locale + ":\\s*\\{"));
+  }
+  for (const key of ["emptyPrompt", "engineNotice", "imageTooLarge", "imageInvalid"]) {
+    assert.match(js, new RegExp("\\b" + key + ":"));
+  }
+});
+
+test("image upload is constrained to supported image formats and 8 MB", () => {
+  assert.match(html, /accept="image\/png,image\/jpeg,image\/webp"/);
+  assert.match(js, /8\s*\*\s*1024\s*\*\s*1024/);
+  assert.match(js, /allowed\.includes\(file\.type\)/);
+});
+
+test("prototype does not pretend to generate a video or call a provider", () => {
+  assert.match(js, /engineNotice/);
+  assert.doesNotMatch(js, /fetch\s*\(/);
+  assert.doesNotMatch(js, /XMLHttpRequest/);
+});
+
+test("hidden image preview remains hidden until a file is selected", () => {
+  assert.match(html, /id="imagePreview" class="image-preview" hidden/);
+  assert.match(css, /\[hidden\]\s*\{\s*display:\s*none\s*!important\s*\}/);
+});
+
+test("external social links use safe target attributes", () => {
+  const links = [...html.matchAll(/<a[^>]+target="_blank"[^>]*>/g)].map(m => m[0]);
+  assert.ok(links.length >= 4);
+  for (const link of links) assert.match(link, /rel="noopener noreferrer"/);
+});
