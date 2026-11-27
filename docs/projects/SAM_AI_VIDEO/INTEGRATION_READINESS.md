@@ -147,3 +147,11 @@ The current branch is a tested development foundation, not a production-ready pu
 - The local Node server now serves the HTML, JS, and CSS from the same origin as the mock API on `127.0.0.1:8787`; the README now directs local users to open that address rather than opening the HTML file directly.
 - GitHub Actions run 46041693815 is the regression run for commit 5ca2d8185c6232613286accb666b51b0a2fe98dd; check its final conclusion before treating this commit as verified.
 - This coordinator and storage callback are process-local reference contracts. No actual provider request, provider billing, image upload, durable object storage, database transaction, or production webhook processing is enabled.
+
+
+## fal webhook verification helper — 2026-11-27
+- Added a pure Node.js verifier for fal's documented Ed25519 webhook scheme. It validates required headers, timestamp freshness (default ±300 seconds), raw-body SHA-256 digest, and the signature against supplied JWKS Ed25519 public keys.
+- Added a cryptographic regression test using a generated Ed25519 key pair; it verifies a valid request, rejects a tampered body, rejects stale timestamps, and rejects missing headers.
+- CI initially caught a test-fixture canonicalization error (the fixture used a literal backslash-n instead of newline separators). The fixture was corrected to match the documented message format.
+- GitHub Actions run 46041851674 passed on commit d3a8e95c570a4653a5fafdba9fe3685312a1a575.
+- This is a verification helper only. JWKS retrieval/cache rotation, a raw-body webhook HTTP route, persistent webhook inbox, replay/idempotency storage, and atomic DB state transitions are not yet implemented or tested against a live provider.
