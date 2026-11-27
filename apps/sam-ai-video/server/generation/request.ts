@@ -6,6 +6,7 @@ export interface GenerationRequest {
   prompt: string;
   duration: (typeof ALLOWED_GENERATION_DURATIONS)[number];
   aspectRatio: (typeof ALLOWED_GENERATION_ASPECT_RATIOS)[number];
+  imageAssetId?: string;
 }
 
 export type GenerationRequestError = "invalid_prompt" | "unsupported_generation_options";
@@ -24,6 +25,9 @@ export function parseGenerationRequest(input: unknown): GenerationRequestResult 
     return { ok: false, error: "invalid_prompt" };
   }
 
+  const imageAssetId = body.imageAssetId;
+  if (imageAssetId !== undefined && (typeof imageAssetId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(imageAssetId))) return { ok: false, error: "unsupported_generation_options" };
+
   const duration = body.duration ?? body.durationSeconds ?? 5;
   const aspectRatio = body.aspectRatio === undefined ? "16:9" : body.aspectRatio;
   if (
@@ -41,6 +45,7 @@ export function parseGenerationRequest(input: unknown): GenerationRequestResult 
       prompt,
       duration: duration as GenerationRequest["duration"],
       aspectRatio: aspectRatio as GenerationRequest["aspectRatio"],
+      ...(typeof imageAssetId === "string" ? { imageAssetId } : {}),
     },
   };
 }
