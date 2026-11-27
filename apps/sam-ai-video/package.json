@@ -1,0 +1,12 @@
+{
+  "name": "sam-ai-video",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@vercel/node": "^5.5.15",
+    "typescript": "^5.9.3"
+  }
+}
