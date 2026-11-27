@@ -9,7 +9,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!user) return;
     if (req.method === "GET") {
       const result = await getPool().query(
-        "SELECT id, title, prompt, aspect_ratio, duration_seconds, created_at, updated_at FROM user_projects WHERE user_id = $1 ORDER BY updated_at DESC LIMIT 100",
+        "SELECT id, title, prompt, aspect_ratio, duration_seconds, quality_preset, feature_settings, created_at, updated_at FROM user_projects WHERE user_id = $1 ORDER BY updated_at DESC LIMIT 100",
         [user.id],
       );
       return res.status(200).json({ projects: result.rows });
@@ -20,11 +20,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const title = typeof body.title === "string" ? body.title.trim().slice(0, 80) : prompt.slice(0, 64);
       const aspect = typeof body.aspectRatio === "string" ? body.aspectRatio : "16:9";
       const duration = Number(body.durationSeconds ?? 5);
+      const quality = body.qualityPreset === "high" ? "high" : "standard";
+      const supplied = body.featureSettings && typeof body.featureSettings === "object" ? body.featureSettings : {};
+      const features = { lipSync: supplied.lipSync !== false, captions: supplied.captions !== false, music: supplied.music === true, effects: supplied.effects === true };
       if (!prompt || prompt.length > 2000) return res.status(400).json({ error: "invalid_prompt", maxLength: 2000 });
       if (!["16:9", "9:16", "1:1"].includes(aspect) || ![5, 8, 10].includes(duration)) return res.status(400).json({ error: "invalid_project_settings" });
       const result = await getPool().query(
-        "INSERT INTO user_projects (user_id, title, prompt, aspect_ratio, duration_seconds) VALUES ($1,$2,$3,$4,$5) RETURNING id, title, prompt, aspect_ratio, duration_seconds, created_at, updated_at",
-        [user.id, title || "مشروع جديد", prompt, aspect, duration],
+        "INSERT INTO user_projects (user_id, title, prompt, aspect_ratio, duration_seconds, quality_preset, feature_settings) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id, title, prompt, aspect_ratio, duration_seconds, quality_preset, feature_settings, created_at, updated_at",
+        [user.id, title || "مشروع جديد", prompt, aspect, duration, quality, JSON.stringify(features)],
       );
       return res.status(201).json({ project: result.rows[0] });
     }
