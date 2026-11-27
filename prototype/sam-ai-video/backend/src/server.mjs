@@ -92,8 +92,33 @@ async function readJson(request) {
   }
 }
 
+export function createMemoryRateLimiter({ limit = 20, windowMs = 60_000, now = Date.now } = {}) {
+  if (!Number.isSafeInteger(limit) || limit < 1 || !Number.isSafeInteger(windowMs) || windowMs < 1 || typeof now !== "function") {
+    throw new TypeError("Invalid rate limiter configuration.");
+  }
+  const buckets = new Map();
+  return Object.freeze({
+    consume(key) {
+      if (typeof key !== "string" || !key) throw new TypeError("A rate-limit key is required.");
+      const current = now();
+      const previous = buckets.get(key);
+      const bucket = !previous || current - previous.startedAt >= windowMs
+        ? { startedAt: current, count: 0 }
+        : previous;
+      if (bucket.count >= limit) {
+        return { allowed: false, retryAfterMs: Math.max(0, windowMs - (current - bucket.startedAt)) };
+      }
+      bucket.count += 1;
+      buckets.set(key, bucket);
+      return { allowed: true, remaining: limit - bucket.count };
+    },
+    clear() { buckets.clear(); }
+  });
+}
+
 export function createApiServer({ repository = createMemoryGenerationRepository(), authenticate = null } = {}) {
   assertRepository(repository);
+  const rateLimiter = createMemoryRateLimiter({ limit: 20, windowMs: 60_000 });
   if (authenticate !== null && typeof authenticate !== "function") throw new TypeError("authenticate must be a trusted server-side function.");
 
   return createServer(async (request, response) => {
@@ -134,6 +159,11 @@ export function createApiServer({ repository = createMemoryGenerationRepository(
     }
 
     if (request.method === "POST" && url.pathname === "/api/v1/generations") {
+      const rate = rateLimiter.consume(request.socket.remoteAddress ?? "unknown");
+      if (!rate.allowed) {
+        response.setHeader("retry-after", String(Math.ceil(rate.retryAfterMs / 1000)));
+        return send(response, 429, { error: { code: "RATE_LIMITED", message: "Too many preview requests. Try again shortly." } });
+      }
       let body;
       const contentType = request.headers["content-type"] ?? "";
       if (!/^application\/json(?:\s*;|\s*$)/i.test(contentType)) {
