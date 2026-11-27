@@ -149,3 +149,49 @@ test("database design links job events to the same owning user", async () => {
   assert.match(sql, /foreign key \(job_id, user_id\) references generation_jobs\(id, user_id\)/i);
   assert.match(sql, /unique \(provider_key, provider_usage_id\)/i);
 });
+
+
+test("trusted bearer authenticator rejects missing and invalid tokens", async () => {
+  const { createBearerAuthenticator } = await import("../src/server.mjs");
+  const authenticate = createBearerAuthenticator(async token => {
+    if (token !== "signed-valid-token") throw new Error("invalid token");
+    return { userId: "user-123", role: "admin" };
+  });
+  assert.equal(await authenticate({ headers: {} }), null);
+  assert.equal(await authenticate({ headers: { authorization: "Bearer bad-token" } }), null);
+  assert.deepEqual(await authenticate({ headers: { authorization: "Bearer signed-valid-token" } }), {
+    userId: "user-123", role: "admin"
+  });
+});
+
+test("protected API routes fail closed and enforce job ownership", async t => {
+  const { createBearerAuthenticator } = await import("../src/server.mjs");
+  const authenticate = createBearerAuthenticator(async token => {
+    if (token === "alice-token") return { userId: "alice" };
+    if (token === "bob-token") return { userId: "bob" };
+    throw new Error("invalid token");
+  });
+  const server = createApiServer({ authenticate });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const anonymous = await fetch(`${base}/api/v1/generations`, {
+    method: "POST", headers: { "content-type": "application/json", "idempotency-key": "anon-key-0001" },
+    body: JSON.stringify({ prompt: "A test scene" })
+  });
+  assert.equal(anonymous.status, 401);
+  const created = await fetch(`${base}/api/v1/generations`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "idempotency-key": "alice-key-0001", authorization: "Bearer alice-token" },
+    body: JSON.stringify({ prompt: "Alice scene" })
+  });
+  const { job } = await created.json();
+  const bobRead = await fetch(`${base}/api/v1/generations/${job.id}`, {
+    headers: { authorization: "Bearer bob-token" }
+  });
+  assert.equal(bobRead.status, 404);
+  const aliceRead = await fetch(`${base}/api/v1/generations/${job.id}`, {
+    headers: { authorization: "Bearer alice-token" }
+  });
+  assert.equal(aliceRead.status, 200);
+});
