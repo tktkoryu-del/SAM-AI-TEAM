@@ -24,7 +24,8 @@ describe("parseGenerationRequest", () => {
     expect(parseGenerationRequest({ prompt: "x".repeat(2001) })).toMatchObject({ ok: false, error: "invalid_prompt" });
   });
 
-  it("rejects unsupported values without coercing strings or booleans", () => {\n    expect(parseGenerationRequest({ prompt: "scene", duration: 30 })).toMatchObject({ ok: false, error: "unsupported_generation_options" });
+  it("rejects unsupported values without coercing strings or booleans", () => {
+    expect(parseGenerationRequest({ prompt: "scene", duration: 30 })).toMatchObject({ ok: false, error: "unsupported_generation_options" });
     expect(parseGenerationRequest({ prompt: "scene", duration: 6 })).toMatchObject({ ok: false, error: "unsupported_generation_options" });
     expect(parseGenerationRequest({ prompt: "scene", duration: "8" })).toMatchObject({ ok: false, error: "unsupported_generation_options" });
     expect(parseGenerationRequest({ prompt: "scene", duration: true })).toMatchObject({ ok: false, error: "unsupported_generation_options" });
