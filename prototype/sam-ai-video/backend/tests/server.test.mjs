@@ -295,3 +295,18 @@ test("wallet idempotency replays identical operations and rejects changed operat
   );
   assert.equal(wallet.getLedger("alice").length, 1);
 });
+
+
+test("wallet SQL migration uses atomic ledger and balance mutation with scoped execution", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { fileURLToPath } = await import("node:url");
+  const sqlPath = fileURLToPath(new URL("../../../../docs/projects/SAM_AI_VIDEO/database/002_job_audit_and_usage.sql", import.meta.url));
+  const sql = await readFile(sqlPath, "utf8");
+  assert.match(sql, /function sam_private\.apply_credit_entry/i);
+  assert.match(sql, /security definer/i);
+  assert.match(sql, /pg_advisory_xact_lock/i);
+  assert.match(sql, /for update/i);
+  assert.match(sql, /insufficient credits/i);
+  assert.match(sql, /revoke all on function sam_private\.apply_credit_entry[\s\S]*from public/i);
+  assert.match(sql, /Do not grant this function to anon\/authenticated browser roles/i);
+});
