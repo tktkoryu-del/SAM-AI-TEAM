@@ -1,0 +1,31 @@
+import { beforeEach,describe,expect,it,vi } from "vitest";
+import { downloadAgnesVideo,pollAgnesVideo,submitAgnesVideo } from "./agnes";
+const fetchMock=vi.fn();
+describe("Agnes free video adapter",()=>{
+ beforeEach(()=>{vi.stubEnv("AGNES_API_KEY","test-key");fetchMock.mockReset();vi.stubGlobal("fetch",fetchMock);});
+ it("submits the current 2.5 Flash request contract",async()=>{
+  fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({video_id:"task-123"}),{status:200}));
+  await expect(submitAgnesVideo({prompt:"A cinematic scene",duration:8,aspectRatio:"16:9"})).resolves.toBe("task-123");
+  const [url,options]=fetchMock.mock.calls[0];
+  expect(url).toBe("https://apihub.agnes-ai.com/v1/videos");
+  expect(options.headers.Authorization).toBe("Bearer test-key");
+  expect(JSON.parse(options.body)).toMatchObject({model:"agnes-video-2.5-flash",prompt:"A cinematic scene",mode:"text",seconds:"8",size:"720P",aspect_ratio:"16:9"});
+ });
+ it("polls with model_name and reads completed video URL",async()=>{
+  fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({status:"completed",progress:100,video_url:"https://cdn.agnes-ai.com/video.mp4"}),{status:200}));
+  const result=await pollAgnesVideo("task-123");
+  expect(result).toMatchObject({id:"task-123",status:"succeeded",progress:100,videoUrl:"https://cdn.agnes-ai.com/video.mp4"});
+  expect(String(fetchMock.mock.calls[0][0])).toContain("model_name=agnes-video-2.5-flash");
+ });
+ it("downloads only trusted HTTPS video hosts",async()=>{
+  fetchMock.mockResolvedValueOnce(new Response(new Uint8Array([0,1,2]),{status:200,headers:{"content-type":"video/mp4","content-length":"3"}}));
+  const result=await downloadAgnesVideo("https://cdn.agnes-ai.com/video.mp4");
+  expect(result.mime).toBe("video/mp4");
+  expect(result.bytes.length).toBe(3);
+  await expect(downloadAgnesVideo("https://example.com/video.mp4")).rejects.toThrow("provider_video_host_not_allowed");
+ });
+ it("rejects durations outside the free model range",async()=>{
+  await expect(submitAgnesVideo({prompt:"scene",duration:30,aspectRatio:"16:9"})).rejects.toThrow("duration_not_supported");
+  expect(fetchMock).not.toHaveBeenCalled();
+ });
+});
