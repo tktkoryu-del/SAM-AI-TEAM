@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 const MAX_BODY_BYTES = 32 * 1024;
 const MAX_PROMPT_LENGTH = 1200;
@@ -96,8 +96,15 @@ export function createApiServer() {
           error: { code: "IDEMPOTENCY_KEY_REQUIRED", message: "Provide an Idempotency-Key header." }
         });
       }
+      const requestHash = createHash("sha256").update(JSON.stringify(parsed.value)).digest("hex");
       if (idempotency.has(key)) {
-        const existing = jobs.get(idempotency.get(key));
+        const previous = idempotency.get(key);
+        if (previous.requestHash !== requestHash) {
+          return send(response, 409, {
+            error: { code: "IDEMPOTENCY_KEY_REUSED", message: "This key was already used with a different request." }
+          });
+        }
+        const existing = jobs.get(previous.jobId);
         return send(response, 200, { job: existing, reused: true });
       }
 
@@ -110,7 +117,7 @@ export function createApiServer() {
         message: "Mock only. No provider call, upload, or credit charge was made."
       };
       jobs.set(job.id, job);
-      idempotency.set(key, job.id);
+      idempotency.set(key, { jobId: job.id, requestHash });
       return send(response, 202, { job, reused: false });
     }
 
