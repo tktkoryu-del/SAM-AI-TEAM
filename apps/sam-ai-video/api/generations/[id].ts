@@ -3,39 +3,44 @@ import { createHash,randomUUID } from "node:crypto";
 import { requireUser } from "../../server/auth/require-user";
 import { getPool,withTransaction } from "../../server/db";
 import { downloadAgnesVideo,pollAgnesVideo } from "../../server/generation/agnes";
+import { downloadFalVideo,pollFalVideo,type FalTaskRef } from "../../server/generation/fal";
 export default async function handler(req:VercelRequest,res:VercelResponse){
  res.setHeader("Cache-Control","no-store");
  if(req.method!=="GET"){res.setHeader("Allow","GET");return res.status(405).json({error:"method_not_allowed"});}
  try{
   const user=await requireUser(req,res);if(!user)return;
-  const routeId = (req as VercelRequest & { params?: Record<string,string> }).params?.id;
+  const routeId=(req as VercelRequest&{params?:Record<string,string>}).params?.id;
   const id=typeof req.query.id==="string"?req.query.id:typeof routeId==="string"?routeId:"";
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))return res.status(400).json({error:"invalid_job_id"});
   const pool=getPool();
   const result=await pool.query("SELECT id,status,provider,provider_task_id,output_asset_id,failure_code FROM generation_jobs WHERE id=$1 AND user_id=$2",[id,user.id]);
   const job=result.rows[0];if(!job)return res.status(404).json({error:"job_not_found"});
-  if(job.status==="running"&&job.provider==="agnes"&&job.provider_task_id){
+  if(job.status==="running"&&job.provider_task_id){
    try{
-    const task=await pollAgnesVideo(String(job.provider_task_id));
-    if(task.status==="failed"){
-     await pool.query("UPDATE generation_jobs SET status='failed',failure_code=$1,completed_at=now() WHERE id=$2 AND user_id=$3 AND status='running'",[task.error||"provider_generation_failed",id,user.id]);
-    }else if(task.status==="succeeded"&&!task.videoUrl){
-     await pool.query("UPDATE generation_jobs SET status='failed',failure_code='provider_output_missing',completed_at=now() WHERE id=$1 AND user_id=$2 AND status='running'",[id,user.id]);
-    }else if(task.status==="succeeded"&&task.videoUrl){
-     const {bytes,mime}=await downloadAgnesVideo(task.videoUrl);
-     const assetId=randomUUID(),sha=createHash("sha256").update(bytes).digest("hex");
+    let task:{status:"queued"|"running"|"succeeded"|"failed";progress:number|null;videoUrl?:string;error?:string};
+    if(job.provider==="agnes")task=await pollAgnesVideo(String(job.provider_task_id));
+    else if(job.provider==="fal"){
+     if(!process.env.FAL_KEY)throw new Error("VIDEO_PROVIDER_NOT_CONFIGURED");
+     const ref=JSON.parse(String(job.provider_task_id)) as FalTaskRef;
+     task=await pollFalVideo(ref);
+    } else throw new Error("unknown_video_provider");
+    if(task.status==="failed")await pool.query("UPDATE generation_jobs SET status='failed',failure_code=$1,completed_at=now() WHERE id=$2 AND user_id=$3 AND status='running'",[task.error||"provider_generation_failed",id,user.id]);
+    else if(task.status==="succeeded"&&!task.videoUrl)await pool.query("UPDATE generation_jobs SET status='failed',failure_code='provider_output_missing',completed_at=now() WHERE id=$1 AND user_id=$2 AND status='running'",[id,user.id]);
+    else if(task.status==="succeeded"&&task.videoUrl){
+     const output=job.provider==="fal"?await downloadFalVideo(task.videoUrl):await downloadAgnesVideo(task.videoUrl);
+     const assetId=randomUUID(),sha=createHash("sha256").update(output.bytes).digest("hex");
      await withTransaction(async client=>{
-      await client.query("INSERT INTO assets(id,user_id,storage_key,mime_type,byte_size,sha256,visibility,upload_status,content_bytes) VALUES($1,$2,$3,$4,$5,$6,'private','ready',$7)",[assetId,user.id,"db/"+user.id+"/"+assetId,mime,bytes.length,sha,bytes]);
+      await client.query("INSERT INTO assets(id,user_id,storage_key,mime_type,byte_size,sha256,visibility,upload_status,content_bytes) VALUES($1,$2,$3,$4,$5,$6,'private','ready',$7)",[assetId,user.id,"db/"+user.id+"/"+assetId,output.mime,output.bytes.length,sha,output.bytes]);
       await client.query("UPDATE generation_jobs SET status='succeeded',output_asset_id=$1,completed_at=now() WHERE id=$2 AND user_id=$3 AND status='running'",[assetId,id,user.id]);
      });
     }
    }catch(error){
     const code=error instanceof Error?error.message:"provider_poll_failed";
-    if(code!=="provider_rate_limited"&&code!=="provider_poll_failed")await pool.query("UPDATE generation_jobs SET status='failed',failure_code=$1,completed_at=now() WHERE id=$2 AND user_id=$3 AND status='running'",[code,id,user.id]);
+    if(!["provider_rate_limited","provider_poll_failed"].includes(code))await pool.query("UPDATE generation_jobs SET status='failed',failure_code=$1,completed_at=now() WHERE id=$2 AND user_id=$3 AND status='running'",[code,id,user.id]);
    }
   }
   const latest=await pool.query("SELECT id,prompt,duration_seconds,aspect_ratio,status,failure_code,output_asset_id,created_at,completed_at FROM generation_jobs WHERE id=$1 AND user_id=$2",[id,user.id]);
   const current=latest.rows[0];
-  return res.status(200).json({job:current,progress:current.status==="succeeded"?100:current.status==="failed"?null:null,downloadUrl:current.output_asset_id?"/api/assets/download?id="+encodeURIComponent(current.output_asset_id):null,creditsCharged:0});
+  return res.status(200).json({job:current,progress:current.status==="succeeded"?100:null,downloadUrl:current.output_asset_id?"/api/assets/download?id="+encodeURIComponent(current.output_asset_id):null,creditsCharged:0});
  }catch(error){const code=error instanceof Error?error.message:"internal_error";return res.status(code==="DATABASE_NOT_CONFIGURED"?503:500).json({error:code==="DATABASE_NOT_CONFIGURED"?"database_not_configured":"internal_error"});}
 }
