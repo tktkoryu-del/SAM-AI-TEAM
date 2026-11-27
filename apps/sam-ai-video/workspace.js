@@ -31,14 +31,24 @@
       host.innerHTML = '<div class="portal-note">لا توجد مسودات محفوظة على هذا الجهاز بعد. افتح الاستوديو واحفظ أول فكرة.</div>';
       return;
     }
-    host.innerHTML = projects.map(p => '<article class="portal-card saved-project" data-project-id="' + escapeHtml(p.id) + '"><div class="saved-project-top"><span class="portal-status">مسودة محلية</span><small>' + escapeHtml(new Date(p.createdAt).toLocaleString()) + '</small></div><h3>' + escapeHtml(p.title || "مشروع بدون عنوان") + '</h3><p>' + escapeHtml(p.prompt) + '</p><div class="saved-project-meta">' + escapeHtml(p.aspectRatio) + ' · ' + escapeHtml(p.duration) + ' ثوانٍ' + (p.imageName ? ' · ' + escapeHtml(p.imageName) : '') + '</div><div class="portal-actions"><button type="button" data-action="edit">تعديل الوصف</button><button type="button" data-action="delete">حذف المسودة</button></div></article>').join("");
+    host.innerHTML = projects.map(p => '<article class="portal-card saved-project" data-project-id="' + escapeHtml(p.id) + '"><div class="saved-project-top"><span class="portal-status">مسودة محلية</span><small>' + escapeHtml(new Date(p.createdAt).toLocaleString()) + '</small></div><h3>' + escapeHtml(p.title || "مشروع بدون عنوان") + '</h3><p>' + escapeHtml(p.prompt) + '</p><div class="saved-project-meta">' + escapeHtml(p.aspectRatio) + ' · ' + escapeHtml(p.duration) + ' ثوانٍ' + (p.imageName ? ' · ' + escapeHtml(p.imageName) : '') + '</div><div class="portal-actions"><button type="button" data-action="cloud">حفظ في الحساب</button><button type="button" data-action="edit">تعديل الوصف</button><button type="button" data-action="delete">حذف المسودة</button></div></article>').join("");
     host.querySelectorAll("[data-action]").forEach(button => button.addEventListener("click", () => {
       const article = button.closest("[data-project-id]");
       const id = article.dataset.projectId;
       const items = readProjects();
       const project = items.find(p => p.id === id);
       if (!project) return;
-      if (button.dataset.action === "delete") {
+      if (button.dataset.action === "cloud") {
+        (async () => {
+          try {
+            const token = await window.SAMAuth?.getAccessToken?.();
+            if (!token) { alert("سجّل الدخول أولاً لحفظ المشروع في حسابك."); return; }
+            await window.SAMAuth.api("/api/projects", token, { method: "POST", body: JSON.stringify({ title: project.title, prompt: project.prompt, aspectRatio: project.aspectRatio, durationSeconds: [5,10].includes(Number(project.duration)) ? Number(project.duration) : 5 }) });
+            button.textContent = "تم الحفظ في الحساب";
+            button.disabled = true;
+          } catch (error) { alert(error.message || "تعذر حفظ المشروع في الحساب."); }
+        })();
+      } else if (button.dataset.action === "delete") {
         if (!confirm("هل تريد حذف هذه المسودة من هذا الجهاز؟")) return;
         writeProjects(items.filter(p => p.id !== id));
         renderProjects();
