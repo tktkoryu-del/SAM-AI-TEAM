@@ -84,3 +84,11 @@ The current branch is a tested development foundation, not a production-ready pu
 - The first CI run exposed a test expectation mismatch between idempotency conflict and finalized-job conflict. The assertion was corrected to test both conditions independently.
 - Latest verified CI run: 46040386796, commit 1542de46664151c373f3937fbe625b96772a10d1, conclusion success.
 - The workflow remains an in-memory reference and is not wired to the HTTP endpoint, persistent database, worker queue, or video provider. No production generation or real credit charging is enabled.
+
+
+## Workflow hardening follow-up — 2026-11-27
+- Fixed internal reservation/settlement/release idempotency key construction by deriving bounded, user-scoped SHA-256 keys. This preserves the public 128-character idempotency-key contract without overflowing the internal reservation repository's key limit.
+- Failure finalization now requires a non-empty string reason and enforces a 120-character maximum before releasing reserved credits. Invalid reasons leave the reservation untouched.
+- Added regression tests for a 128-character creation key and invalid/overlong failure reasons, including verification that rejected failure input does not mutate the credit balance.
+- GitHub Actions run 46040989565 completed successfully on commit 16c13664e75f02b521b363c3c8a296976b9e99bd. Client syntax checks, UI smoke tests, backend syntax checks, and backend API tests all passed.
+- These changes remain process-local reference behavior. They do not resolve crash recovery, multi-process concurrency, database atomicity, or real provider integration.
