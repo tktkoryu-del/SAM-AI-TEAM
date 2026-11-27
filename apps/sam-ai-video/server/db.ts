@@ -10,7 +10,11 @@ export function getPool(): Pool {
       max: 5,
       idleTimeoutMillis: 10_000,
       connectionTimeoutMillis: 5_000,
-      ssl: process.env.DATABASE_SSL === "disable" ? false : { rejectUnauthorized: true },
+      ssl: process.env.DATABASE_SSL === "disable"
+        ? false
+        : process.env.DATABASE_SSL === "require"
+          ? { rejectUnauthorized: false }
+          : { rejectUnauthorized: true },
     });
   }
   return pool;
