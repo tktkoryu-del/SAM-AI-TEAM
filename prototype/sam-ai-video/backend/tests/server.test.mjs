@@ -643,3 +643,29 @@ test("local API server serves the studio UI and static assets on the same origin
   const traversal = await fetch(base + "/../../README.md");
   assert.equal(traversal.status, 404);
 });
+
+
+test("generation workflow persists only safe durable HTTPS output URLs", async () => {
+  const { createMemoryCreditReservationRepository, createMemoryGenerationWorkflow } = await import("../src/server.mjs");
+  const credits = createMemoryCreditReservationRepository();
+  credits.setOpeningBalance("alice", 20);
+  const workflow = createMemoryGenerationWorkflow({ credits });
+  const created = workflow.create({
+    userId: "alice", prompt: "Output URL validation",
+    estimatedCredits: 10, idempotencyKey: "output-create-01"
+  });
+  assert.throws(() => workflow.succeed({
+    userId: "alice", jobId: created.job.id, actualCredits: 5,
+    outputUrl: "http://unsafe.example.test/out.mp4", idempotencyKey: "output-fail-01"
+  }), /HTTPS URL/);
+  assert.throws(() => workflow.succeed({
+    userId: "alice", jobId: created.job.id, actualCredits: 5,
+    outputUrl: "https://user:pass@example.test/out.mp4", idempotencyKey: "output-fail-02"
+  }), /credential-free HTTPS/);
+  assert.equal(workflow.get("alice", created.job.id).status, "queued");
+  const done = workflow.succeed({
+    userId: "alice", jobId: created.job.id, actualCredits: 5,
+    outputUrl: "https://storage.example.test/alice/out.mp4", idempotencyKey: "output-done-01"
+  });
+  assert.equal(done.job.outputUrl, "https://storage.example.test/alice/out.mp4");
+});
