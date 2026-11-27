@@ -358,3 +358,15 @@ test("credit reservation idempotency replays safely and rejects changed operatio
   assert.throws(() => wallet.reserve("alice", 21, "reserve-key-0005"), error => error.code === "IDEMPOTENCY_KEY_REUSED");
   assert.equal(wallet.getBalance("alice").available, 30);
 });
+
+
+test("credit reservation can settle a zero-cost successful job", async () => {
+  const { createMemoryCreditReservationRepository } = await import("../src/server.mjs");
+  const wallet = createMemoryCreditReservationRepository();
+  wallet.setOpeningBalance("alice", 12);
+  const reserved = wallet.reserve("alice", 5, "reserve-key-0006");
+  const settled = wallet.settle("alice", reserved.reservation.id, 0, "settle-key-0003");
+  assert.equal(settled.reservation.actualCost, 0);
+  assert.equal(settled.reservation.refunded, 5);
+  assert.deepEqual(settled.balance, { available: 12, reserved: 0, total: 12 });
+});
