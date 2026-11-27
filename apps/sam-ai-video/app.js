@@ -21,9 +21,10 @@ $("uploadAssetBtn").addEventListener("click",async()=>{
   const token=await window.SAMAuth?.getAccessToken?.();
   if(!token)throw new Error("سجّل الدخول أولاً لرفع الصورة إلى حسابك.");
   const signed=await window.SAMAuth.api("/api/assets/upload-url",token,{method:"POST",body:JSON.stringify({contentType:file.type,size:file.size})});
-  const uploaded=await fetch(signed.uploadUrl,{method:"POST",headers:{"Content-Type":file.type,"x-upsert":"false"},body:file});
+  const uploaded=await fetch(signed.uploadUrl,{method:"PUT",headers:{"Content-Type":file.type,"x-upsert":"false"},body:file});
   if(!uploaded.ok)throw new Error("فشل رفع الملف إلى التخزين. حاول مجدداً.");
-  status.textContent="تم رفع الصورة إلى التخزين الخاص بحسابك. معرّف الملف: "+signed.assetId;
+  await window.SAMAuth.api("/api/assets/finalize",token,{method:"POST",body:JSON.stringify({assetId:signed.assetId})});
+  status.textContent="تم رفع الصورة والتحقق منها وحفظها في حسابك. معرّف الملف: "+signed.assetId;
   button.textContent="تم الرفع";
  }catch(error){status.textContent=error.message||"تعذر رفع الصورة.";button.disabled=false}
 });
