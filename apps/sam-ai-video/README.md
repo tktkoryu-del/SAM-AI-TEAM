@@ -38,7 +38,7 @@ npm run typecheck
 - `api/projects/index.ts`: authenticated project listing and creation.
 - `api/projects/[id].ts`: owner-scoped project update and deletion.
 - `server/auth/supabase.ts`: Supabase JWT verification via the project's public JWKS endpoint.
-- `server/db.ts`: PostgreSQL pool and safe user provisioning with wallet initialization.
+- `server/db.ts`: PostgreSQL pool and safe user provisioning with wallet initialization.\n- `server/billing/ledger.ts`: transactional credit reserve/capture/refund with wallet row locks and idempotency.
 - Apply migrations in order: `database/migrations/001_init.sql`, then `002_user_projects.sql`, then `003_duration_options.sql`.
 - Required server variables: `DATABASE_URL`, `SUPABASE_URL`, and optionally `SUPABASE_JWT_ISSUER`, `AUTH_AUDIENCE`, `DATABASE_SSL`.
 - API routes fail closed when auth is missing and return unavailable when the database is not configured.
