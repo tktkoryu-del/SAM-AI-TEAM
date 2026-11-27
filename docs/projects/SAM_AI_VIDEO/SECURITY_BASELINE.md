@@ -1,7 +1,9 @@
 # SAM AI VIDEO — Security baseline
 
 ## Current state
-This repository contains a static UI prototype only. It does not accept accounts, payments, private uploads, or video-generation requests. The browser image preview uses a temporary object URL and does not upload the image.
+The development branch contains a static trilingual UI prototype and a dependency-free local mock API. The mock API binds to loopback only, stores jobs and idempotency records in process memory, and explicitly reports that generation is disabled. It is not a production backend and must not be exposed publicly.
+
+The prototype does not accept accounts, payments, or private uploads, and it does not call a video provider. The browser image preview uses a temporary object URL and does not upload the image. Automated checks cover UI smoke behavior and mock API validation, idempotency, job retrieval, malformed JSON, unknown routes, and request-size limits.
 
 ## Non-negotiable controls before backend launch
 - Keep provider, database, OAuth, and payment secrets in server-side secret storage only.
