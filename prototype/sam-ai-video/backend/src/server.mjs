@@ -372,3 +372,121 @@ export function createMemoryCreditReservationRepository() {
     }
   });
 }
+
+
+// End-to-end orchestration reference for job state + credit reservation.
+// It is intentionally process-local and provider-free; production must persist
+// job transitions and wallet changes in the same database transaction.
+export function createMemoryGenerationWorkflow({ credits = createMemoryCreditReservationRepository() } = {}) {
+  if (!credits || !["reserve", "settle", "release"].every(name => typeof credits[name] === "function")) {
+    throw new TypeError("A compatible credit reservation repository is required.");
+  }
+  const jobs = new Map();
+  const createOperations = new Map();
+  const finalizeOperations = new Map();
+
+  function requiredText(value, name) {
+    if (typeof value !== "string" || !value.trim()) throw new TypeError(name + " is required.");
+    return value.trim();
+  }
+  function idem(key) {
+    if (typeof key !== "string" || key.length < 8 || key.length > 128) throw new TypeError("A valid idempotency key is required.");
+  }
+  function clone(job) { return structuredClone(job); }
+  function replay(map, userId, key, fingerprint) {
+    const prior = map.get(userId + ":" + key);
+    if (!prior) return null;
+    if (prior.fingerprint !== fingerprint) {
+      const error = new Error("Idempotency key was reused with different workflow input.");
+      error.code = "IDEMPOTENCY_KEY_REUSED";
+      throw error;
+    }
+    return { ...prior.result, reused: true };
+  }
+
+  return Object.freeze({
+    create({ userId, prompt, estimatedCredits, idempotencyKey }) {
+      userId = requiredText(userId, "userId");
+      prompt = requiredText(prompt, "prompt");
+      idem(idempotencyKey);
+      if (prompt.length > MAX_PROMPT_LENGTH) throw new RangeError("Prompt is too long.");
+      if (!Number.isSafeInteger(estimatedCredits) || estimatedCredits <= 0) throw new TypeError("estimatedCredits must be a positive safe integer.");
+      const fingerprint = createHash("sha256").update(JSON.stringify({ prompt, estimatedCredits })).digest("hex");
+      const prior = replay(createOperations, userId, idempotencyKey, fingerprint);
+      if (prior) return prior;
+
+      // Reserve before exposing a queued job. If any later local step fails,
+      // release immediately; production performs both writes transactionally.
+      const reserved = credits.reserve(userId, estimatedCredits, "job-reserve:" + idempotencyKey);
+      const job = Object.freeze({
+        id: randomUUID(), userId, prompt, status: "queued",
+        estimatedCredits, reservationId: reserved.reservation.id,
+        actualCredits: null, createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      });
+      jobs.set(job.id, job);
+      const result = { job: clone(job), balance: reserved.balance };
+      createOperations.set(userId + ":" + idempotencyKey, { fingerprint, result });
+      return { ...result, reused: false };
+    },
+    get(userId, jobId) {
+      userId = requiredText(userId, "userId");
+      const job = jobs.get(jobId);
+      return !job || job.userId !== userId ? null : clone(job);
+    },
+    markProcessing(userId, jobId) {
+      userId = requiredText(userId, "userId");
+      const job = jobs.get(jobId);
+      if (!job || job.userId !== userId) return null;
+      if (job.status !== "queued") {
+        const error = new Error("Only queued jobs can enter processing.");
+        error.code = "INVALID_JOB_TRANSITION";
+        throw error;
+      }
+      const updated = Object.freeze({ ...job, status: "processing", updatedAt: new Date().toISOString() });
+      jobs.set(jobId, updated);
+      return clone(updated);
+    },
+    succeed({ userId, jobId, actualCredits, idempotencyKey }) {
+      userId = requiredText(userId, "userId");
+      idem(idempotencyKey);
+      if (!Number.isSafeInteger(actualCredits) || actualCredits < 0) throw new TypeError("actualCredits must be a non-negative safe integer.");
+      const job = jobs.get(jobId);
+      if (!job || job.userId !== userId) return null;
+      const fingerprint = "succeed:" + jobId + ":" + actualCredits;
+      const prior = replay(finalizeOperations, userId, idempotencyKey, fingerprint);
+      if (prior) return prior;
+      if (!["queued", "processing"].includes(job.status)) {
+        const error = new Error("Job is already finalized.");
+        error.code = "JOB_FINALIZED";
+        throw error;
+      }
+      const settlement = credits.settle(userId, job.reservationId, actualCredits, "job-settle:" + idempotencyKey);
+      const updated = Object.freeze({ ...job, status: "succeeded", actualCredits, updatedAt: new Date().toISOString() });
+      jobs.set(jobId, updated);
+      const result = { job: clone(updated), balance: settlement.balance };
+      finalizeOperations.set(userId + ":" + idempotencyKey, { fingerprint, result });
+      return { ...result, reused: false };
+    },
+    fail({ userId, jobId, reason = "generation_failed", idempotencyKey }) {
+      userId = requiredText(userId, "userId");
+      idem(idempotencyKey);
+      const job = jobs.get(jobId);
+      if (!job || job.userId !== userId) return null;
+      const fingerprint = "fail:" + jobId + ":" + reason;
+      const prior = replay(finalizeOperations, userId, idempotencyKey, fingerprint);
+      if (prior) return prior;
+      if (!["queued", "processing"].includes(job.status)) {
+        const error = new Error("Job is already finalized.");
+        error.code = "JOB_FINALIZED";
+        throw error;
+      }
+      const released = credits.release(userId, job.reservationId, "job-release:" + idempotencyKey);
+      const updated = Object.freeze({ ...job, status: "failed", failureReason: String(reason).slice(0, 120), updatedAt: new Date().toISOString() });
+      jobs.set(jobId, updated);
+      const result = { job: clone(updated), balance: released.balance };
+      finalizeOperations.set(userId + ":" + idempotencyKey, { fingerprint, result });
+      return { ...result, reused: false };
+    }
+  });
+}
