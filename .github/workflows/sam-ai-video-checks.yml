@@ -1,0 +1,19 @@
+name: SAM AI VIDEO prototype checks
+
+on:
+  push:
+    branches: [sam-ai-video-foundation]
+  pull_request:
+    branches: [main]
+
+jobs:
+  smoke-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run static prototype smoke tests
+        working-directory: prototype/sam-ai-video
+        run: node --test tests/smoke.test.mjs
