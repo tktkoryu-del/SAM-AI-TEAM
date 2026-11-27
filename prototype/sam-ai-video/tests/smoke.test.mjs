@@ -58,3 +58,15 @@ test("external social links use safe target attributes", () => {
   assert.ok(links.length >= 4);
   for (const link of links) assert.match(link, /rel="noopener noreferrer"/);
 });
+
+
+test("community rewards invite authentic feedback without rewarding YouTube engagement metrics", () => {
+  assert.match(html, /id="community"/);
+  assert.match(html, /communityAnswer/);
+  assert.match(html, /youtube\.com\/channel\/UC87tsEh72BV5rn43txHZoXw/);
+  assert.match(html, /communityNote/);
+  assert.match(js, /communityThanks/);
+  assert.match(js, /communityChoose/);
+  assert.doesNotMatch(html, /subscribe.{0,80}(reward|credits|discount)|like.{0,80}(reward|credits|discount)/i);
+  for (const locale of ["ar", "en", "tr"]) assert.match(js, new RegExp("\\b" + locale + ":\\s*\\{[^}]*communityTitle"));
+});
