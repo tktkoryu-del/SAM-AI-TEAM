@@ -17,13 +17,13 @@ A responsive Arabic-first creative video platform interface and guarded backend 
 All portal pages share `portal.css` and `portal.js`. Navigation is linked from the landing page. Arabic, Turkish, and English language switching is available on the landing page; portal copy is currently Arabic.
 
 ## Backend scaffold
-- `api/health.ts`: reports configuration presence only; it does not verify database connectivity.
+- `api/health.ts`: checks PostgreSQL connectivity and reports configured service readiness without exposing secrets.
 - `api/generations/estimate.ts`: authenticated request validation; refuses to invent pricing. Provider integration is not enabled.
-- `database/migrations/001_init.sql`: initial PostgreSQL schema; review and test before applying.
+- Database migrations `001`–`006`: core schema, user projects, duration options, project settings, transactional credit ledger, and asset upload states. Review and apply in order to a dedicated database.
 - `server/auth/contracts.ts` and `server/auth/supabase.ts`: Supabase JWT signature/issuer/audience verification plus authoritative email-confirmation lookup through Supabase Auth.
 - `server/billing/credits.ts`: pure credit mutation validation.
 - `server/billing/service.ts`: transactional PostgreSQL generation credit reservation, capture, and refund with wallet row locks and idempotency.
-- `server/API_CONTRACT.md`: planned authenticated API surface and release blockers.
+- `server/API_CONTRACT.md`: authenticated API surface and release blockers.
 
 ## Run locally
 Open `index.html` in a modern browser. No build step is required for the static UI.
@@ -49,7 +49,7 @@ npm run typecheck
 - `tests/auth-contracts.test.ts`: bearer-token and role authorization unit tests.
 - `.github/workflows/sam-ai-video-checks.yml`: CI typecheck and unit-test workflow.
 - Project records retain aspect ratio, duration, quality preset, and feature toggles.
-- `server/auth/supabase.ts`: Supabase JWT verification via the project's public JWKS endpoint.
+
 - `server/db.ts`: PostgreSQL pool and safe user provisioning with wallet initialization.\n- Apply migrations in order: `database/migrations/001_init.sql`, `002_user_projects.sql`, `003_duration_options.sql`, `004_project_settings.sql`, `005_transactional_credits.sql`, then `006_asset_upload_state.sql`.
 - Required server variables: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server only), `OBJECT_STORAGE_BUCKET`, and optionally `SUPABASE_JWT_ISSUER`, `AUTH_AUDIENCE`, `DATABASE_SSL`.
 - API routes fail closed when auth is missing and return unavailable when the database is not configured.
