@@ -1,7 +1,8 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
+import { requireUser } from "../../server/auth/require-user";
 
 const MAX_PROMPT_LENGTH = 2000;
-const ALLOWED_DURATIONS = new Set([5, 8, 10]);
+const ALLOWED_DURATIONS = new Set([5, 10]);
 const ALLOWED_ASPECT_RATIOS = new Set(["16:9", "9:16", "1:1"]);
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -13,6 +14,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ error: "method_not_allowed" });
   }
 
+  try {
+  const user = await requireUser(req, res);
+  if (!user) return;
   const body = req.body && typeof req.body === "object" ? req.body : {};
   const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
   const duration = Number(body.duration ?? 5);
@@ -38,4 +42,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     error: "rate_card_adapter_pending",
     message: "Provider rate-card adapter must be implemented and verified before estimates are enabled.",
   });
+  } catch (error) {
+    const code = error instanceof Error ? error.message : "internal_error";
+    return res.status(code === "DATABASE_NOT_CONFIGURED" ? 503 : 500).json({ error: code === "DATABASE_NOT_CONFIGURED" ? "database_not_configured" : "internal_error" });
+  }
 }
