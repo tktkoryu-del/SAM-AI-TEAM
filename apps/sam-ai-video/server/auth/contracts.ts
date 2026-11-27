@@ -7,6 +7,7 @@ export interface VerifiedIdentity {
 }
 
 export interface TokenVerifier {
+  allowUnverifiedEmail?: boolean;
   verifyAccessToken(token: string, expectedAudience: string): Promise<VerifiedIdentity>;
 }
 
@@ -37,7 +38,7 @@ export async function verifyRequestIdentity(
 
   try {
     const identity = await verifier.verifyAccessToken(token, audience);
-    if (!identity.subject || !identity.email || !identity.emailVerified) {
+    if (!identity.subject || !identity.email || (!identity.emailVerified && !verifier.allowUnverifiedEmail)) {
       return { ok: false, status: 401, code: "email_not_verified" };
     }
     return { ok: true, identity };
