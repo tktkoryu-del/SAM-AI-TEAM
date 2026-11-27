@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#080b16">
   <meta name="description" content="SAM AI VIDEO — منصة إبداع الفيديو بالذكاء الاصطناعي. حوّل أفكارك إلى مشاهد تستحق المشاهدة.">
   <title>SAM AI VIDEO — اصنع مشهدك القادم</title>
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./workspace.css">
 </head>
 <body>
   <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
@@ -41,7 +41,7 @@
           <div class="options-row"><div class="option"><span class="option-icon">▧</span><div><b data-i18n="format">نسبة العرض</b><small>16:9 · Landscape</small></div></div><div class="option"><span class="option-icon">◷</span><div><b data-i18n="duration">المدة</b><small data-i18n="durationVal">8 ثوانٍ (تجريبي)</small></div></div><div class="option"><span class="option-icon">✧</span><div><b data-i18n="quality">الجودة</b><small>HD · Preview</small></div></div></div>
           <div class="upload-box"><input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp"><span class="upload-icon">＋</span><div><b data-i18n="uploadTitle">أضف صورة مرجعية</b><small data-i18n="uploadText">PNG أو JPG أو WEBP — اختياري</small></div><span class="upload-action" data-i18n="browse">اختيار صورة</span></div>
           <div id="imagePreview" class="image-preview" hidden><img id="previewImg" alt="Image preview"><span id="fileName"></span><button id="removeImage" type="button" aria-label="Remove image">×</button></div>
-          <button class="button generate" id="generateBtn" type="button"><span data-i18n="generate">إنشاء معاينة</span><span>✦</span></button>
+          <div class="studio-actions"><button class="button generate" id="generateBtn" type="button"><span data-i18n="generate">إنشاء معاينة</span><span>✦</span></button><button class="button save-project" id="saveProjectBtn" type="button">حفظ كمسودة</button></div>
           <p class="fine-print" data-i18n="disclaimer">هذه واجهة تجريبية. إنشاء الفيديو الفعلي غير مفعّل قبل ربط مزوّد التوليد وحساب التكلفة.</p>
         </div>
         <div class="studio-preview"><div class="preview-header"><span data-i18n="canvas">مساحة المعاينة</span><span class="preview-badge">PREVIEW</span></div><div class="preview-empty" id="previewEmpty"><div class="empty-symbol">✧</div><b data-i18n="waiting">مشهدك سيظهر هنا</b><span data-i18n="waitingText">اكتب وصفاً وأضف صورة اختيارية للبدء.</span></div><div class="preview-result" id="previewResult" hidden><div class="result-symbol">✦</div><b data-i18n="prototypeReady">تم تجهيز طلبك التجريبي</b><span data-i18n="prototypeText">الواجهة تعمل. يلزم ربط محرك فيديو لإنتاج ملف MP4 حقيقي.</span></div><div class="preview-footer"><span> SAM AI VIDEO</span><span>CREATIVE SPACE / 001</span></div></div>
@@ -55,6 +55,6 @@
 
   <footer class="footer"><a class="brand" href="#"><span class="brand-mark">S</span><span>SAM <b>AI VIDEO</b></span></a><div class="socials" aria-label="Social media"><a href="https://www.instagram.com/samv2581/" target="_blank" rel="noopener">Instagram ↗</a><a href="https://www.youtube.com/channel/UC87tsEh72BV5rn43txHZoXw" target="_blank" rel="noopener">YouTube ↗</a><a href="https://www.facebook.com/1439242299275237" target="_blank" rel="noopener">Facebook ↗</a><a href="https://www.tiktok.com/@sam_akw" target="_blank" rel="noopener">TikTok ↗</a></div><span class="copyright">© 2026 SAM AI TEAM</span></footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js"></script>
+  <script src="./app.js"></script><script src="./workspace.js"></script>
 </body>
 </html>
