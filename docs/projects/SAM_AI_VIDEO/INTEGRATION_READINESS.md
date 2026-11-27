@@ -190,3 +190,10 @@ Read-only account and capability checks:
 - CI initially caught a stale exact-object expectation after adding a rate-limit rejection reason; the test was updated to the new contract.
 - Latest passing GitHub Actions run: 46042719299, commit ea888b824b26fb986f35df209ee7ad9b2410e5e6, conclusion success.
 - The prior failing runs (46042594426, 46042608117, 46042658145, 46042679954) are superseded by the passing run above; the branch's current HEAD is tested.
+
+
+## PostgreSQL wallet RLS review — 2026-11-27
+- Deep review found a production-critical mismatch: migration 004 forces RLS on wallets and credit_ledger, while the SECURITY DEFINER wallet mutation function in migration 005 previously had no UPDATE policy for wallets or INSERT policy for credit_ledger. Under FORCE RLS, the function would therefore fail unless it used a BYPASSRLS owner, which is not the intended security model.
+- Corrected the design by adding narrowly scoped row policies for wallet UPDATE and ledger INSERT tied to the transaction-local authenticated user ID, and by rejecting any function argument whose user ID differs from that transaction identity.
+- This keeps the function owner subject to RLS and avoids requiring BYPASSRLS. The API runtime must still have no direct mutation grants; only the controlled SECURITY DEFINER function path should have the necessary table privileges.
+- Added static CI assertions for the policies and actor check. This is a source-level contract check only; it does not prove PostgreSQL role ownership, grants, migration ordering, or runtime RLS behavior. A live PostgreSQL migration/integration test remains a production gate.
