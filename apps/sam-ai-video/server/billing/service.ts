@@ -3,7 +3,7 @@ import { withTransaction } from "../db";
 export interface ReserveGenerationInput {
   userId: string;
   prompt: string;
-  durationSeconds: 5 | 10;
+  durationSeconds: 5 | 8 | 10;
   aspectRatio: "16:9" | "9:16" | "1:1";
   reservedCredits: bigint;
   idempotencyKey: string;
