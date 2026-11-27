@@ -70,3 +70,13 @@ test("community rewards invite authentic feedback without rewarding YouTube enga
   assert.doesNotMatch(html, /subscribe.{0,80}(reward|credits|discount)|like.{0,80}(reward|credits|discount)/i);
   for (const locale of ["ar", "en", "tr"]) assert.match(js, new RegExp("\\b" + locale + ":\\s*\\{[^}]*communityTitle"));
 });
+
+
+test("header exposes accessible profile and notification controls with a safe avatar fallback", () => {
+  assert.match(html, /class="notification-btn"[^>]+aria-label="Notifications"/);
+  assert.match(html, /class="profile-btn"[^>]+aria-label="SAM profile"/);
+  assert.match(html, /assets\/sam-profile\.webp/);
+  assert.match(html, /class="profile-initials"/);
+  assert.match(js, /\.notification-btn.*addEventListener/);
+  assert.match(js, /\.profile-btn.*addEventListener/);
+});
