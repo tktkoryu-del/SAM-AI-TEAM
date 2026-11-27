@@ -173,3 +173,10 @@ Read-only account and capability checks:
 - HeyGen's translation workflow defaults to recreating the source speaker's voice and synchronizing lip movement. It requires explicit user authorization and rights to the speaker's voice/likeness before submitting. No such job was submitted.
 - HeyGen can create a talking-photo video from a human face image, but this is distinct from full scene animation for mascots/animals/non-human characters. The current project requires scene-level video generation for animated characters; use a video model for those scenes, and treat HeyGen talking-photo as a separate optional human-presenter path.
 - Since the connected HeyGen Free account currently has zero remaining video allowance, it is not a viable source for a real production demo right now. Do not start paid upgrades or use the remaining digital-twin allowance without explicit approval and a defined consent workflow.
+
+
+## Local preview API abuse guard — 2026-11-27
+- Added a process-local fixed-window rate limiter to the preview generation route: 20 requests per source IP per 60 seconds, with HTTP 429 and a `Retry-After` response header.
+- Added deterministic unit coverage for per-key isolation/window reset and an HTTP integration test for the 21st request.
+- GitHub Actions run 46042209234 passed on commit 83ec82c07705d3bbf7160e3f22cf3cb6c293038f. Client syntax, static smoke tests, backend syntax, and backend API tests all passed.
+- This in-memory limiter is only a local prototype guard. Production must use a shared distributed limiter (e.g. Redis/managed KV) and edge/WAF controls; a process restart resets the current limiter.
