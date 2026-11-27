@@ -1,4 +1,4 @@
-name: SAM AI VIDEO prototype checks
+name: SAM AI VIDEO prototype and backend checks
 
 on:
   push:
@@ -20,3 +20,9 @@ jobs:
       - name: Run static prototype smoke tests
         working-directory: prototype/sam-ai-video
         run: node --test tests/smoke.test.mjs
+      - name: Check backend JavaScript syntax
+        working-directory: prototype/sam-ai-video/backend
+        run: node --check src/server.mjs
+      - name: Run backend API tests
+        working-directory: prototype/sam-ai-video/backend
+        run: npm test
