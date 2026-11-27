@@ -15,6 +15,9 @@ export async function reserveGeneration(input: ReserveGenerationInput) {
   if (input.reservedCredits <= 0n) throw new Error("INVALID_CREDIT_AMOUNT");
   if (!input.idempotencyKey.trim() || input.idempotencyKey.length > 128) throw new Error("INVALID_IDEMPOTENCY_KEY");
 
+  const prompt = input.prompt.trim();
+  const idempotencyKey = input.idempotencyKey.trim();
+
   return withTransaction(async client => {
     const wallet = await client.query(
       "SELECT available_credits FROM wallets WHERE user_id=$1 FOR UPDATE",
@@ -24,10 +27,17 @@ export async function reserveGeneration(input: ReserveGenerationInput) {
 
     // Serialize requests per wallet before checking the idempotency key.
     const existing = await client.query(
-      "SELECT id, status, reserved_credits FROM generation_jobs WHERE user_id=$1 AND idempotency_key=$2",
-      [input.userId, input.idempotencyKey],
+      "SELECT id, status, prompt, duration_seconds, aspect_ratio, reserved_credits FROM generation_jobs WHERE user_id=$1 AND idempotency_key=$2",
+      [input.userId, idempotencyKey],
     );
-    if (existing.rows[0]) return { job: existing.rows[0], replayed: true };
+    if (existing.rows[0]) {
+      const job = existing.rows[0];
+      if (job.prompt !== prompt || Number(job.duration_seconds) !== input.durationSeconds ||
+          job.aspect_ratio !== input.aspectRatio || BigInt(job.reserved_credits) !== input.reservedCredits) {
+        throw new Error("IDEMPOTENCY_CONFLICT");
+      }
+      return { job, replayed: true };
+    }
     if (BigInt(wallet.rows[0].available_credits) < input.reservedCredits) throw new Error("INSUFFICIENT_CREDITS");
 
     await client.query(
@@ -37,13 +47,13 @@ export async function reserveGeneration(input: ReserveGenerationInput) {
     const inserted = await client.query(
       `INSERT INTO generation_jobs (user_id,prompt,duration_seconds,aspect_ratio,reserved_credits,idempotency_key)
        VALUES ($1,$2,$3,$4,$5,$6) RETURNING id,status,reserved_credits`,
-      [input.userId,input.prompt.trim(),input.durationSeconds,input.aspectRatio,input.reservedCredits.toString(),input.idempotencyKey],
+      [input.userId,prompt,input.durationSeconds,input.aspectRatio,input.reservedCredits.toString(),idempotencyKey],
     );
     const job = inserted.rows[0];
     await client.query(
       `INSERT INTO credit_ledger (user_id,job_id,entry_type,amount,reserved_delta,idempotency_key,note)
        VALUES ($1,$2,'reserve',$3,$4,$5,'Generation credit reservation')`,
-      [input.userId,job.id,(-input.reservedCredits).toString(),input.reservedCredits.toString(),"reserve:"+input.idempotencyKey],
+      [input.userId,job.id,(-input.reservedCredits).toString(),input.reservedCredits.toString(),"reserve:"+idempotencyKey],
     );
     return { job, replayed: false };
   });
