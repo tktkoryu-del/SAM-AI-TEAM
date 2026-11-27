@@ -195,3 +195,18 @@ test("protected API routes fail closed and enforce job ownership", async t => {
   });
   assert.equal(aliceRead.status, 200);
 });
+
+
+test("database design enables forced tenant RLS and transaction-local identity", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { fileURLToPath } = await import("node:url");
+  const sqlPath = fileURLToPath(new URL("../../../../docs/projects/SAM_AI_VIDEO/database/002_job_audit_and_usage.sql", import.meta.url));
+  const sql = await readFile(sqlPath, "utf8");
+  assert.match(sql, /create or replace function sam_private\.current_user_id\(\)/i);
+  assert.match(sql, /nullif\(current_setting\('app\.user_id', true\), ''\)::uuid/i);
+  assert.match(sql, /alter table generation_jobs force row level security/i);
+  assert.match(sql, /create policy generation_jobs_owner_all/i);
+  assert.match(sql, /alter table payment_events force row level security/i);
+  assert.match(sql, /must not have byp assrls|must not have bypassrls/i);
+  assert.match(sql, /connection-pool state must never leak identity/i);
+});
