@@ -17,7 +17,7 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
       databaseConnected = false;
     }
   }
-  const ready = databaseConnected && authenticationConfigured && storageConfigured;
+  const ready = databaseConnected && authenticationConfigured && storageConfigured && videoProviderConfigured;
   return res.status(200).json({
     ok: true,
     service: "sam-ai-video-api",
