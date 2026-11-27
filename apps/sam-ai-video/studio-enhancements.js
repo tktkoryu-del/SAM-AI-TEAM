@@ -17,6 +17,19 @@
     document.body.dir = language === "ar" ? "rtl" : "ltr";
     const lang = $("langBtn");
     if (lang) lang.textContent = t.lang;
+    const topLabels = {
+      ar:["الرئيسية","إنشاء فيديو","الأدوات الذكية","المشاريع","معرض الفيديوهات","الاشتراكات","الدعم"],
+      tr:["Ana sayfa","Video oluştur","Akıllı araçlar","Projeler","Video galerisi","Abonelikler","Destek"],
+      en:["Home","Create video","AI tools","Projects","Video gallery","Subscriptions","Support"]
+    }[language];
+    document.querySelectorAll(".ref-topnav a").forEach((a,i)=>{if(topLabels[i]){const n=[...a.childNodes].find(x=>x.nodeType===3&&x.textContent.trim());if(n)n.textContent=" "+topLabels[i];}});
+    const sideLabels = {
+      ar:["استوديو الفيديو","مشاريعي","معرض الفيديوهات","أدوات الذكاء الاصطناعي","الاشتراكات والباقات","لوحة التحكم","إعدادات الحساب"],
+      tr:["Video stüdyosu","Projelerim","Video galerisi","Yapay zekâ araçları","Abonelikler","Kontrol paneli","Hesap ayarları"],
+      en:["Video studio","My projects","Video gallery","AI tools","Plans and subscriptions","Dashboard","Account settings"]
+    }[language];
+    document.querySelectorAll(".ref-side-nav a").forEach((a,i)=>{if(sideLabels[i]){const n=[...a.childNodes].find(x=>x.nodeType===3&&x.textContent.trim());if(n)n.textContent=" "+sideLabels[i];}});
+
     setText(".ref-hero-copy h1", t.hero);
     setText(".ref-hero-copy > p", t.sub);
     setText(".ref-prompt-label", t.prompt);
