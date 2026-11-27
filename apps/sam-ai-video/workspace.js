@@ -65,6 +65,22 @@
     }));
   };
   document.addEventListener("DOMContentLoaded", () => {
+    const imageMode = document.getElementById("imageModeBtn");
+    const imageInput = document.getElementById("imageInput");
+    if (imageMode && imageInput) {
+      imageMode.addEventListener("click", () => imageInput.click());
+      imageInput.addEventListener("change", async () => {
+        const file = imageInput.files?.[0];
+        if (!file) return;
+        try {
+          const token = await window.SAMAuth?.getAccessToken?.();
+          if (!token) { alert("سجّل الدخول أولاً لرفع صورة خاصة إلى حسابك."); location.href = "./login.html"; return; }
+          const asset = await window.SAMAuth.uploadAsset(file);
+          localStorage.setItem("sam-ai-video.reference-asset", asset.assetId);
+          alert("تم رفع الصورة وحفظها بشكل خاص في حسابك.");
+        } catch (error) { alert(error.message === "unsupported_file" ? "الصورة يجب أن تكون JPG أو PNG أو WEBP وبحجم لا يتجاوز 8MB." : "تعذر رفع الصورة. تحقق من تسجيل الدخول ثم حاول مجدداً."); }
+      });
+    }
     const save = document.getElementById("saveProjectBtn");
     if (save) save.addEventListener("click", () => {
       const promptInput = document.getElementById("prompt");
