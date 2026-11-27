@@ -307,6 +307,8 @@ test("wallet SQL migration uses atomic ledger and balance mutation with scoped e
   assert.match(sql, /pg_advisory_xact_lock/i);
   assert.match(sql, /for update/i);
   assert.match(sql, /insufficient credits/i);
+  assert.match(sql, /p_delta is null/i);
+  assert.match(sql, /length\(p_idempotency_key\) > 128/i);
   assert.match(sql, /revoke all on function sam_private\.apply_credit_entry[\s\S]*from public/i);
   assert.match(sql, /Do not grant this function to anon\/authenticated browser roles/i);
 });
