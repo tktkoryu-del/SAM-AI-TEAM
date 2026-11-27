@@ -10,3 +10,8 @@ ALTER TABLE credit_ledger
 
 CREATE INDEX IF NOT EXISTS app_users_role_status_idx ON app_users(role, status);
 CREATE INDEX IF NOT EXISTS assets_user_created_idx ON assets(user_id, created_at DESC);
+
+-- A ledger row may move reserved credits without changing available credits.
+ALTER TABLE credit_ledger DROP CONSTRAINT IF EXISTS credit_ledger_amount_check;
+ALTER TABLE credit_ledger ADD CONSTRAINT credit_ledger_amount_check
+  CHECK (amount <> 0 OR reserved_delta <> 0);
