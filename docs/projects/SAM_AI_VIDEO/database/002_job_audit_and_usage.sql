@@ -50,3 +50,32 @@ comment on table generation_job_events is
   'Append-only state-transition and operational audit trail for generation jobs.';
 comment on table provider_usage_records is
   'Deduplicated provider usage observations for cost reconciliation; never client-authored.';
+
+
+-- Migration 003: append-only credit ledger protection.
+-- Apply as a separate migration step after reviewing database roles and rollback plan.
+create or replace function reject_credit_ledger_mutation()
+returns trigger
+language plpgsql
+as $$
+begin
+  raise exception 'credit_ledger is append-only; create a compensating entry instead'
+    using errcode = '55000';
+end;
+$$;
+
+drop trigger if exists credit_ledger_no_update on credit_ledger;
+create trigger credit_ledger_no_update
+before update on credit_ledger
+for each row execute function reject_credit_ledger_mutation();
+
+drop trigger if exists credit_ledger_no_delete on credit_ledger;
+create trigger credit_ledger_no_delete
+before delete on credit_ledger
+for each row execute function reject_credit_ledger_mutation();
+
+comment on function reject_credit_ledger_mutation() is
+  'Rejects mutation of financial history; corrections must be compensating ledger entries.';
+
+-- Triggers do not replace database privileges. The production runtime role must not
+-- own these tables and must not have TRUNCATE, ALTER, or trigger-disabling privileges.
