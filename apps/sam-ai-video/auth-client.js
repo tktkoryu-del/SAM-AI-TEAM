@@ -1,115 +1,86 @@
 (() => {
-  const page = document.body.dataset.page;
-  const api = async (path, token, options = {}) => {
-    const response = await fetch(path, { ...options, headers: { "Content-Type": "application/json", Authorization: "Bearer " + token, ...(options.headers || {}) } });
-    const body = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(body.error || "request_failed");
+  const page=document.body.dataset.page;
+  const tokenKey="sam_ai_access_token";
+  const token=()=>sessionStorage.getItem(tokenKey);
+  const api=async(path,accessToken,options={})=>{
+    const headers={...(options.headers||{})};
+    if(options.body && !headers["Content-Type"])headers["Content-Type"]="application/json";
+    if(accessToken)headers.Authorization="Bearer "+accessToken;
+    const response=await fetch(path,{...options,headers,cache:"no-store"});
+    const body=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(body.error||"request_failed");
     return body;
   };
-  const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
-  window.SAMAuth = {
-    getAccessToken: async () => {
-      const config = await fetch("/api/config", { cache: "no-store" }).then(r => r.json());
-      if (!config?.authConfigured || !window.supabase?.createClient) return null;
-      const client = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
-      const { data } = await client.auth.getSession();
-      return data.session?.access_token || null;
-    },
-    api
-  };
-  async function boot() {
-    const status = document.getElementById("accountStatus");
-    const config = await fetch("/api/config", { cache: "no-store" }).then(r => r.json()).catch(() => null);
-    if (!config?.authConfigured) {
-      if (status) status.textContent = "تسجيل الدخول غير مهيأ بعد: يلزم إعداد Supabase URL وAnon Key على الخادم.";
+  const escapeHtml=value=>String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  window.SAMAuth={getAccessToken:async()=>token(),api};
+  async function boot(){
+    const status=document.getElementById("accountStatus");
+    const config=await fetch("/api/config",{cache:"no-store"}).then(r=>r.json());
+    if(!config.authConfigured){if(status)status.textContent="خدمة الحسابات غير مهيأة على الخادم.";return;}
+    if(page==="login"){
+      const form=document.getElementById("authForm");
+      const msg=document.getElementById("authMessage");
+      const google=document.getElementById("googleLogin");
+      if(google)google.remove();
+      if(form){
+        const action=form.elements.action;
+        if(action){action.innerHTML='<option value="signin">تسجيل الدخول</option><option value="signup">إنشاء حساب جديد</option>';}
+        const password=form.elements.password;
+        if(password){password.minLength=10;password.autocomplete="new-password";}
+        form.addEventListener("submit",async event=>{
+          event.preventDefault();
+          const email=form.elements.email.value.trim();
+          const pass=form.elements.password.value;
+          const mode=form.elements.action.value;
+          if(pass.length<10){msg.textContent="كلمة المرور يجب أن تكون 10 أحرف على الأقل.";return;}
+          msg.textContent="جارٍ التحقق وإنشاء الجلسة…";
+          try{
+            const result=await api(mode==="signup"?"/api/auth/register":"/api/auth/login",null,{method:"POST",body:JSON.stringify({email,password:pass})});
+            sessionStorage.setItem(tokenKey,result.accessToken);
+            msg.textContent=mode==="signup"?"تم إنشاء حسابك. تنبيه: البريد لم يُتحقق منه عبر رسالة تأكيد.":"تم تسجيل الدخول.";
+            location.href="./dashboard.html";
+          }catch(error){
+            const messages={email_already_registered:"هذا البريد مسجل مسبقاً. سجّل الدخول بدلاً من إنشاء حساب.",invalid_credentials:"البريد أو كلمة المرور غير صحيحة.",weak_password:"اختر كلمة مرور من 10 أحرف على الأقل.",invalid_email:"تحقق من كتابة البريد الإلكتروني.",too_many_attempts:"محاولات كثيرة. انتظر 15 دقيقة ثم أعد المحاولة."};
+            msg.textContent=messages[error.message]||"تعذر إتمام العملية. حاول لاحقاً.";
+          }
+        });
+      }
+      if(token())location.href="./dashboard.html";
+      if(status)status.textContent="الحسابات تعمل على خادم SAM. استخدم بريدك وكلمة مرور لا تقل عن 10 أحرف.";
       return;
     }
-    if (!window.supabase?.createClient) {
-      if (status) status.textContent = "تعذر تحميل مكتبة تسجيل الدخول. تحقق من اتصال الإنترنت.";
-      return;
-    }
-    const client = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
-    const form = document.getElementById("authForm");
-    const message = document.getElementById("authMessage");
-    const show = value => { if (message) message.textContent = value; };
-    if (form) form.addEventListener("submit", async event => {
-      event.preventDefault();
-      const email = form.elements.email.value.trim();
-      const password = form.elements.password.value;
-      const action = form.elements.action.value;
-      show("جارٍ تنفيذ الطلب…");
-      try {
-        const result = action === "signup"
-          ? await client.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + "/login.html" } })
-          : await client.auth.signInWithPassword({ email, password });
-        if (result.error) throw result.error;
-        show(action === "signup" ? "تم إنشاء الطلب. افحص بريدك لتأكيد الحساب قبل تسجيل الدخول." : "تم تسجيل الدخول بنجاح.");
-        if (action !== "signup") location.href = "./dashboard.html";
-      } catch (error) { show(error.message || "تعذر إتمام العملية."); }
-    });
-    const google = document.getElementById("googleLogin");
-    if (google) google.addEventListener("click", async () => {
-      const { error } = await client.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + "/dashboard.html" } });
-      if (error) show(error.message);
-    });
-    const { data: { session } } = await client.auth.getSession();
-    if (page === "login" && session) { location.href = "./dashboard.html"; return; }
-    if (!session) {
-      if (status) status.textContent = "لم يتم تسجيل الدخول. سجّل الدخول لعرض بيانات حسابك ومشاريعك السحابية.";
-      return;
-    }
-    if (status) status.textContent = "تم تسجيل الدخول: " + session.user.email;
-    if (page === "dashboard") {
-      try {
-        const result = await api("/api/me", session.access_token);
-        const target = document.getElementById("accountDetails");
-        if (target) target.innerHTML = "<p>البريد: " + escapeHtml(result.user.email) + "</p><p>الرصيد المتاح: " + escapeHtml(result.wallet.availableCredits) + "</p><p>الرصيد المحجوز: " + escapeHtml(result.wallet.reservedCredits) + "</p>";
-        const wallet = await api("/api/wallet", session.access_token);
-        if (target && wallet.entries.length) target.innerHTML += "<section class='portal-card'><h3>آخر حركات الرصيد</h3>" + wallet.entries.map(entry => "<p>" + escapeHtml(entry.type) + " · " + escapeHtml(entry.amount) + " · " + escapeHtml(entry.createdAt) + "</p>").join("") + "</section>";
-      } catch (error) { if (status) status.textContent = "تعذر تحميل بيانات الحساب: " + error.message; }
-    }
-    if (page === "projects") {
-      try {
-        const result = await api("/api/projects", session.access_token);
-        const host = document.getElementById("savedProjects");
-        if (host) {
-          const cards = result.projects.length ? result.projects.map(p => "<article class='portal-card' data-cloud-id='" + escapeHtml(p.id) + "'><h3>" + escapeHtml(p.title) + "</h3><p class='cloud-prompt'>" + escapeHtml(p.prompt) + "</p><small>" + escapeHtml(p.aspect_ratio) + " · " + escapeHtml(p.duration_seconds) + " ثوانٍ</small><div class='portal-actions'><button type='button' data-edit>تعديل</button><button type='button' data-delete>حذف</button></div></article>").join("") : "<div class='portal-note'>لا توجد مشاريع سحابية محفوظة في حسابك بعد.</div>";
-          host.insertAdjacentHTML("afterbegin", "<section class='cloud-projects'><h2>مشاريعي السحابية</h2><div class='portal-grid'>" + cards + "</div></section>");
-          host.querySelectorAll("[data-cloud-id]").forEach(article => {
-            const id = article.dataset.cloudId;
-            article.querySelector("[data-delete]").addEventListener("click", async () => {
-              if (!confirm("حذف هذا المشروع من حسابك؟")) return;
-              try { await api("/api/projects/" + id, session.access_token, { method: "DELETE" }); article.remove(); }
-              catch (error) { alert(error.message); }
-            });
-            article.querySelector("[data-edit]").addEventListener("click", async () => {
-              const current = article.querySelector(".cloud-prompt").textContent;
-              const next = prompt("عدّل وصف المشروع:", current);
-              if (next === null) return;
-              if (!next.trim() || next.trim().length > 2000) { alert("الوصف مطلوب وبحد أقصى 2000 حرف."); return; }
-              try {
-                const updated = await api("/api/projects/" + id, session.access_token, { method: "PATCH", body: JSON.stringify({ prompt: next }) });
-                article.querySelector(".cloud-prompt").textContent = updated.project.prompt;
-                article.querySelector("h3").textContent = updated.project.title;
-              } catch (error) { alert(error.message); }
-            });
+    const accessToken=token();
+    if(!accessToken){if(status)status.textContent="سجّل الدخول للوصول إلى بيانات حسابك.";return;}
+    try{
+      const me=await api("/api/auth/me",accessToken);
+      if(status)status.textContent="تم تسجيل الدخول: "+me.user.email+(me.emailVerified?"":" — البريد غير متحقق منه");
+      if(page==="dashboard"){
+        const data=await api("/api/me",accessToken);
+        const target=document.getElementById("accountDetails");
+        if(target)target.innerHTML="<article class='portal-card'><p>البريد: "+escapeHtml(data.user.email)+"</p><p>الرصيد المتاح: "+escapeHtml(data.wallet.availableCredits)+"</p><p>الرصيد المحجوز: "+escapeHtml(data.wallet.reservedCredits)+"</p></article>";
+        const wallet=await api("/api/wallet",accessToken);
+        if(target&&wallet.entries.length)target.innerHTML+="<article class='portal-card'><h3>آخر حركات الرصيد</h3>"+wallet.entries.map(e=>"<p>"+escapeHtml(e.type)+" · "+escapeHtml(e.amount)+" · "+escapeHtml(e.createdAt)+"</p>").join("")+"</article>";
+      }
+      if(page==="projects"){
+        const result=await api("/api/projects",accessToken);
+        const host=document.getElementById("savedProjects");
+        if(host){
+          host.innerHTML=result.projects.length?result.projects.map(p=>"<article class='portal-card' data-cloud-id='"+escapeHtml(p.id)+"'><h3>"+escapeHtml(p.title)+"</h3><p class='cloud-prompt'>"+escapeHtml(p.prompt)+"</p><small>"+escapeHtml(p.aspect_ratio)+" · "+escapeHtml(p.duration_seconds)+" ثوانٍ</small><div class='portal-actions'><button type='button' data-edit>تعديل</button><button type='button' data-delete>حذف</button></div></article>").join(""):"<p class='portal-note'>لا توجد مشاريع محفوظة في حسابك بعد.</p>";
+          host.querySelectorAll("[data-cloud-id]").forEach(article=>{
+            const id=article.dataset.cloudId;
+            article.querySelector("[data-delete]").addEventListener("click",async()=>{if(!confirm("حذف هذا المشروع؟"))return;try{await api("/api/projects/"+id,accessToken,{method:"DELETE"});article.remove();}catch{alert("تعذر حذف المشروع.");}});
+            article.querySelector("[data-edit]").addEventListener("click",async()=>{const next=prompt("عدّل وصف المشروع:",article.querySelector(".cloud-prompt").textContent);if(next===null)return;if(!next.trim()||next.trim().length>2000){alert("الوصف مطلوب وبحد أقصى 2000 حرف.");return;}try{const r=await api("/api/projects/"+id,accessToken,{method:"PATCH",body:JSON.stringify({prompt:next})});article.querySelector(".cloud-prompt").textContent=r.project.prompt;article.querySelector("h3").textContent=r.project.title;}catch{alert("تعذر تحديث المشروع.");}});
           });
         }
-        const create = document.getElementById("createCloudProject");
-        if (create) create.addEventListener("submit", async event => {
-          event.preventDefault();
-          try {
-            await api("/api/projects", session.access_token, { method: "POST", body: JSON.stringify({ title: create.elements.title.value, prompt: create.elements.prompt.value, aspectRatio: "16:9", durationSeconds: 5 }) });
-            location.reload();
-          } catch (error) { alert(error.message); }
-        });
-      } catch (error) { if (status) status.textContent = "تعذر تحميل المشاريع: " + error.message; }
+        const form=document.getElementById("createCloudProject");
+        if(form)form.addEventListener("submit",async event=>{event.preventDefault();try{await api("/api/projects",accessToken,{method:"POST",body:JSON.stringify({title:form.elements.title.value,prompt:form.elements.prompt.value,aspectRatio:"16:9",durationSeconds:5})});location.reload();}catch{alert("تعذر حفظ المشروع.");}});
+      }
+    }catch(error){
+      sessionStorage.removeItem(tokenKey);
+      if(status)status.textContent="انتهت الجلسة أو لم تعد صالحة. سجّل الدخول مجدداً.";
     }
-    const logout = document.getElementById("logoutBtn");
-    if (logout) logout.addEventListener("click", async () => { await client.auth.signOut(); location.href = "./login.html"; });
+    const logout=document.getElementById("logoutBtn");
+    if(logout)logout.addEventListener("click",()=>{sessionStorage.removeItem(tokenKey);location.href="./login.html";});
   }
-  document.addEventListener("DOMContentLoaded", () => boot().catch(error => {
-    const status = document.getElementById("accountStatus");
-    if (status) status.textContent = "تعذر تهيئة الحساب: " + error.message;
-  }));
+  document.addEventListener("DOMContentLoaded",()=>boot().catch(()=>{const s=document.getElementById("accountStatus");if(s)s.textContent="تعذر تحميل الحساب حالياً.";}));
 })();
