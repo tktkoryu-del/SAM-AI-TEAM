@@ -25,6 +25,13 @@ export async function applyCreditMovement(input: {
   if (!input.idempotencyKey.trim() || input.idempotencyKey.length > 200) throw new Error("invalid_idempotency_key");
 
   return withTransaction(async client => {
+    const locked = await client.query(
+      "SELECT available_credits, reserved_credits FROM wallets WHERE user_id=$1 FOR UPDATE",
+      [input.userId],
+    );
+    if (!locked.rows[0]) throw new Error("wallet_not_found");
+
+    // Lock the wallet before checking idempotency so concurrent retries serialize.
     const previous = await client.query(
       "SELECT user_id, entry_type, amount, reserved_delta FROM credit_ledger WHERE idempotency_key=$1",
       [input.idempotencyKey],
@@ -37,23 +44,12 @@ export async function applyCreditMovement(input: {
       if (row.user_id !== input.userId || row.entry_type !== expectedType || String(row.amount) !== expectedAmount || String(row.reserved_delta) !== expectedReservedDelta) {
         throw new Error("idempotency_conflict");
       }
-      const wallet = await client.query(
-        "SELECT available_credits, reserved_credits FROM wallets WHERE user_id=$1",
-        [input.userId],
-      );
-      if (!wallet.rows[0]) throw new Error("wallet_not_found");
       return {
         replayed: true,
-        availableCredits: String(wallet.rows[0].available_credits),
-        reservedCredits: String(wallet.rows[0].reserved_credits),
+        availableCredits: String(locked.rows[0].available_credits),
+        reservedCredits: String(locked.rows[0].reserved_credits),
       };
     }
-
-    const locked = await client.query(
-      "SELECT available_credits, reserved_credits FROM wallets WHERE user_id=$1 FOR UPDATE",
-      [input.userId],
-    );
-    if (!locked.rows[0]) throw new Error("wallet_not_found");
     const available = BigInt(locked.rows[0].available_credits);
     const reserved = BigInt(locked.rows[0].reserved_credits);
     let nextAvailable = available;
