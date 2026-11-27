@@ -7,6 +7,10 @@ const $=s=>document.querySelector(s);let lang="ar",objectUrl=null;
 function setLanguage(next){lang=next;const t=translations[lang];document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";document.querySelectorAll("[data-i18n]").forEach(el=>{const k=el.dataset.i18n;if(t[k])el.innerHTML=t[k]});document.querySelectorAll("[data-i18n-placeholder]").forEach(el=>{el.placeholder=t[el.dataset.i18nPlaceholder]||""});}
 $("#language").addEventListener("change",e=>setLanguage(e.target.value));
 $(".login-btn").addEventListener("click",()=>toast(translations[lang].loginNotice));
+$(".profile-btn").addEventListener("click",()=>toast(translations[lang].loginNotice));
+$(".notification-btn").addEventListener("click",()=>toast(lang==="ar"?"لا توجد إشعارات جديدة حالياً.":lang==="tr"?"Şu anda yeni bildirim yok.":"No new notifications right now."));
+$("#previewImg").addEventListener("error",()=>{$("#previewImg").hidden=true;});
+$(".profile-btn img").addEventListener("error",e=>{e.currentTarget.hidden=true;});
 $("#prompt").addEventListener("input",e=>$("#counter").textContent=e.target.value.length+" / 1200");
 let toastTimer;function toast(message){const el=$("#toast");el.textContent=message;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),3200)}
 $("#chooseImage").addEventListener("click",()=>$("#imageInput").click());
