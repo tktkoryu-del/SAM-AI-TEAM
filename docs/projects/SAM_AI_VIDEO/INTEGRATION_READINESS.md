@@ -155,3 +155,11 @@ The current branch is a tested development foundation, not a production-ready pu
 - CI initially caught a test-fixture canonicalization error (the fixture used a literal backslash-n instead of newline separators). The fixture was corrected to match the documented message format.
 - GitHub Actions run 46041851674 passed on commit d3a8e95c570a4653a5fafdba9fe3685312a1a575.
 - This is a verification helper only. JWKS retrieval/cache rotation, a raw-body webhook HTTP route, persistent webhook inbox, replay/idempotency storage, and atomic DB state transitions are not yet implemented or tested against a live provider.
+
+
+## Arabic voice and lip-sync provider verification — 2026-11-27
+- Read-only HeyGen capability lookup confirms Arabic TTS voice engines are available in the connected workspace (including ElevenLabs v3/v4 and HeyGen Voice 1). The current workspace is on the Free plan and reports 0 of 3 video allowances remaining and 0 of 1 Video Agent allowance remaining; no video was created.
+- HeyGen's live translation-language lookup lists Arabic and dialects including Arabic (Syria), but Arabic is absent from `available_on_current_plan` for the connected Free plan. Therefore Arabic video translation/lip-sync through that feature is not currently available on this plan, despite being in the overall language catalog.
+- HeyGen's documented `create_lipsync` API accepts an existing video and replacement audio. A possible later pipeline is H3 Max text/image-to-video -> Arabic TTS audio -> lip-sync. This path is not tested, and the account's zero remaining video allowance prevents a no-cost end-to-end validation now.
+- fal's read-only account check reports `balance_exhausted`; model browsing and pricing remain available, but uploads and generation are blocked. No fal generation or upload was attempted. Do not retry until the account owner independently resolves the billing block.
+- Arabic speech is therefore technically supported by available voice engines, but final Arabic lip-sync quality and end-to-end generation remain unverified. Do not advertise the feature as production-ready until a representative Arabic sample passes human review.
