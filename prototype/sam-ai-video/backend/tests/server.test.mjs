@@ -696,3 +696,35 @@ test("fal webhook verifier authenticates raw body with Ed25519 and enforces fres
   assert.equal(verifyFalWebhook({ headers, rawBody, publicKeys: [jwk], nowSeconds: 1795800400 }).reason, "stale_timestamp");
   assert.equal(verifyFalWebhook({ headers: {}, rawBody, publicKeys: [jwk] }).reason, "missing_signature_headers");
 });
+
+
+test("memory rate limiter enforces a bounded window and resets deterministically", async () => {
+  const { createMemoryRateLimiter } = await import("../src/server.mjs");
+  let now = 1000;
+  const limiter = createMemoryRateLimiter({ limit: 2, windowMs: 1000, now: () => now });
+  assert.deepEqual(limiter.consume("127.0.0.1"), { allowed: true, remaining: 1 });
+  assert.deepEqual(limiter.consume("127.0.0.1"), { allowed: true, remaining: 0 });
+  assert.deepEqual(limiter.consume("127.0.0.1"), { allowed: false, retryAfterMs: 1000 });
+  assert.deepEqual(limiter.consume("127.0.0.2"), { allowed: true, remaining: 1 });
+  now += 1000;
+  assert.deepEqual(limiter.consume("127.0.0.1"), { allowed: true, remaining: 1 });
+});
+
+test("local preview API returns 429 with Retry-After after its per-IP limit", async t => {
+  const server = createApiServer();
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  let last;
+  for (let i = 0; i < 21; i += 1) {
+    last = await fetch(base + "/api/v1/generations", {
+      method: "POST",
+      headers: { "content-type": "application/json", "idempotency-key": `rate-limit-${String(i).padStart(4,"0")}` },
+      body: JSON.stringify({ prompt: "Rate limit test" })
+    });
+  }
+  assert.equal(last.status, 429);
+  assert.ok(Number(last.headers.get("retry-after")) >= 1);
+  const payload = await last.json();
+  assert.equal(payload.error.code, "RATE_LIMITED");
+});
