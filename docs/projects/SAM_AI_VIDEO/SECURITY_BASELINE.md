@@ -26,3 +26,13 @@ The prototype does not accept accounts, payments, or private uploads, and it doe
 - No persistent database, private storage, or job queue.
 - No payment provider eligibility review or sandbox verification.
 - No security, privacy, load, or end-to-end test report.
+
+## Database tenant-isolation design added
+The development SQL now includes a proposed RLS baseline for user-owned records. It uses a transaction-local `app.user_id` setting read by `sam_private.current_user_id()`, enables and forces RLS on the relevant tables, and intentionally leaves payment events and admin audit logs without end-user policies (default deny).
+
+This is still an un-applied migration design, not a verified security boundary. Before use:
+- Validate the SQL against the supported PostgreSQL version in a disposable database.
+- Create a non-owner runtime role without `BYPASSRLS`; the application role must not own protected tables.
+- Set identity only from trusted server-side authentication, inside each transaction with transaction-local scope.
+- Verify connection-pool isolation and test cross-tenant SELECT/INSERT/UPDATE/DELETE attempts.
+- Add separately reviewed privileged procedures for payment processing, ledger mutation, and admin operations; do not grant broad table access.
