@@ -2,7 +2,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { requireUser } from "../../server/auth/require-user";
 
 const MAX_PROMPT_LENGTH = 2000;
-const ALLOWED_DURATIONS = new Set([5, 10]);
+const ALLOWED_DURATIONS = new Set([5, 8, 10]);
 const ALLOWED_ASPECT_RATIOS = new Set(["16:9", "9:16", "1:1"]);
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
