@@ -6,7 +6,9 @@ import adminOverview from "../api/admin/overview";
 import assetDownloadUrl from "../api/assets/download-url";
 import assetFinalize from "../api/assets/finalize";
 import assets from "../api/assets";
-import assetUploadUrl from "../api/assets/upload-url";\nimport assetUpload from "../api/assets/upload";\nimport assetDownload from "../api/assets/download";
+import assetUploadUrl from "../api/assets/upload-url";
+import assetUpload from "../api/assets/upload";
+import assetDownload from "../api/assets/download";
 import config from "../api/config";
 import authRegister from "../api/auth/register";
 import authLogin from "../api/auth/login";
@@ -51,7 +53,9 @@ const dispatch = (handler: ApiHandler) =>
 
 app.all("/api/admin/credits/grant", dispatch(adminGrant));
 app.all("/api/admin/overview", dispatch(adminOverview));
-app.all("/api/assets/download-url", dispatch(assetDownloadUrl));\napp.all("/api/assets/download", dispatch(assetDownload));\napp.all("/api/assets/upload", dispatch(assetUpload));
+app.all("/api/assets/download-url", dispatch(assetDownloadUrl));
+app.all("/api/assets/download", dispatch(assetDownload));
+app.all("/api/assets/upload", dispatch(assetUpload));
 app.all("/api/assets/finalize", dispatch(assetFinalize));
 app.all("/api/assets/upload-url", dispatch(assetUploadUrl));
 app.all("/api/assets", dispatch(assets));
