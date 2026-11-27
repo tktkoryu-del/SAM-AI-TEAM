@@ -1,0 +1,46 @@
+export const MAX_GENERATION_PROMPT_LENGTH = 2000;
+export const ALLOWED_GENERATION_DURATIONS = [5, 8, 10] as const;
+export const ALLOWED_GENERATION_ASPECT_RATIOS = ["16:9", "9:16", "1:1"] as const;
+
+export interface GenerationRequest {
+  prompt: string;
+  duration: (typeof ALLOWED_GENERATION_DURATIONS)[number];
+  aspectRatio: (typeof ALLOWED_GENERATION_ASPECT_RATIOS)[number];
+}
+
+export type GenerationRequestError = "invalid_prompt" | "unsupported_generation_options";
+export type GenerationRequestResult =
+  | { ok: true; value: GenerationRequest }
+  | { ok: false; error: GenerationRequestError };
+
+export function parseGenerationRequest(input: unknown): GenerationRequestResult {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    return { ok: false, error: "invalid_prompt" };
+  }
+
+  const body = input as Record<string, unknown>;
+  const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
+  if (!prompt || prompt.length > MAX_GENERATION_PROMPT_LENGTH) {
+    return { ok: false, error: "invalid_prompt" };
+  }
+
+  const duration = body.duration === undefined ? 5 : body.duration;
+  const aspectRatio = body.aspectRatio === undefined ? "16:9" : body.aspectRatio;
+  if (
+    typeof duration !== "number" ||
+    !ALLOWED_GENERATION_DURATIONS.includes(duration as GenerationRequest["duration"]) ||
+    typeof aspectRatio !== "string" ||
+    !ALLOWED_GENERATION_ASPECT_RATIOS.includes(aspectRatio as GenerationRequest["aspectRatio"])
+  ) {
+    return { ok: false, error: "unsupported_generation_options" };
+  }
+
+  return {
+    ok: true,
+    value: {
+      prompt,
+      duration: duration as GenerationRequest["duration"],
+      aspectRatio: aspectRatio as GenerationRequest["aspectRatio"],
+    },
+  };
+}
