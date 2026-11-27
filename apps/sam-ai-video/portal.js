@@ -17,3 +17,9 @@ else if(page==="dashboard") body+='<p id="accountStatus" class="portal-note">ج�
 else body+='<div class="portal-grid">'+d.cards.map(x=>card(x[0],x[1])).join("")+'</div>';
 body+='<div class="portal-note">'+d.note+'</div><div class="portal-actions"><a class="primary" href="./index.html#studio">افتح الاستوديو</a><a href="./about.html">عن SAM AI TEAM</a></div>';
 root.innerHTML=body;
+const socialDock=document.createElement("nav");
+socialDock.className="social-dock";
+socialDock.setAttribute("aria-label","تابع SAM AI TEAM على منصات التواصل");
+socialDock.innerHTML='<a href="https://www.instagram.com/samv2581/" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram"><span aria-hidden="true">◎</span><small>Instagram</small></a><a href="https://www.youtube.com/channel/UC87tsEh72BV5rn43txHZoXw" target="_blank" rel="noopener noreferrer" aria-label="YouTube" title="YouTube"><span aria-hidden="true">▶</span><small>YouTube</small></a><a href="https://www.facebook.com/1439242299275237" target="_blank" rel="noopener noreferrer" aria-label="Facebook" title="Facebook"><span aria-hidden="true">f</span><small>Facebook</small></a><a href="https://www.tiktok.com/@sam_akw" target="_blank" rel="noopener noreferrer" aria-label="TikTok" title="TikTok"><span aria-hidden="true">♪</span><small>TikTok</small></a>';
+document.body.appendChild(socialDock);
+
