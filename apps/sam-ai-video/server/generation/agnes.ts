@@ -1,0 +1,43 @@
+const BASE = (process.env.AGNES_API_BASE || "https://apihub.agnes-ai.com").replace(/\/$/, "");
+const MODEL = process.env.AGNES_VIDEO_MODEL || "agnes-video-2.5-flash";
+const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
+export interface AgnesTask { id:string; status:"queued"|"running"|"succeeded"|"failed"; progress:number|null; videoUrl?:string; error?:string; }
+function apiKey(){const key=process.env.AGNES_API_KEY;if(!key)throw new Error("VIDEO_PROVIDER_NOT_CONFIGURED");return key;}
+function headers(){return {Authorization:"Bearer "+apiKey(),"Content-Type":"application/json"};}
+export async function submitAgnesVideo(input:{prompt:string;duration:number;aspectRatio:string}):Promise<string>{
+ if(input.duration>20)throw new Error("duration_not_supported");
+ const dimensions=input.aspectRatio==="9:16"?{width:720,height:1280}:input.aspectRatio==="1:1"?{width:720,height:720}:{width:1280,height:720};
+ const response=await fetch(BASE+"/v1/videos",{method:"POST",headers:headers(),body:JSON.stringify({model:MODEL,prompt:input.prompt,...dimensions,num_frames:input.duration*24+1,frame_rate:24}),signal:AbortSignal.timeout(30_000)});
+ if(!response.ok){if(response.status===429)throw new Error("provider_rate_limited");throw new Error("provider_submit_failed");}
+ const body=await response.json() as Record<string,unknown>;
+ const id=typeof body.video_id==="string"?body.video_id:typeof body.task_id==="string"?body.task_id:"";
+ if(!id||id.length>256)throw new Error("provider_invalid_response");
+ return id;
+}
+export async function pollAgnesVideo(id:string):Promise<AgnesTask>{
+ const response=await fetch(BASE+"/agnesapi?video_id="+encodeURIComponent(id),{headers:{Authorization:"Bearer "+apiKey()},signal:AbortSignal.timeout(20_000)});
+ if(!response.ok){if(response.status===429)throw new Error("provider_rate_limited");throw new Error("provider_poll_failed");}
+ const body=await response.json() as Record<string,unknown>;
+ const raw=String(body.status||"").toLowerCase();
+ const status:AgnesTask["status"]=raw==="completed"||raw==="succeeded"?"succeeded":raw==="failed"||raw==="error"?"failed":raw==="pending"?"queued":"running";
+ const progress=typeof body.progress==="number"?Math.max(0,Math.min(100,body.progress)):null;
+ const videoUrl=typeof body.video_url==="string"?body.video_url:undefined;
+ return {id,status,progress,videoUrl,error:typeof body.error==="string"?body.error:undefined};
+}
+export async function downloadAgnesVideo(url:string):Promise<{bytes:Buffer;mime:string}>{
+ let parsed:URL;
+ try{parsed=new URL(url);}catch{throw new Error("provider_video_url_invalid");}
+ const host=parsed.hostname.toLowerCase();
+ const allowed=host==="apihub.agnes-ai.com"||host.endsWith(".agnes-ai.com")||host.endsWith(".cloudfront.net")||host.endsWith(".amazonaws.com")||host.endsWith(".aliyuncs.com")||host.endsWith(".r2.cloudflarestorage.com");
+ if(parsed.protocol!=="https:"||!allowed||parsed.username||parsed.password)throw new Error("provider_video_host_not_allowed");
+ const response=await fetch(parsed,{signal:AbortSignal.timeout(90_000),redirect:"error"});
+ if(!response.ok)throw new Error("provider_video_download_failed");
+ const mime=(response.headers.get("content-type")||"").split(";")[0].trim().toLowerCase();
+ if(!mime.startsWith("video/"))throw new Error("provider_output_not_video");
+ const length=Number(response.headers.get("content-length")||0);
+ if(length>MAX_VIDEO_BYTES)throw new Error("provider_video_too_large");
+ const bytes=Buffer.from(await response.arrayBuffer());
+ if(!bytes.length||bytes.length>MAX_VIDEO_BYTES)throw new Error("provider_video_too_large");
+ return {bytes,mime};
+}
+export const AGNES_MODEL=MODEL;
