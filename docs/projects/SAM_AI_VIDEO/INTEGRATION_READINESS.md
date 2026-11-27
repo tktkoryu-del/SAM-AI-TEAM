@@ -92,3 +92,48 @@ The current branch is a tested development foundation, not a production-ready pu
 - Added regression tests for a 128-character creation key and invalid/overlong failure reasons, including verification that rejected failure input does not mutate the credit balance.
 - GitHub Actions run 46040989565 completed successfully on commit 16c13664e75f02b521b363c3c8a296976b9e99bd. Client syntax checks, UI smoke tests, backend syntax checks, and backend API tests all passed.
 - These changes remain process-local reference behavior. They do not resolve crash recovery, multi-process concurrency, database atomicity, or real provider integration.
+
+
+## Deep integration research and provider boundary — 2026-11-27
+
+### Live account inventory (read-only checks)
+- Vercel account returned zero projects.
+- Render workspace `tea-dc0cg1kipgvc738mbmi0` returned zero services, zero Postgres instances, and zero Key Value instances.
+- Runway Developer account returned zero owned Public API projects. Therefore no Runway project model list, model rate, or provider task can be validated for this application.
+- A fal model-catalog connection is available for read-only model selection and documentation. No generation was submitted and no provider credits were consumed.
+
+### Current provider research (catalog and docs only; not a production integration)
+- fal's live model selection returned `minimax/h3-max/text-to-video` and `minimax/h3-max/image-to-video` as current candidates. Their published schemas support prompt-based generation and still-image input respectively, with duration up to 15 seconds and 480P/768P options (H3 Max text-to-video also lists 1080P refinement). The connected catalog surfaced a base rate of USD 0.0375 per second; actual cost can change with resolution/audio/options, so this is not a fixed quote.
+- fal's current lip-sync recommendation returned `fal-ai/sync-lipsync/v3`, priced in the connected catalog at USD 8 per minute. Its schema requires an input video and audio, but does not prove Arabic language support. Arabic lip-sync remains an unverified acceptance requirement and must be manually tested on representative Arabic speech before being advertised.
+- fal queue supports asynchronous submission and signed webhooks. Its documentation describes Ed25519 verification using JWKS, request ID/user ID/timestamp/signature headers, raw-body hashing, and a ±5-minute timestamp window. Production integration must implement this verification, replay protection, and idempotent event handling before accepting status changes.
+- fal's own documentation warns that request-history storage controls and CDN media retention are separate. The application must copy completed output into its own private storage under an explicit retention policy; never rely on temporary provider URLs as durable user assets.
+- Replicate documents API prediction inputs/outputs/logs and output files are deleted after one hour by default. This reinforces immediate durable copying when using that provider.
+- Runway's official API documents text-to-video and task-based APIs, but the connected account currently has no owned Public API project. It cannot be selected as the active production provider until an owned project and model access are available.
+- Provider choice for the first implementation: build a vendor-neutral server-side adapter, use fal as the first candidate after credentials are supplied through server secrets and Arabic lip-sync is validated. Keep Runway/Replicate as later adapters rather than hard-coding a vendor into job or wallet tables.
+
+### Recommended infrastructure decisions (not provisioned)
+- PostgreSQL is the source of truth for users, jobs, credit ledger, reservations, provider task IDs, webhook inbox, payment events, and admin audit.
+- Use one DB transaction for credit reservation + job/outbox creation, and one transaction for terminal job state + settlement/release + ledger writes. A worker claims jobs with leases/locking; expired leases are reconciled after crashes. Do not split finalization into independent in-memory mutations.
+- Use a managed authentication service with Google OAuth and email sign-in, verify JWTs server-side, and enforce owner scoping with database RLS. Supabase Auth documents password, magic link, OTP, social sign-in and JWT/RLS integration; project creation and configuration are still required.
+- Use private object storage (Cloudflare R2 or equivalent S3-compatible storage) with short-lived signed upload/download URLs, content-type/size checks, malware/media validation, and server-side ownership checks. Keep provider credentials and storage secrets server-only.
+- Use a durable queue/worker for video generation; web requests should create a job and return a job ID, not wait for video rendering.
+- Render Free is preview-only: its web service sleeps after 15 minutes idle, local filesystem is ephemeral, and Free Postgres expires after 30 days with no backups. Do not use these tiers for production user data or billing. No Render resources have been created.
+
+### Payments and Turkish merchant eligibility
+- iyzico's official merchant application checklist requires a usable website with product/pricing, privacy policy, distance sales contract, delivery/returns policy, About and Contact pages, SSL, and identity/business/bank documentation including IBAN proof. This means payment activation cannot be the first build step; the public legal and pricing pages and merchant eligibility must be ready first.
+- iyzico offers recurring subscriptions, but its documentation says the subscription feature is a paid add-on after an initial free period and subscription payments are card-only. Its subscription webhook uses `X-IYZ-SIGNATURE-V3`; verify the signature and retrieve/check the current subscription/payment state before granting credits.
+- iyzico states that its standard merchant settlement schedule is weekly with a two-day block before transfer to the merchant bank account, subject to account/product terms. Confirm the actual merchant agreement and fees before relying on a payout schedule.
+- Paddle's supported-supplier list does not list Türkiye among excluded countries, but its payout currencies do not include TRY; its help center says payouts are monthly, have a minimum threshold, and a bank may convert the received currency. Eligibility and Turkish bank acceptance must be confirmed with Paddle before implementation.
+- Stripe's current global availability list does not include Türkiye. Do not build a Turkish merchant flow on the assumption that a Turkish entity can open a standard Stripe account.
+- Payment provider recommendation: prioritize iyzico subject to approved merchant status and business documentation; treat Paddle as a cross-border alternative requiring written confirmation of Turkish supplier and bank payout acceptance. Do not activate live payments or store card data in SAM AI VIDEO.
+
+### Privacy, safety, and compliance gates
+- Türkiye's KVKK Article 9 was amended in 2024. International transfers require an applicable transfer condition and adequacy decision or appropriate safeguard; standard contracts have a five-business-day notification requirement. Hosting, auth, model provider, analytics, email, and support vendors must be mapped before real user media/personal data is processed.
+- Publish privacy notice, terms, cancellation/refund policy, content policy, data retention/deletion policy, and contact/legal operator details before merchant review.
+- Add prompt/input moderation, abuse reporting, rate limits, upload validation, per-user spending caps, and admin audit before public access.
+
+### Code delivered in this branch
+- Added `createVideoProviderAdapter`, a server-side provider boundary that validates provider identity and injected functions, requires bounded idempotency keys, normalizes queued/processing/succeeded/failed task states, and rejects unsafe/non-HTTPS output URLs or success states without an output URL.
+- Added regression tests for normalized submission/polling, malformed states, unsafe URLs, missing output URLs, and invalid identifiers/keys.
+- CI run 46041297708 passed on commit 009038a0be39174d5a2a8b4ad5299837adaa7146.
+- This is a tested adapter contract, not a live fal/Runway/Replicate integration. No provider request, media upload, credit charge, payment, cloud resource creation, or deployment occurred.
