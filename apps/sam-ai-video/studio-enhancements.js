@@ -8,7 +8,8 @@
     en: {lang:"AR / TR", hero:"Create professional videos with AI", sub:"Turn ideas, text and images into high-quality videos", prompt:"Video description", placeholder:"Describe your video idea...", aspect:"Aspect ratio", duration:"Video duration", sound:"Audio", character:"Character", captions:"Add captions", music:"Background music", lips:"Lip sync (integration pending)", effects:"Visual effects", generate:"Create video", preview:"Preview", save:"Save draft", voice:"Text to speech", wallet:"My balance", login:"Sign in to view your balance", voiceTitle:"Arabic voice preview on your device", voiceNote:"Free preview using voices installed in your browser; this is not a downloadable final audio file.", voiceText:"Text to speak", voiceSelect:"Available voice", speak:"Play preview", stop:"Stop audio", noVoice:"No installed Arabic voice was found in this browser.", localVoice:"This is a local preview; voice quality depends on voices installed on your device.", projectsLogin:"Sign in to view your account projects.", noProjects:"No cloud projects yet."}
   };
   let language = localStorage.getItem(languageKey) || "ar";
-  const setText = (selector, value) => { const el = document.querySelector(selector); if (el) el.textContent = value; };\n  const setFirstText = (selector, value) => { const el=document.querySelector(selector); if(!el)return; const node=[...el.childNodes].find(n=>n.nodeType===3&&n.textContent.trim()); if(node)node.textContent=" "+value+" "; else el.insertBefore(document.createTextNode(value),el.firstChild); };
+  const setText = (selector, value) => { const el = document.querySelector(selector); if (el) el.textContent = value; };
+  const setFirstText = (selector, value) => { const el=document.querySelector(selector); if(!el)return; const node=[...el.childNodes].find(n=>n.nodeType===3&&n.textContent.trim()); if(node)node.textContent=" "+value+" "; else el.insertBefore(document.createTextNode(value),el.firstChild); };
   function applyLanguage() {
     const t = copy[language] || copy.ar;
     document.documentElement.lang = language;
@@ -24,9 +25,9 @@
     [t.aspect,t.duration,t.sound,t.character].forEach((v,i)=>{if(labels[i])labels[i].textContent=v;});
     const switches = document.querySelectorAll(".ref-switches label");
     [t.captions,t.music,t.lips,t.effects].forEach((v,i)=>{if(switches[i]){const nodes=switches[i].childNodes; for(const n of nodes){if(n.nodeType===3&&n.textContent.trim()){n.textContent=" "+v+" ";break;}}}});
-    setText("#generateBtn", t.generate);
-    setText(".ref-secondary", t.preview);
-    setText("#saveProjectBtn", t.save);
+    setFirstText("#generateBtn", t.generate);
+    setFirstText(".ref-secondary", t.preview);
+    setFirstText("#saveProjectBtn", t.save);
     const voiceTab = $("voiceModeBtn"); if (voiceTab) voiceTab.textContent = "♩ " + t.voice;
     const panel = $("voicePanel");
     if (panel) {
