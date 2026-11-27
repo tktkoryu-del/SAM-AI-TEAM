@@ -18,14 +18,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!key || key.length > 128) return res.status(400).json({ error: "invalid_idempotency_key" });
     const amount = BigInt(rawAmount);
     const result = await withTransaction(async client => {
+      const wallet = await client.query("SELECT available_credits FROM wallets WHERE user_id=$1 FOR UPDATE", [userId]);
+      if (!wallet.rows[0]) throw new Error("wallet_not_found");
       const prior = await client.query("SELECT user_id, amount FROM credit_ledger WHERE idempotency_key=$1", ["admin-grant:"+key]);
       if (prior.rows[0]) {
         if (prior.rows[0].user_id !== userId || BigInt(prior.rows[0].amount) !== amount) throw new Error("idempotency_conflict");
-        const current = await client.query("SELECT available_credits FROM wallets WHERE user_id=$1", [userId]);
-        return { replayed: true, availableCredits: String(current.rows[0]?.available_credits ?? "0") };
+        return { replayed: true, availableCredits: String(wallet.rows[0].available_credits) };
       }
-      const wallet = await client.query("SELECT available_credits FROM wallets WHERE user_id=$1 FOR UPDATE", [userId]);
-      if (!wallet.rows[0]) throw new Error("wallet_not_found");
       await client.query("UPDATE wallets SET available_credits=available_credits+$2, updated_at=now() WHERE user_id=$1", [userId, amount.toString()]);
       await client.query(
         "INSERT INTO credit_ledger (user_id,entry_type,amount,reserved_delta,idempotency_key,note) VALUES ($1,'grant',$2,0,$3,$4)",
