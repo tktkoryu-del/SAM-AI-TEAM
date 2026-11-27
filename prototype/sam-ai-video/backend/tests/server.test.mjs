@@ -128,3 +128,24 @@ test("oversized request bodies are rejected before JSON parsing", async t => {
   assert.equal(response.status, 413);
   assert.equal((await response.json()).error.code, "BODY_TOO_LARGE");
 });
+
+
+test("database design documents append-only credit ledger protection", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { fileURLToPath } = await import("node:url");
+  const sqlPath = fileURLToPath(new URL("../../../../docs/projects/SAM_AI_VIDEO/database/002_job_audit_and_usage.sql", import.meta.url));
+  const sql = await readFile(sqlPath, "utf8");
+  assert.match(sql, /before update on credit_ledger/i);
+  assert.match(sql, /before delete on credit_ledger/i);
+  assert.match(sql, /compensating entry/i);
+  assert.match(sql, /must not have truncate/i);
+});
+
+test("database design links job events to the same owning user", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { fileURLToPath } = await import("node:url");
+  const sqlPath = fileURLToPath(new URL("../../../../docs/projects/SAM_AI_VIDEO/database/002_job_audit_and_usage.sql", import.meta.url));
+  const sql = await readFile(sqlPath, "utf8");
+  assert.match(sql, /foreign key \(job_id, user_id\) references generation_jobs\(id, user_id\)/i);
+  assert.match(sql, /unique \(provider_key, provider_usage_id\)/i);
+});
