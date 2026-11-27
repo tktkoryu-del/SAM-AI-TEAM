@@ -622,3 +622,24 @@ test("provider coordinator does not settle credits if durable output persistence
   assert.deepEqual(credits.getBalance("alice"), { available: 40, reserved: 20, total: 60 });
   assert.equal(workflow.get("alice", created.job.id).status, "queued");
 });
+
+
+test("local API server serves the studio UI and static assets on the same origin", async t => {
+  const server = createApiServer();
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const home = await fetch(base + "/");
+  assert.equal(home.status, 200);
+  assert.match(home.headers.get("content-type"), /text\/html/);
+  assert.match(await home.text(), /SAM AI VIDEO/);
+  const script = await fetch(base + "/app.js");
+  assert.equal(script.status, 200);
+  assert.match(script.headers.get("content-type"), /javascript/);
+  assert.match(await script.text(), /api\/v1\/generations/);
+  const styles = await fetch(base + "/styles.css");
+  assert.equal(styles.status, 200);
+  assert.match(styles.headers.get("content-type"), /text\/css/);
+  const traversal = await fetch(base + "/../../README.md");
+  assert.equal(traversal.status, 404);
+});
