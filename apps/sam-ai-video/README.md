@@ -70,3 +70,10 @@ Manual browser test checklist: see `workspace-tests.md`.
 
 ## Security and release
 Keep all provider keys server-side. Add the Agnes key as a Render secret before enabling generation, then run a live end-to-end test. Payments remain disabled. Complete browser/device QA and security review before a wider public launch.
+
+
+## Additional provider and billing work (2026-11)
+- `server/generation/fal.ts`: secure server-side fal queue adapter for MiniMax H3 Max Turbo text-to-video. It validates queue/result URLs, polls asynchronous jobs, downloads MP4 only from allowlisted hosts, and stores output in private asset storage. Set `FAL_KEY` as a Render secret; do not place it in browser code. The account must have active fal credits before live jobs can run. Image-to-video upload is not yet wired to fal storage.
+- `plans.html` is now a dedicated responsive plans page. Creator and Studio prices are provisional proposals only; checkout remains disabled until merchant account credentials, subscription endpoints, signed webhooks, refunds/cancellations and end-to-end tests are complete.
+- iyzico is the researched Turkey-first recurring-payment candidate. The iyzico merchant account and subscription add-on are not connected. No payment or automatic renewal is enabled.
+- Live capability flags distinguish configured providers from features that are not implemented. TTS, lip sync, music generation and subtitle rendering are not yet connected to production APIs.
