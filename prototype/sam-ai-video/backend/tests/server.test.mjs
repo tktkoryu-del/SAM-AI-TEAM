@@ -211,3 +211,35 @@ test("database design enables forced tenant RLS and transaction-local identity",
   assert.match(sql, /connection-pool state must/i);
   assert.match(sql, /never leak identity/i);
 });
+
+
+test("generation endpoint rejects non-JSON content types", async t => {
+  const server = createApiServer();
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const response = await fetch(`http://127.0.0.1:${server.address().port}/api/v1/generations`, {
+    method: "POST",
+    headers: { "content-type": "text/plain", "idempotency-key": "wrong-type-0001" },
+    body: JSON.stringify({ prompt: "A test scene" })
+  });
+  assert.equal(response.status, 415);
+  assert.equal((await response.json()).error.code, "UNSUPPORTED_MEDIA_TYPE");
+});
+
+test("concurrent identical requests create only one canonical mock job", async t => {
+  const server = createApiServer();
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const url = `http://127.0.0.1:${server.address().port}/api/v1/generations`;
+  const send = () => fetch(url, {
+    method: "POST",
+    headers: { "content-type": "application/json", "idempotency-key": "parallel-key-0001" },
+    body: JSON.stringify({ prompt: "One canonical scene" })
+  });
+  const responses = await Promise.all([send(), send()]);
+  const bodies = await Promise.all(responses.map(response => response.json()));
+  assert.deepEqual(responses.map(response => response.status).sort(), [200, 202]);
+  assert.equal(bodies[0].job.id, bodies[1].job.id);
+  assert.equal(bodies.filter(body => body.reused === false).length, 1);
+  assert.equal(bodies.filter(body => body.reused === true).length, 1);
+});
