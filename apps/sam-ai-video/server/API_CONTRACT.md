@@ -22,6 +22,7 @@ These contracts describe the backend boundary. Some routes are implemented in th
 | POST | /api/assets/upload-url | authenticated | Create a private signed image upload URL |
 | POST | /api/assets/finalize | owner | Verify object metadata and mark an uploaded asset ready |
 | GET | /api/assets | authenticated | List only the caller's ready assets |
+| POST | /api/assets/download-url | owner | Create a five-minute private download URL for a ready asset |
 | POST | /api/admin/credits/grant | admin | Audited, idempotent internal credit grant |
 
 ## Wallet invariants
