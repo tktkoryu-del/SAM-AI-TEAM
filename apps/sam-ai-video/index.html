@@ -72,7 +72,7 @@
     <div class="ref-actions">
       <button class="ref-primary" id="generateBtn" type="button">فحص جاهزية التوليد <span>✧</span></button>
       <button class="ref-secondary" id="previewBtn" type="button" disabled>معاينة <span>▷</span></button>
-      <button class="ref-secondary" id="saveProjectBtn" type="button">حفظ كمسودة <span>▣</span></button>
+      <button class="ref-secondary" id="saveProjectBtn" type="button">حفظ في مشاريعي <span>▣</span></button><button class="ref-secondary" id="createSimpleAnimationBtn" type="button">إنشاء رسوم متحركة بسيطة <span>✦</span></button>
     </div>
     <div class="ref-upload"><label for="imageInput">＋ أضف صورة مرجعية</label><input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp"><button id="uploadAssetBtn" type="button" disabled>رفع الصورة</button><p id="assetUploadStatus"></p><div id="imagePreview" hidden><img id="previewImg" alt="معاينة الصورة"><span id="fileName"></span><button id="removeImage" type="button">×</button></div></div>
     <div class="ref-result" id="previewEmpty" hidden></div><div class="ref-result" id="previewResult" hidden role="status" aria-live="polite">لن تظهر معاينة قبل اكتمال إنشاء فيديو فعلي.</div>
@@ -96,5 +96,5 @@
   <section class="ref-recent"><h3>مشاريعي الأخيرة <span>▱</span></h3><div id="realRecentProjects">سجّل الدخول لعرض مشاريع حسابك.</div><a class="ref-all" href="./projects.html">عرض جميع المشاريع ←</a></section>
 </aside>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./auth-client.js"></script><script src="./app.js"></script><script src="./workspace.js"></script><script src="./studio-enhancements.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./auth-client.js"></script><script src="./app.js"></script><script src="./workspace.js"></script><script src="./local-video.js"></script><script src="./studio-enhancements.js"></script>
 </body></html>
