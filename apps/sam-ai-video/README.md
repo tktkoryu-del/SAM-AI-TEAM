@@ -18,10 +18,11 @@ All portal pages share `portal.css` and `portal.js`. Navigation is linked from t
 
 ## Backend scaffold
 - `api/health.ts`: reports configuration presence only; it does not verify database connectivity.
-- `api/generations/estimate.ts`: validates request input and refuses to invent pricing. Provider integration is not enabled.
+- `api/generations/estimate.ts`: authenticated request validation; refuses to invent pricing. Provider integration is not enabled.
 - `database/migrations/001_init.sql`: initial PostgreSQL schema; review and test before applying.
 - `server/auth/contracts.ts`: provider-neutral, fail-closed identity contracts; no provider SDK adapter is connected.
-- `server/billing/credits.ts`: pure credit mutation validation; not a persistent transactional wallet service.
+- `server/billing/credits.ts`: pure credit mutation validation.
+- `server/billing/service.ts`: transactional PostgreSQL generation credit reservation, capture, and refund with wallet row locks and idempotency.
 - `server/API_CONTRACT.md`: planned authenticated API surface and release blockers.
 
 ## Run locally
@@ -41,13 +42,14 @@ npm run typecheck
 - `api/wallet.ts`: authenticated read-only recent credit ledger.
 - `api/assets/upload-url.ts`: owner-scoped signed upload URL for private Supabase Storage (8 MB image limit).
 - `api/assets/index.ts`: owner-scoped asset metadata listing.
-- `api/generations/index.ts` and `api/generations/[id].ts`: owner-scoped job history/status; creation remains fail-closed until provider, pricing, and atomic reservation adapters are verified.
+- `api/generations/index.ts` and `api/generations/[id].ts`: owner-scoped job history/status; creation remains fail-closed until provider, pricing, durable queue, and integration tests are verified.
+- `api/admin/overview.ts`: database-backed admin metrics, restricted to the server-resolved admin role.
+- `api/me.ts`: authenticated profile and wallet snapshot.
 - `tests/auth-contracts.test.ts`: bearer-token and role authorization unit tests.
 - `.github/workflows/sam-ai-video-checks.yml`: CI typecheck and unit-test workflow.
 - Project records retain aspect ratio, duration, quality preset, and feature toggles.
 - `server/auth/supabase.ts`: Supabase JWT verification via the project's public JWKS endpoint.
-- `server/db.ts`: PostgreSQL pool and safe user provisioning with wallet initialization.\n- `server/billing/ledger.ts`: transactional credit reserve/capture/refund with wallet row locks and idempotency.
-- Apply migrations in order: `database/migrations/001_init.sql`, then `002_user_projects.sql`, then `003_duration_options.sql`.
+- `server/db.ts`: PostgreSQL pool and safe user provisioning with wallet initialization.\n- Apply migrations in order: `database/migrations/001_init.sql`, `002_user_projects.sql`, `003_project_settings.sql`, then `004_transactional_credits.sql`.
 - Required server variables: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server only), `OBJECT_STORAGE_BUCKET`, and optionally `SUPABASE_JWT_ISSUER`, `AUTH_AUDIENCE`, `DATABASE_SSL`.
 - API routes fail closed when auth is missing and return unavailable when the database is not configured.
 
@@ -58,8 +60,8 @@ Manual browser test checklist: see `workspace-tests.md`.
 
 ## Verified limitations
 - The interface is a prototype; no real text-to-video, image-to-video, Arabic TTS, lip-sync, subtitle rendering, music mixing, or MP4 export is connected.
-- Authentication, account creation, persistent projects, uploads to private storage, and admin authorization are not operational.
-- Payments, subscriptions, credits, and payouts are not enabled.
+- Authentication, account creation, persistent projects, uploads to private storage, and admin authorization are scaffolded but require configured Supabase/PostgreSQL services and live integration tests.
+- Payments, subscriptions, checkout, and payouts are not enabled. Transactional credit service primitives are present but are not exposed to clients and have not been integration-tested.
 - Social URLs already present on the landing page are retained as existing project configuration; other portal pages do not invent new social destinations.
 - No live browser/device QA or deployed preview has been performed in this repository workflow.
 
