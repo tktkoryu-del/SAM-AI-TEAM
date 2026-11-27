@@ -7,7 +7,7 @@ let language="ar";
 const $=id=>document.getElementById(id);
 function setLanguage(lang){language=lang;document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";document.body.dir=lang==="ar"?"rtl":"ltr";document.querySelectorAll("[data-i18n]").forEach(el=>{const key=el.dataset.i18n;if(translations[lang][key])el.innerHTML=translations[lang][key]});document.querySelectorAll("[data-i18n-placeholder]").forEach(el=>{el.placeholder=translations[lang][el.dataset.i18nPlaceholder]});$("langBtn").textContent=lang==="ar"?"TR / EN":lang==="tr"?"AR / EN":"AR / TR";}
 $("langBtn").addEventListener("click",()=>setLanguage(language==="ar"?"tr":language==="tr"?"en":"ar"));
-$("prompt").addEventListener("input",e=>$("counter").textContent=e.target.value.length+" / 500");
+$("prompt").addEventListener("input",e=>$("counter").textContent=e.target.value.length+" / 2000");
 let imageUrl=null;
 $("imageInput").addEventListener("change",e=>{const file=e.target.files&&e.target.files[0];if(!file)return;if(!["image/png","image/jpeg","image/webp"].includes(file.type)){showToast("PNG, JPG or WEBP only");e.target.value="";return}if(file.size>8*1024*1024){showToast("Image must be smaller than 8 MB");e.target.value="";return}if(imageUrl)URL.revokeObjectURL(imageUrl);imageUrl=URL.createObjectURL(file);$("previewImg").src=imageUrl;$("fileName").textContent=file.name;$("imagePreview").hidden=false;});
 $("removeImage").addEventListener("click",()=>{if(imageUrl)URL.revokeObjectURL(imageUrl);imageUrl=null;$("imageInput").value="";$("imagePreview").hidden=true});
