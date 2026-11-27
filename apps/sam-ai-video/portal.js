@@ -23,3 +23,61 @@ socialDock.setAttribute("aria-label","تابع SAM AI TEAM على منصات ا�
 socialDock.innerHTML='<a href="https://www.instagram.com/samv2581/" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram"><span aria-hidden="true">◎</span><small>Instagram</small></a><a href="https://www.youtube.com/channel/UC87tsEh72BV5rn43txHZoXw" target="_blank" rel="noopener noreferrer" aria-label="YouTube" title="YouTube"><span aria-hidden="true">▶</span><small>YouTube</small></a><a href="https://www.facebook.com/1439242299275237" target="_blank" rel="noopener noreferrer" aria-label="Facebook" title="Facebook"><span aria-hidden="true">f</span><small>Facebook</small></a><a href="https://www.tiktok.com/@sam_akw" target="_blank" rel="noopener noreferrer" aria-label="TikTok" title="TikTok"><span aria-hidden="true">♪</span><small>TikTok</small></a>';
 document.body.appendChild(socialDock);
 
+
+/* Shared Arabic / Turkish / English language switch for every portal page. */
+(() => {
+ const key="sam-ai-video.language";
+ const words={
+  "الرئيسية":["Ana sayfa","Home"],"الأدوات":["Araçlar","Tools"],"مشاريعي":["Projelerim","My projects"],"المعرض":["Galeri","Gallery"],"الباقات":["Paketler","Plans"],"دخول الحساب":["Hesaba giriş","Sign in"],
+  "أدوات الذكاء الاصطناعي":["Yapay zekâ araçları","AI tools"],"مساحة واحدة لتجهيز الفيديو والصوت والصورة. الميزات أدناه توضح خارطة الأدوات، ولا نعرض أي أداة على أنها متصلة قبل اختبارها.":["Video, ses ve görsel hazırlama alanı. Araçlar test edilmeden bağlı olarak gösterilmez.","One place to prepare video, audio and images. Tools are not shown as connected until tested."],
+  "نص إلى فيديو":["Metinden videoya","Text to video"],"تجهيز وصف المشهد وإعدادات النسبة والمدة. محرك التوليد غير متصل حالياً.":["Sahne açıklaması, oran ve süre hazırlığı. Video motoru şu anda bağlı değil.","Prepare a scene prompt, aspect ratio and duration. The generation engine is not connected yet."],
+  "صورة إلى فيديو":["Görselden videoya","Image to video"],"رفع صورة مرجعية محلياً وتحضيرها للمحرك.":["Referans görseli yerel olarak yükleyip hazırlama.","Upload a reference image locally and prepare it for the engine."],
+  "الصوت العربي":["Arapça ses","Arabic voice"],"مسار تجهيز التعليق الصوتي العربي؛ التوليد قيد الربط.":["Arapça seslendirme hazırlığı; ses üretimi entegrasyon aşamasında.","Arabic voice-over preparation; speech generation integration is pending."],
+  "الشخصيات ومزامنة الشفاه":["Karakterler ve dudak senkronu","Characters and lip sync"],"سير عمل الشخصيات ومزامنة الكلام العربي قيد التطوير.":["Karakter ve Arapça konuşma senkronu geliştirme aşamasında.","Character workflow and Arabic speech lip sync are in development."],
+  "الترجمة والمشاهد":["Altyazı ve sahneler","Subtitles and scenes"],"تخطيط المشاهد والترجمة والتوقيت قبل الرندر.":["Render öncesi sahne, altyazı ve zamanlama planı.","Plan scenes, subtitles and timing before rendering."],
+  "التصدير MP4":["MP4 dışa aktarma","MP4 export"],"سيُتاح بعد ربط خدمة الرندر واختبار جودة الملف.":["Render hizmeti bağlanıp dosya kalitesi test edildikten sonra açılacak.","Available after the rendering service is connected and output quality is tested."],
+  "حالة التكامل: واجهة الاستوديو متاحة للمعاينة فقط.":["Entegrasyon durumu: stüdyo arayüzü yalnızca önizleme için kullanılabilir.","Integration status: the studio interface is preview-only."],
+  "مشاريعي":["Projelerim","My projects"],"مشاريع حسابك السحابية ومسودات هذا المتصفح.":["Bulut hesabı projeleriniz ve bu tarayıcıdaki taslaklar.","Your cloud account projects and drafts saved in this browser."],
+  "يمكنك حفظ مشروع سحابي بعد تسجيل الدخول وتفعيل الخدمات.":["Giriş yaptıktan ve hizmetler etkinleştirildikten sonra buluta proje kaydedebilirsiniz.","You can save a cloud project after signing in and enabling the services."],
+  "معرض الفيديوهات":["Video galerisi","Video gallery"],"معرض SAM AI TEAM سيعرض الأعمال المنشورة بإذن أصحابها.":["SAM AI TEAM galerisi, sahiplerinin izniyle paylaşılan çalışmaları gösterecek.","The SAM AI TEAM gallery will show work shared with its owners' permission."],
+  "أعمال SAM":["SAM çalışmaları","SAM projects"],"المعرض فارغ حالياً — ستضاف الأعمال بعد إنتاجها والتحقق من حقوق استخدامها.":["Galeri şu anda boş. Çalışmalar üretildikten ve kullanım hakları doğrulandıktan sonra eklenecek.","The gallery is currently empty. Work will be added after production and rights checks."],
+  "مجتمع المبدعين":["İçerik üretici topluluğu","Creator community"],"مشاركة الأعمال العامة قيد التطوير.":["Herkese açık çalışma paylaşımı geliştirme aşamasında.","Public work sharing is in development."],
+  "التصنيفات":["Kategoriler","Categories"],"مغامرات، إعلانات، قصص، ومحتوى تعليمي.":["Maceralar, reklamlar, hikâyeler ve eğitim içerikleri.","Adventures, ads, stories and educational content."],
+  "لا توجد فيديوهات منشورة في المعرض حالياً.":["Galeride henüz yayınlanmış video yok.","There are no published videos in the gallery yet."],
+  "الدخول وإنشاء الحساب":["Giriş ve hesap oluşturma","Sign in and create account"],"أنشئ حساباً محلياً أو سجّل الدخول بالبريد الإلكتروني وكلمة المرور. البريد الإلكتروني يُستخدم كاسم دخول ولا يتم التحقق منه برسالة حالياً.":["Yerel bir hesap oluşturun veya e-posta ve şifrenizle giriş yapın. Şu anda e-posta doğrulama mesajı gönderilmez.","Create a local account or sign in with email and password. Email confirmation messages are not currently sent."],
+  "لا تشارك كلمة مرورك مع أي شخص.":["Şifrenizi kimseyle paylaşmayın.","Do not share your password with anyone."],
+  "لوحة تحكم المستخدم":["Kullanıcı paneli","User dashboard"],"بيانات الحساب والرصيد والمشاريع السحابية.":["Hesap bilgileri, bakiye ve bulut projeleri.","Account details, balance and cloud projects."],"الأرصدة لا تُمنح قبل تفعيل نظام الفوترة.":["Faturalandırma etkinleştirilmeden kredi verilmez.","Credits are not issued before billing is enabled."],
+  "الاشتراكات والخطط":["Abonelikler ve planlar","Subscriptions and plans"],"نعرض حالة كل باقة بوضوح. لن يتم تفعيل الدفع أو خصم أي رصيد قبل اعتماد الأسعار وتجربة الخدمة وموافقتك.":["Her planın durumu açıkça gösterilir. Fiyatlar onaylanıp hizmet test edilmeden ve siz izin vermeden ödeme veya kredi kesintisi etkinleştirilmez.","Each plan's status is shown clearly. Payments and credit deductions stay disabled until pricing is approved, the service is tested, and you authorize it."],
+  "Free Preview — متاحة للمعاينة":["Free Preview — Önizleme","Free Preview — Preview"],"تصفح الاستوديو، كتابة وصف المشهد، حفظ المسودات محلياً، وتجربة معاينة الصوت العربي عبر الأصوات المثبتة على جهازك. لا تشمل توليد MP4 سحابياً.":["Stüdyoyu inceleyin, sahne açıklaması yazın, taslakları yerel kaydedin ve cihazınızdaki seslerle Arapça ses önizlemesini deneyin. Bulutta MP4 üretimi dahil değildir.","Browse the studio, write scene prompts, save local drafts, and preview Arabic speech using voices installed on your device. Cloud MP4 generation is not included."],
+  "Creator — قيد التجهيز":["Creator — Hazırlanıyor","Creator — In preparation"],"الخطة الفردية المخطط لها: توليد فيديو، إدارة المشاريع، وخيارات الصوت العربي بعد التحقق من المحركات والتكلفة. لا يوجد سعر أو شراء مفعّل حالياً.":["Planlanan bireysel plan: motorlar ve maliyet doğrulandıktan sonra video üretimi, proje yönetimi ve Arapça ses seçenekleri. Şu anda fiyat veya satın alma etkin değil.","Planned individual plan: video generation, project management and Arabic voice options after engine and cost verification. No price or purchase is active."],
+  "Studio — قيد التخطيط":["Studio — Planlanıyor","Studio — Planned"],"مساحة فرق، إدارة أعضاء ومشاريع، وحدود استخدام وإدارة رصيد. لم يتم فتح الاشتراك أو تحديد السعر.":["Ekip alanı, üye ve proje yönetimi, kullanım limitleri ve kredi yönetimi. Abonelik açılmadı ve fiyat belirlenmedi.","Team workspace, member and project management, usage limits and credit management. Subscription is not open and no price is set."],
+  "حالة الدفع: متوقف بالكامل. لا توجد بوابة دفع أو عملية شراء أو تجديد تلقائي مفعّلة.":["Ödeme durumu: tamamen kapalı. Ödeme sağlayıcısı, satın alma veya otomatik yenileme etkin değil.","Payments: fully disabled. No payment gateway, purchase or auto-renewal is active."],
+  "التواصل والدعم":["İletişim ve destek","Contact and support"],"مركز الدعم الفني والأسئلة الشائعة.":["Teknik destek ve sık sorulan sorular merkezi.","Technical support and frequently asked questions."],
+  "الدعم الفني":["Teknik destek","Technical support"],"نموذج الدعم غير موصول بخادم بعد.":["Destek formu henüz sunucuya bağlı değil.","The support form is not connected to a server yet."],
+  "الأسئلة الشائعة":["Sık sorulan sorular","Frequently asked questions"],"دليل الاستخدام والتوليد قيد الإعداد.":["Kullanım ve üretim kılavuzu hazırlanıyor.","The usage and generation guide is being prepared."],
+  "الإبلاغ عن مشكلة":["Sorun bildir","Report an issue"],"سيضاف نظام تذاكر بعد ربط قاعدة البيانات.":["Veritabanı bağlandıktan sonra destek bileti sistemi eklenecek.","A ticketing system will be added after the database is connected."],
+  "لا نضع عناوين بريد أو أرقاماً غير مؤكدة.":["Doğrulanmamış e-posta adresleri veya telefon numaraları paylaşmıyoruz.","We do not publish unverified email addresses or phone numbers."],
+  "عن المشروع":["Proje hakkında","About the project"],"عن SAM AI TEAM":["SAM AI TEAM hakkında","About SAM AI TEAM"],"عن SAM AI TEAM":["SAM AI TEAM hakkında","About SAM AI TEAM"],
+  "SAM AI VIDEO مساحة إبداعية لتحويل الأفكار والصور إلى فيديوهات مع دعم العربية.":["SAM AI VIDEO, fikirleri ve görselleri Arapça desteğiyle videolara dönüştürmek için yaratıcı bir alandır.","SAM AI VIDEO is a creative workspace for turning ideas and images into videos with Arabic support."],
+  "الرؤية":["Vizyon","Vision"],"أدوات فيديو ذكية سهلة وواضحة للمبدعين.":["İçerik üreticileri için kolay ve anlaşılır akıllı video araçları.","Simple, clear AI video tools for creators."],
+  "اللغات":["Diller","Languages"],"العربية والتركية والإنجليزية ضمن الواجهة الحالية.":["Mevcut arayüzde Arapça, Türkçe ve İngilizce.","Arabic, Turkish and English in the current interface."],
+  "الخصوصية":["Gizlilik","Privacy"],"مفاتيح الخدمات تبقى في الخادم والملفات الخاصة تحتاج تخزيناً آمناً.":["Hizmet anahtarları sunucuda tutulur; özel dosyalar güvenli depolama gerektirir.","Service keys stay on the server; private files require secure storage."],
+  "المشروع في مرحلة التطوير.":["Proje geliştirme aşamasında.","The project is in development."],
+  "افتح الاستوديو":["Stüdyoyu aç","Open studio"],"افتح SAM AI TEAM":["SAM AI TEAM'i aç","Open SAM AI TEAM"],
+  "البريد الإلكتروني":["E-posta","Email"],"كلمة المرور":["Şifre","Password"],"العملية":["İşlem","Action"],"تسجيل الدخول":["Giriş yap","Sign in"],"إنشاء حساب":["Hesap oluştur","Create account"],"متابعة":["Devam et","Continue"],
+  "اسم المشروع":["Proje adı","Project name"],"وصف المشروع":["Proje açıklaması","Project description"],"حفظ في حسابي":["Hesabıma kaydet","Save to my account"],"حفظ المشروع":["Projeyi kaydet","Save project"],"تسجيل الخروج":["Çıkış yap","Log out"],"حذف":["Sil","Delete"],"تعديل":["Düzenle","Edit"]
+ };
+ let lang=localStorage.getItem(key)||"ar";
+ const apply=()=>{
+  const index=lang==="tr"?0:1;
+  document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";document.body.dir=lang==="ar"?"rtl":"ltr";
+  const walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  const nodes=[];while(walk.nextNode())nodes.push(walk.currentNode);
+  for(const node of nodes){const original=node.textContent.trim();if(!original)continue;const translation=words[original];if(translation)node.textContent=node.textContent.replace(original,translation[index]);}
+  document.querySelectorAll("input[placeholder],textarea[placeholder]").forEach(el=>{const t=words[el.placeholder];if(t)el.placeholder=t[index];});
+  let btn=document.getElementById("portalLangBtn");
+  if(!btn){btn=document.createElement("button");btn.id="portalLangBtn";btn.type="button";btn.className="button";btn.style.marginInlineStart="10px";document.querySelector(".portal-head")?.appendChild(btn);btn.addEventListener("click",()=>{lang=lang==="ar"?"tr":lang==="tr"?"en":"ar";localStorage.setItem(key,lang);location.reload();});}
+  btn.textContent=lang==="ar"?"TR / EN":lang==="tr"?"AR / EN":"AR / TR";
+ };
+ apply();
+})();
