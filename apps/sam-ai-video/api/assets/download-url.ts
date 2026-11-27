@@ -34,7 +34,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const signed = await signedResponse.json() as { signedURL?: string; signedUrl?: string };
     const url = signed.signedURL || signed.signedUrl;
     if (!url) return res.status(502).json({ error: "storage_signing_invalid_response" });
-    return res.status(200).json({ assetId, url: url.startsWith("http") ? url : base + url, expiresInSeconds: 300 });
+    return res.status(200).json({ assetId, url: url.startsWith("http") ? url : base + (url.startsWith("/storage/v1/") ? url : "/storage/v1" + (url.startsWith("/") ? url : "/" + url)), expiresInSeconds: 300 });
   } catch (error) {
     const code = error instanceof Error ? error.message : "internal_error";
     return res.status(code === "DATABASE_NOT_CONFIGURED" ? 503 : 500).json({ error: code === "DATABASE_NOT_CONFIGURED" ? "database_not_configured" : "internal_error" });
