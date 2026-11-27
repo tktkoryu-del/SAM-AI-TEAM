@@ -431,3 +431,43 @@ test("generation workflow rejects insufficient credits and cross-user finalizati
   assert.equal(workflow.succeed({ userId: "alice", jobId: created.job.id, actualCredits: 1, idempotencyKey: "workflow-done-0003" }), null);
   assert.equal(workflow.get("alice", created.job.id), null);
 });
+
+
+test("generation workflow accepts maximum-length idempotency keys without internal key overflow", async () => {
+  const { createMemoryCreditReservationRepository, createMemoryGenerationWorkflow } = await import("../src/server.mjs");
+  const credits = createMemoryCreditReservationRepository();
+  credits.setOpeningBalance("alice", 50);
+  const workflow = createMemoryGenerationWorkflow({ credits });
+  const created = workflow.create({
+    userId: "alice", prompt: "Long idempotency key",
+    estimatedCredits: 10, idempotencyKey: "k".repeat(128)
+  });
+  assert.equal(created.job.status, "queued");
+  assert.equal(created.balance.available, 40);
+});
+
+test("generation workflow validates failure reasons before releasing credits", async () => {
+  const { createMemoryCreditReservationRepository, createMemoryGenerationWorkflow } = await import("../src/server.mjs");
+  const credits = createMemoryCreditReservationRepository();
+  credits.setOpeningBalance("alice", 50);
+  const workflow = createMemoryGenerationWorkflow({ credits });
+  const created = workflow.create({
+    userId: "alice", prompt: "Failure validation",
+    estimatedCredits: 10, idempotencyKey: "failure-create-01"
+  });
+  assert.throws(() => workflow.fail({
+    userId: "alice", jobId: created.job.id,
+    reason: { unsafe: "object" }, idempotencyKey: "failure-object-01"
+  }), /reason is required/);
+  assert.throws(() => workflow.fail({
+    userId: "alice", jobId: created.job.id,
+    reason: "x".repeat(121), idempotencyKey: "failure-long-001"
+  }), /120 characters or fewer/);
+  assert.deepEqual(credits.getBalance("alice"), { available: 40, reserved: 10, total: 50 });
+  const failed = workflow.fail({
+    userId: "alice", jobId: created.job.id,
+    reason: "provider_timeout", idempotencyKey: "failure-valid-01"
+  });
+  assert.equal(failed.job.failureReason, "provider_timeout");
+  assert.equal(failed.balance.available, 50);
+});
