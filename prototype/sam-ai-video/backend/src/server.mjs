@@ -417,7 +417,8 @@ export function createMemoryGenerationWorkflow({ credits = createMemoryCreditRes
 
       // Reserve before exposing a queued job. If any later local step fails,
       // release immediately; production performs both writes transactionally.
-      const reserved = credits.reserve(userId, estimatedCredits, "job-reserve:" + idempotencyKey);
+      const reservationKey = "job-reserve:" + createHash("sha256").update(userId + ":" + idempotencyKey).digest("hex");
+      const reserved = credits.reserve(userId, estimatedCredits, reservationKey);
       const job = Object.freeze({
         id: randomUUID(), userId, prompt, status: "queued",
         estimatedCredits, reservationId: reserved.reservation.id,
@@ -461,7 +462,8 @@ export function createMemoryGenerationWorkflow({ credits = createMemoryCreditRes
         error.code = "JOB_FINALIZED";
         throw error;
       }
-      const settlement = credits.settle(userId, job.reservationId, actualCredits, "job-settle:" + idempotencyKey);
+      const settlementKey = "job-settle:" + createHash("sha256").update(userId + ":" + idempotencyKey).digest("hex");
+      const settlement = credits.settle(userId, job.reservationId, actualCredits, settlementKey);
       const updated = Object.freeze({ ...job, status: "succeeded", actualCredits, updatedAt: new Date().toISOString() });
       jobs.set(jobId, updated);
       const result = { job: clone(updated), balance: settlement.balance };
@@ -481,8 +483,11 @@ export function createMemoryGenerationWorkflow({ credits = createMemoryCreditRes
         error.code = "JOB_FINALIZED";
         throw error;
       }
-      const released = credits.release(userId, job.reservationId, "job-release:" + idempotencyKey);
-      const updated = Object.freeze({ ...job, status: "failed", failureReason: String(reason).slice(0, 120), updatedAt: new Date().toISOString() });
+      reason = requiredText(reason, "reason");
+      if (reason.length > 120) throw new RangeError("Failure reason must be 120 characters or fewer.");
+      const releaseKey = "job-release:" + createHash("sha256").update(userId + ":" + idempotencyKey).digest("hex");
+      const released = credits.release(userId, job.reservationId, releaseKey);
+      const updated = Object.freeze({ ...job, status: "failed", failureReason: reason, updatedAt: new Date().toISOString() });
       jobs.set(jobId, updated);
       const result = { job: clone(updated), balance: released.balance };
       finalizeOperations.set(userId + ":" + idempotencyKey, { fingerprint, result });
