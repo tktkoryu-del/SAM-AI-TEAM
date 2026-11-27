@@ -525,3 +525,100 @@ test("provider adapter validates task identifiers and idempotency keys", async (
   await assert.rejects(() => provider.submit({ prompt: "x" }, { idempotencyKey: "short" }), /idempotency key/);
   await assert.rejects(() => provider.get(""), /task id/);
 });
+
+
+test("provider coordinator settles credits only after durable output persistence", async () => {
+  const {
+    createMemoryCreditReservationRepository,
+    createMemoryGenerationWorkflow,
+    createMemoryVideoGenerationCoordinator
+  } = await import("../src/server.mjs");
+  const credits = createMemoryCreditReservationRepository();
+  credits.setOpeningBalance("alice", 100);
+  const workflow = createMemoryGenerationWorkflow({ credits });
+  let providerStatus = { provider: "test-provider", providerTaskId: "task-001", status: "queued", outputUrl: null, failureCode: null };
+  const persisted = [];
+  const coordinator = createMemoryVideoGenerationCoordinator({
+    workflow,
+    provider: {
+      async submit(input, options) {
+        assert.equal(options.idempotencyKey.startsWith("sam-job-"), true);
+        return providerStatus;
+      },
+      async get() { return providerStatus; }
+    },
+    async estimateCredits() { return 40; },
+    async measureActualCredits() { return 25; },
+    async persistOutput(url, meta) {
+      persisted.push({ url, meta });
+      return "https://private-storage.example.test/alice/video.mp4";
+    }
+  });
+  const created = await coordinator.create({
+    userId: "alice", prompt: "A test scene", generationInput: { prompt: "A test scene" },
+    idempotencyKey: "coordinator-create-01"
+  });
+  assert.equal(created.job.status, "queued");
+  assert.equal(created.balance.available, 60);
+  providerStatus = { ...providerStatus, status: "processing" };
+  assert.equal((await coordinator.poll({ userId: "alice", jobId: created.job.id })).job.status, "processing");
+  providerStatus = { ...providerStatus, status: "succeeded", outputUrl: "https://provider.example.test/output.mp4" };
+  const completed = await coordinator.poll({ userId: "alice", jobId: created.job.id });
+  assert.equal(completed.job.status, "succeeded");
+  assert.equal(completed.outputUrl, "https://private-storage.example.test/alice/video.mp4");
+  assert.equal(persisted.length, 1);
+  assert.deepEqual(completed.balance, { available: 75, reserved: 0, total: 75 });
+  assert.equal((await coordinator.poll({ userId: "alice", jobId: created.job.id })).terminal, true);
+});
+
+test("provider coordinator releases reserved credits when provider submission fails", async () => {
+  const {
+    createMemoryCreditReservationRepository,
+    createMemoryGenerationWorkflow,
+    createMemoryVideoGenerationCoordinator
+  } = await import("../src/server.mjs");
+  const credits = createMemoryCreditReservationRepository();
+  credits.setOpeningBalance("alice", 80);
+  const workflow = createMemoryGenerationWorkflow({ credits });
+  const coordinator = createMemoryVideoGenerationCoordinator({
+    workflow,
+    provider: {
+      async submit() { throw new Error("provider unavailable"); },
+      async get() { throw new Error("not used"); }
+    },
+    async estimateCredits() { return 30; },
+    async measureActualCredits() { return 0; },
+    async persistOutput() { return "https://private-storage.example.test/output.mp4"; }
+  });
+  await assert.rejects(() => coordinator.create({
+    userId: "alice", prompt: "Submission failure", generationInput: { prompt: "x" },
+    idempotencyKey: "coordinator-create-02"
+  }), /provider unavailable/);
+  assert.deepEqual(credits.getBalance("alice"), { available: 80, reserved: 0, total: 80 });
+});
+
+test("provider coordinator does not settle credits if durable output persistence fails", async () => {
+  const {
+    createMemoryCreditReservationRepository,
+    createMemoryGenerationWorkflow,
+    createMemoryVideoGenerationCoordinator
+  } = await import("../src/server.mjs");
+  const credits = createMemoryCreditReservationRepository();
+  credits.setOpeningBalance("alice", 60);
+  const workflow = createMemoryGenerationWorkflow({ credits });
+  const providerTask = { provider: "test-provider", providerTaskId: "task-003", status: "succeeded", outputUrl: "https://provider.example.test/out.mp4", failureCode: null };
+  const coordinator = createMemoryVideoGenerationCoordinator({
+    workflow,
+    provider: { async submit() { return providerTask; }, async get() { return providerTask; } },
+    async estimateCredits() { return 20; },
+    async measureActualCredits() { return 10; },
+    async persistOutput() { throw new Error("storage unavailable"); }
+  });
+  const created = await coordinator.create({
+    userId: "alice", prompt: "Storage failure", generationInput: { prompt: "x" },
+    idempotencyKey: "coordinator-create-03"
+  });
+  await assert.rejects(() => coordinator.poll({ userId: "alice", jobId: created.job.id }), /storage unavailable/);
+  assert.deepEqual(credits.getBalance("alice"), { available: 40, reserved: 20, total: 60 });
+  assert.equal(workflow.get("alice", created.job.id).status, "queued");
+});
