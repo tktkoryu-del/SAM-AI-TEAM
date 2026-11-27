@@ -62,9 +62,18 @@ CREATE TABLE IF NOT EXISTS assets (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
-ALTER TABLE generation_jobs
-  ADD CONSTRAINT generation_jobs_output_asset_fk
-  FOREIGN KEY (output_asset_id) REFERENCES assets(id) ON DELETE SET NULL;
+DO $
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'generation_jobs_output_asset_fk'
+      AND conrelid = 'generation_jobs'::regclass
+  ) THEN
+    ALTER TABLE generation_jobs
+      ADD CONSTRAINT generation_jobs_output_asset_fk
+      FOREIGN KEY (output_asset_id) REFERENCES assets(id) ON DELETE SET NULL;
+  END IF;
+END $;
 
 CREATE TABLE IF NOT EXISTS payment_records (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
