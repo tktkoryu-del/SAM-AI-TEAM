@@ -36,3 +36,9 @@ This is still an un-applied migration design, not a verified security boundary. 
 - Set identity only from trusted server-side authentication, inside each transaction with transaction-local scope.
 - Verify connection-pool isolation and test cross-tenant SELECT/INSERT/UPDATE/DELETE attempts.
 - Add separately reviewed privileged procedures for payment processing, ledger mutation, and admin operations; do not grant broad table access.
+
+
+## Wallet transaction boundary added (design, not deployed)
+A proposed sam_private.apply_credit_entry(...) SECURITY DEFINER function now serializes idempotency keys, locks the wallet row, rejects insufficient balance, and writes the immutable ledger entry and resulting wallet balance in one database transaction. Public execution is revoked; only a dedicated reviewed server-side service role may receive EXECUTE.
+
+Before production use, create a non-login function-owner role with only the required table privileges and an explicitly reviewed RLS execution strategy. The API runtime role must remain non-owner and without BYPASSRLS. Do not expose the function to browser/anonymous roles. Validate replay semantics, concurrent spend behavior, overflow, grants, and RLS behavior against a disposable PostgreSQL instance; the current CI checks SQL contracts only and does not execute PostgreSQL.
