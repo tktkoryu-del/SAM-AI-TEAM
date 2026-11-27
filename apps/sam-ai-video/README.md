@@ -18,8 +18,8 @@ All portal pages share `portal.css` and `portal.js`. Navigation is linked from t
 
 ## Backend scaffold
 - `api/health.ts`: checks PostgreSQL connectivity and reports configured service readiness without exposing secrets.
-- `api/generations/estimate.ts`: authenticated request validation; refuses to invent pricing. Provider integration is not enabled.
-- Database migrations `001`–`006`: core schema, user projects, duration options, project settings, transactional credit ledger, and asset upload states. Review and apply in order to a dedicated database.
+- `api/generations/estimate.ts`: authenticated request validation; refuses to invent pricing until a verified rate card is configured.
+- Database migrations `001`–`010`: core schema, user projects, duration options, project settings, transactional credit ledger, asset upload state, local authentication, database-backed asset storage, and generated-video file size support. Apply in order; startup applies pending migrations automatically.
 - `server/auth/contracts.ts` and `server/auth/supabase.ts`: Supabase JWT signature/issuer/audience verification plus authoritative email-confirmation lookup through Supabase Auth.
 - `server/billing/credits.ts`: pure credit mutation validation.
 - `server/billing/service.ts`: transactional PostgreSQL generation credit reservation, capture, and refund with wallet row locks and idempotency.
@@ -41,7 +41,7 @@ npm run typecheck
 - `api/projects/[id].ts`: owner-scoped project update and deletion.
 - `api/config.ts`: exposes only the public Supabase URL and anon key needed by the browser client.
 - `api/wallet/ledger.ts`: authenticated read-only recent credit ledger.
-- `api/assets/upload-url.ts`, `api/assets/finalize.ts`, and `api/assets/download-url.ts`: owner-scoped signed upload, server-side metadata verification, and short-lived private download URLs for Supabase Storage (8 MB image limit).
+- `api/assets/upload-url.ts`, `api/assets/finalize.ts`, and `api/assets/download-url.ts`: owner-scoped signed upload, server-side metadata verification, and private download URLs for Supabase Storage when configured (8 MB image limit); database-backed private storage is the current live fallback.
 - `api/assets/index.ts`: owner-scoped listing of finalized assets only.
 - `api/generations/index.ts` and `api/generations/[id].ts`: owner-scoped asynchronous generation submission, status polling, and private MP4 persistence when the Agnes key is configured. Provider calls are not made when configuration is absent.
 - `api/admin/overview.ts`: database-backed admin metrics, restricted to the server-resolved admin role.
@@ -52,7 +52,7 @@ npm run typecheck
 - Project records retain aspect ratio, duration, quality preset, and feature toggles.
 
 - `server/db.ts`: PostgreSQL pool and safe user provisioning with wallet initialization.
-- Apply migrations in order: `database/migrations/001_init.sql`, `002_user_projects.sql`, `003_duration_options.sql`, `004_project_settings.sql`, `005_transactional_credits.sql`, then `006_asset_upload_state.sql`.
+- Apply migrations in order: `database/migrations/001_init.sql` through `010_video_asset_size.sql`; the server applies pending migrations on startup.
 - Required server variables for the current live configuration: `DATABASE_URL`, `AUTH_MODE=local`, `AUTH_JWT_SECRET` (at least 48 characters), and `OBJECT_STORAGE_MODE=database`. For video generation also set `VIDEO_PROVIDER=agnes` and `AGNES_API_KEY` (server only). Optional provider settings: `AGNES_API_BASE` (defaults to `https://apihub.agnes-ai.com`) and `AGNES_VIDEO_MODEL` (defaults to `agnes-video-2.5-flash`). For Supabase auth/storage, configure the corresponding `SUPABASE_*` variables and private bucket.
 - API routes fail closed when auth is missing and return unavailable when the database is not configured.
 
@@ -63,10 +63,10 @@ Manual browser test checklist: see `workspace-tests.md`.
 
 ## Verified limitations
 - The web interface is live. The backend includes an Agnes Video 2.5 Flash adapter for text-to-video and first-frame keyframe generation, asynchronous status polling, and private MP4 storage. Live health currently reports database, local authentication, and database-backed asset storage as configured; it reports the video provider as NOT configured until `VIDEO_PROVIDER=agnes` and `AGNES_API_KEY` are present. Arabic TTS, lip-sync, subtitle rendering, music mixing, and timeline editing are not connected.
-- Authentication, account provisioning, persistent projects, private uploads, and admin authorization have code paths but require configured Supabase/PostgreSQL services and live integration tests. Upload completion now uses a server-side storage metadata check; no live storage integration test has been run.
+- PostgreSQL, local authentication, persistent projects, and database-backed private asset storage are confirmed configured on the live health endpoint. Supabase auth/storage remains optional. Live end-to-end upload and user-account integration tests have not yet been performed.
 - Payments, subscriptions, checkout, and payouts are not enabled. Transactional credit service primitives are present but are not exposed to clients and have not been integration-tested.
 - Social URLs already present on the landing page are retained as existing project configuration; other portal pages do not invent new social destinations.
 - No live browser/device QA or deployed preview has been performed in this repository workflow.
 
 ## Security and release
-Keep all provider keys server-side. Configure an identity provider, database, private object storage, provider adapter, and verified payment integration before enabling real user data or generation. Do not deploy publicly until security and integration tests pass.
+Keep all provider keys server-side. Add the Agnes key as a Render secret before enabling generation, then run a live end-to-end test. Payments remain disabled. Complete browser/device QA and security review before a wider public launch.
