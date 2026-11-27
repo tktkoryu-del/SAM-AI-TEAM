@@ -1,0 +1,62 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createApiServer, validateGeneration } from "../src/server.mjs";
+
+test("generation input validation rejects missing and oversized prompts", () => {
+  assert.equal(validateGeneration({ prompt: " " }).code, "PROMPT_REQUIRED");
+  assert.equal(validateGeneration({ prompt: "x".repeat(1201) }).code, "PROMPT_TOO_LONG");
+});
+
+test("generation input validation accepts supported settings only", () => {
+  assert.equal(validateGeneration({ prompt: "A quiet forest" }).ok, true);
+  assert.equal(validateGeneration({ prompt: "A scene", aspectRatio: "4:3" }).code, "UNSUPPORTED_ASPECT_RATIO");
+  assert.equal(validateGeneration({ prompt: "A scene", durationSeconds: 7 }).code, "UNSUPPORTED_DURATION");
+});
+
+test("health route identifies the server as local mock with generation disabled", async t => {
+  const server = createApiServer();
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const address = server.address();
+  const response = await fetch(`http://127.0.0.1:${address.port}/api/v1/health`);
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.mode, "local-mock");
+  assert.equal(body.generationEnabled, false);
+});
+
+test("generation route is mock-only and idempotent", async t => {
+  const server = createApiServer();
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const send = () => fetch(`${base}/api/v1/generations`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "idempotency-key": "test-key-0001" },
+    body: JSON.stringify({ prompt: "A cinematic sunrise" })
+  });
+  const first = await send();
+  const firstBody = await first.json();
+  const second = await send();
+  const secondBody = await second.json();
+  assert.equal(first.status, 202);
+  assert.equal(firstBody.job.status, "preview_only");
+  assert.equal(firstBody.job.provider, null);
+  assert.match(firstBody.job.message, /No provider call/);
+  assert.equal(second.status, 200);
+  assert.equal(secondBody.reused, true);
+  assert.equal(secondBody.job.id, firstBody.job.id);
+});
+
+test("generation route requires an idempotency key", async t => {
+  const server = createApiServer();
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const response = await fetch(`http://127.0.0.1:${server.address().port}/api/v1/generations`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ prompt: "A cinematic sunrise" })
+  });
+  assert.equal(response.status, 400);
+  assert.equal((await response.json()).error.code, "IDEMPOTENCY_KEY_REQUIRED");
+});
