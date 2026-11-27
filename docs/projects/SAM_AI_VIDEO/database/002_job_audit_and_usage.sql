@@ -173,6 +173,20 @@ comment on function sam_private.current_user_id() is
 -- Design only. Apply after 001-004 using a reviewed migration runner.
 -- The application runtime must not receive direct INSERT/UPDATE/DELETE on wallets
 -- or credit_ledger. Only the narrowly scoped service role may execute this function.
+--
+-- FORCE RLS also applies inside SECURITY DEFINER functions unless the function
+-- owner has BYPASSRLS. Do NOT grant BYPASSRLS: instead, these narrowly scoped
+-- policies let the function owner mutate only the authenticated transaction user.
+-- The runtime role still receives no direct table mutation privileges.
+create policy wallets_wallet_function_update_self on wallets
+  for update
+  using (user_id = sam_private.current_user_id())
+  with check (user_id = sam_private.current_user_id());
+
+create policy credit_ledger_wallet_function_insert_self on credit_ledger
+  for insert
+  with check (user_id = sam_private.current_user_id());
+
 create or replace function sam_private.apply_credit_entry(
   p_user_id uuid,
   p_delta bigint,
@@ -194,7 +208,11 @@ declare
   v_entry_id uuid;
   v_balance bigint;
 begin
-  if p_user_id is null or p_delta is null or p_delta = 0
+  if p_user_id is null or p_user_id <> sam_private.current_user_id() then
+    raise exception 'wallet actor does not match transaction identity' using errcode = '42501';
+  end if;
+
+  if p_delta is null or p_delta = 0
      or p_entry_type is null or p_entry_type not in ('grant','reserve','settle','release','adjustment','refund')
      or nullif(btrim(p_reference_type), '') is null
      or nullif(btrim(p_reference_id), '') is null
