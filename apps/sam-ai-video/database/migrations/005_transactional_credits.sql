@@ -15,3 +15,7 @@ CREATE INDEX IF NOT EXISTS assets_user_created_idx ON assets(user_id, created_at
 ALTER TABLE credit_ledger DROP CONSTRAINT IF EXISTS credit_ledger_amount_check;
 ALTER TABLE credit_ledger ADD CONSTRAINT credit_ledger_amount_check
   CHECK (amount <> 0 OR reserved_delta <> 0);
+
+ALTER TABLE generation_jobs
+  ADD COLUMN IF NOT EXISTS actual_credits bigint
+    CHECK (actual_credits IS NULL OR actual_credits >= 0);
