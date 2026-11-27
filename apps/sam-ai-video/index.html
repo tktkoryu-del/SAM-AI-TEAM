@@ -46,7 +46,7 @@
   <section class="ref-hero">
     <div class="ref-hero-visual" aria-hidden="true"><div class="ref-hero-person"><span></span></div><div class="ref-hero-camera">▰<small>SAM AI<br>VIDEO</small></div><div class="ref-hero-spark">✦</div></div>
     <div class="ref-hero-copy"><h1>إنشاء فيديوهات احترافية بالذكاء الاصطناعي</h1><p>حوّل أفكارك ونصوصك وصورك إلى فيديوهات واقعية بجودة عالية</p>
-      <div class="ref-pills"><span>شخصيات واقعية <b>✓</b></span><span>صوت عربي طبيعي <b>✓</b></span><span>مزامنة الشفاه <b>✓</b></span><span>ترجمة تلقائية <b>✓</b></span></div>
+      <div class="ref-pills"><span>توليد الفيديو: قيد الربط</span><span>الصوت العربي: معاينة محلية</span><span>مزامنة الشفاه: قيد التطوير</span><span>الترجمة داخل الفيديو: قيد التطوير</span></div>
     </div>
   </section>
 
@@ -60,14 +60,14 @@
     <div class="ref-options">
       <label class="ref-option"><span>▣</span><div><b>نسبة العرض</b><select id="aspectRatio"><option value="16:9">16:9 (يوتيوب)</option><option value="9:16">9:16 (عمودي)</option><option value="1:1">1:1 (مربع)</option></select></div><i>⌄</i></label>
       <label class="ref-option"><span>◷</span><div><b>مدة الفيديو</b><select id="durationSeconds"><option value="8">8 ثوانٍ</option><option value="5">5 ثوانٍ</option><option value="10">10 ثوانٍ</option></select></div><i>⌄</i></label>
-      <label class="ref-option"><span>♩</span><div><b>الصوت</b><select id="qualityPreset"><option value="standard">صوت عربي طبيعي</option><option value="high">جودة عالية</option></select></div><i>⌄</i></label>
-      <label class="ref-option"><span>♙</span><div><b>الشخصية</b><select><option>مقدم عربي</option><option>شخصية واقعية</option></select></div><i>⌄</i></label>
+      <label class="ref-option"><span>♩</span><div><b>جودة الفيديو (قيد الربط)</b><select id="qualityPreset" disabled><option value="standard">قياسي</option><option value="high">مرتفع</option></select></div><i>⌄</i></label>
+      <label class="ref-option"><span>♙</span><div><b>الشخصية (قيد التطوير)</b><select disabled><option>مقدم عربي</option><option>شخصية واقعية</option></select></div><i>⌄</i></label>
     </div>
     <div class="ref-switches">
-      <label><input type="checkbox" id="enableCaptions" checked><span class="ref-switch"></span> إضافة ترجمة <b>▣</b></label>
-      <label><input type="checkbox" id="enableMusic" checked><span class="ref-switch"></span> موسيقى خلفية <b>♫</b></label>
-      <label><input type="checkbox" id="enableLipSync" checked><span class="ref-switch"></span> مزامنة الشفاه <b>▧</b></label>
-      <label><input type="checkbox" id="enableEffects" checked><span class="ref-switch"></span> مؤثرات بصرية <b>✥</b></label>
+      <label><input type="checkbox" id="enableCaptions" disabled><span class="ref-switch"></span> الترجمة داخل الفيديو (قيد الربط) <b>▣</b></label>
+      <label><input type="checkbox" id="enableMusic" disabled><span class="ref-switch"></span> موسيقى خلفية (قيد الربط) <b>♫</b></label>
+      <label><input type="checkbox" id="enableLipSync" disabled><span class="ref-switch"></span> مزامنة الشفاه (قيد الربط) <b>▧</b></label>
+      <label><input type="checkbox" id="enableEffects" disabled><span class="ref-switch"></span> مؤثرات بصرية (قيد الربط) <b>✥</b></label>
     </div>
     <div class="ref-actions">
       <button class="ref-primary" id="generateBtn" type="button">إنشاء الفيديو الآن <span>✧</span></button>
@@ -92,13 +92,8 @@
 </main>
 
 <aside class="ref-right">
-  <section class="ref-balance"><h3>رصيدي <span>♙</span></h3><strong id="walletBalance">—</strong><a href="./plans.html">＋ شحن الرصيد</a><i>🪙</i></section>
-  <section class="ref-recent"><h3>مشاريعي الأخيرة <span>▱</span></h3><div id="realRecentProjects">سجّل الدخول لعرض مشاريع حسابك.</div>
-    <a href="./projects.html"><span class="ref-thumb t1">🎬</span><span><b>شرح الذكاء الاصطناعي</b><small>2025-01-26</small></span><i>▷</i></a>
-    <a href="./projects.html"><span class="ref-thumb t2">🏜</span><span><b>قصة تاريخية قصيرة</b><small>2025-01-25</small></span><i>▷</i></a>
-    <a href="./projects.html"><span class="ref-thumb t3">🌄</span><span><b>إعلان لمنتج جديد</b><small>2025-01-24</small></span><i>▷</i></a>
-    <a class="ref-all" href="./projects.html">عرض جميع المشاريع ←</a>
-  </section>
+  <section class="ref-balance"><h3>رصيدي <span>♙</span></h3><strong id="walletBalance">—</strong><a href="./plans.html">＋ الباقات والخطط</a><i>🪙</i></section>
+  <section class="ref-recent"><h3>مشاريعي الأخيرة <span>▱</span></h3><div id="realRecentProjects">سجّل الدخول لعرض مشاريع حسابك.</div><a class="ref-all" href="./projects.html">عرض جميع المشاريع ←</a></section>
 </aside>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./auth-client.js"></script><script src="./app.js"></script><script src="./workspace.js"></script><script src="./studio-enhancements.js"></script>
