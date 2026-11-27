@@ -14,6 +14,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Check client JavaScript syntax
+        working-directory: prototype/sam-ai-video
+        run: node --check app.js
       - name: Run static prototype smoke tests
         working-directory: prototype/sam-ai-video
         run: node --test tests/smoke.test.mjs
