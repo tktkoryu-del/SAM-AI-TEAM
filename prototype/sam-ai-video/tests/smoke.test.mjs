@@ -30,9 +30,11 @@ test("image upload is constrained to supported image formats and 8 MB", () => {
   assert.match(js, /allowed\.includes\(file\.type\)/);
 });
 
-test("prototype does not pretend to generate a video or call a provider", () => {
-  assert.match(js, /engineNotice/);
-  assert.doesNotMatch(js, /fetch\s*\(/);
+test("studio submits only to the local preview API and never calls a video provider", () => {
+  assert.match(js, /fetch\("\/api\/v1\/generations"/);
+  assert.match(js, /previewQueued/);
+  assert.match(js, /imageNotUploaded/);
+  assert.doesNotMatch(js, /fal\.ai|runwayml\.com|replicate\.com/);
   assert.doesNotMatch(js, /XMLHttpRequest/);
 });
 
