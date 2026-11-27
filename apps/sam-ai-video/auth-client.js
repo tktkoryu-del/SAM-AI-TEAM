@@ -7,6 +7,16 @@
     return body;
   };
   const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+  window.SAMAuth = {
+    getAccessToken: async () => {
+      const config = await fetch("/api/config", { cache: "no-store" }).then(r => r.json());
+      if (!config?.authConfigured || !window.supabase?.createClient) return null;
+      const client = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
+      const { data } = await client.auth.getSession();
+      return data.session?.access_token || null;
+    },
+    api
+  };
   async function boot() {
     const status = document.getElementById("accountStatus");
     const config = await fetch("/api/config", { cache: "no-store" }).then(r => r.json()).catch(() => null);
