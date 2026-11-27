@@ -7,7 +7,7 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
   const databaseConfigured = Boolean(process.env.DATABASE_URL);
   const authenticationConfigured = (process.env.AUTH_MODE === "local" && Boolean(process.env.AUTH_JWT_SECRET && process.env.AUTH_JWT_SECRET.length >= 48)) || Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY && process.env.SUPABASE_SERVICE_ROLE_KEY);
   const storageConfigured = (process.env.OBJECT_STORAGE_MODE === "database" && databaseConfigured) || Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.OBJECT_STORAGE_BUCKET);
-  const videoProviderConfigured = Boolean(process.env.VIDEO_PROVIDER && process.env.VIDEO_PROVIDER_API_KEY);
+  const videoProviderConfigured = process.env.VIDEO_PROVIDER === "agnes" && Boolean(process.env.AGNES_API_KEY);
   let databaseConnected = false;
   if (databaseConfigured) {
     try {
