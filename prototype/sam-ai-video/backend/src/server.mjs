@@ -472,13 +472,20 @@ export function createMemoryGenerationWorkflow({ credits = createMemoryCreditRes
       jobs.set(jobId, updated);
       return clone(updated);
     },
-    succeed({ userId, jobId, actualCredits, idempotencyKey }) {
+    succeed({ userId, jobId, actualCredits, outputUrl = null, idempotencyKey }) {
       userId = requiredText(userId, "userId");
       idem(idempotencyKey);
       if (!Number.isSafeInteger(actualCredits) || actualCredits < 0) throw new TypeError("actualCredits must be a non-negative safe integer.");
+      if (outputUrl !== null) {
+        if (typeof outputUrl !== "string") throw new TypeError("outputUrl must be an HTTPS URL.");
+        let parsedOutput;
+        try { parsedOutput = new URL(outputUrl); } catch { throw new TypeError("outputUrl must be an HTTPS URL."); }
+        if (parsedOutput.protocol !== "https:" || parsedOutput.username || parsedOutput.password) throw new TypeError("outputUrl must be a credential-free HTTPS URL.");
+        outputUrl = parsedOutput.toString();
+      }
       const job = jobs.get(jobId);
       if (!job || job.userId !== userId) return null;
-      const fingerprint = "succeed:" + jobId + ":" + actualCredits;
+      const fingerprint = "succeed:" + jobId + ":" + actualCredits + ":" + (outputUrl ?? "");
       const prior = replay(finalizeOperations, userId, idempotencyKey, fingerprint);
       if (prior) return prior;
       if (!["queued", "processing"].includes(job.status)) {
@@ -488,7 +495,7 @@ export function createMemoryGenerationWorkflow({ credits = createMemoryCreditRes
       }
       const settlementKey = "job-settle:" + createHash("sha256").update(userId + ":" + idempotencyKey).digest("hex");
       const settlement = credits.settle(userId, job.reservationId, actualCredits, settlementKey);
-      const updated = Object.freeze({ ...job, status: "succeeded", actualCredits, updatedAt: new Date().toISOString() });
+      const updated = Object.freeze({ ...job, status: "succeeded", actualCredits, outputUrl, updatedAt: new Date().toISOString() });
       jobs.set(jobId, updated);
       const result = { job: clone(updated), balance: settlement.balance };
       finalizeOperations.set(userId + ":" + idempotencyKey, { fingerprint, result });
@@ -649,7 +656,7 @@ export function createMemoryVideoGenerationCoordinator({
       }
       const actualCredits = await measureActualCredits({ job, providerTask: current });
       const completed = workflow.succeed({
-        userId, jobId, actualCredits,
+        userId, jobId, actualCredits, outputUrl: parsed.toString(),
         idempotencyKey: "coordinator-success:" + jobId
       });
       return { ...completed, outputUrl: parsed.toString(), providerTask: current, terminal: true };
