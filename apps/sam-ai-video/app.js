@@ -9,8 +9,8 @@ function setLanguage(lang){language=lang;document.documentElement.lang=lang;docu
 $("langBtn").addEventListener("click",()=>setLanguage(language==="ar"?"tr":language==="tr"?"en":"ar"));
 $("prompt").addEventListener("input",e=>$("counter").textContent=e.target.value.length+" / 2000");
 let imageUrl=null;
-$("imageInput").addEventListener("change",e=>{const file=e.target.files&&e.target.files[0];if(!file)return;if(!["image/png","image/jpeg","image/webp"].includes(file.type)){showToast("PNG, JPG or WEBP only");e.target.value="";return}if(file.size>8*1024*1024){showToast("Image must be smaller than 8 MB");e.target.value="";return}if(imageUrl)URL.revokeObjectURL(imageUrl);imageUrl=URL.createObjectURL(file);$("previewImg").src=imageUrl;$("fileName").textContent=file.name;$("imagePreview").hidden=false;});
-$("removeImage").addEventListener("click",()=>{if(imageUrl)URL.revokeObjectURL(imageUrl);imageUrl=null;$("imageInput").value="";$("imagePreview").hidden=true});
+$("imageInput").addEventListener("change",e=>{const file=e.target.files&&e.target.files[0];if(!file)return;if(!["image/png","image/jpeg","image/webp"].includes(file.type)){$("uploadAssetBtn").disabled=true;showToast("PNG, JPG or WEBP only");e.target.value="";return}if(file.size>8*1024*1024){$("uploadAssetBtn").disabled=true;showToast("Image must be smaller than 8 MB");e.target.value="";return}if(imageUrl)URL.revokeObjectURL(imageUrl);imageUrl=URL.createObjectURL(file);$("previewImg").src=imageUrl;$("fileName").textContent=file.name;$("imagePreview").hidden=false;$("uploadAssetBtn").disabled=false;$("uploadAssetBtn").textContent="رفع إلى حسابي";$("assetUploadStatus").textContent="";});
+$("removeImage").addEventListener("click",()=>{if(imageUrl)URL.revokeObjectURL(imageUrl);imageUrl=null;$("imageInput").value="";$("imagePreview").hidden=true;$("uploadAssetBtn").disabled=true;$("uploadAssetBtn").textContent="رفع إلى حسابي";$("assetUploadStatus").textContent="";});
 $("uploadAssetBtn").addEventListener("click",async()=>{
  const file=$("imageInput").files&&$("imageInput").files[0];
  const status=$("assetUploadStatus");
