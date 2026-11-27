@@ -113,3 +113,15 @@ The existing SQL draft is the starting point, not proof of a deployed database. 
 4. Verify provider project, model catalog, API schema, current cost and commercial rights; keep adapter disabled until approved.
 5. Verify payment/payout eligibility for the operator's legal country and business status.
 6. Run private preview QA; request approval before production deployment or payment activation.
+
+
+## 8. Generation orchestration reference implementation — 2026-11-27
+The backend prototype now includes a process-local `createMemoryGenerationWorkflow()` reference service:
+- `create`: validates owner, prompt, estimate, and idempotency; reserves credits before creating a queued job.
+- `markProcessing`: permits only queued -> processing.
+- `succeed`: settles measured usage and refunds unused reserved credits.
+- `fail`: releases the reservation on terminal failure.
+- `get`: enforces owner-scoped reads.
+- Duplicate create/finalization calls replay their original result; changed payloads conflict, and terminal jobs cannot be finalized again.
+
+This is not yet wired to the HTTP API or a real provider. The in-memory workflow cannot guarantee crash consistency or cross-process atomicity. Production implementation must persist job creation, reservation ledger entries, state transitions, and finalization in one PostgreSQL transaction (or a transactional outbox/worker pattern), and must reconcile provider callbacks idempotently.
