@@ -416,7 +416,8 @@ test("generation workflow is idempotent and rejects invalid terminal transitions
   assert.equal(doneReplay.reused, true);
   assert.equal(doneReplay.job.id, done.job.id);
   assert.throws(() => workflow.fail({ userId: "alice", jobId: first.job.id, idempotencyKey: "workflow-fail-0002" }), error => error.code === "JOB_FINALIZED");
-  assert.throws(() => workflow.succeed({ ...doneInput, actualCredits: 11 }), error => error.code === "JOB_FINALIZED");
+  assert.throws(() => workflow.succeed({ ...doneInput, actualCredits: 11 }), error => error.code === "IDEMPOTENCY_KEY_REUSED");
+  assert.throws(() => workflow.succeed({ ...doneInput, idempotencyKey: "workflow-done-0003" }), error => error.code === "JOB_FINALIZED");
 });
 
 test("generation workflow rejects insufficient credits and cross-user finalization", async () => {
