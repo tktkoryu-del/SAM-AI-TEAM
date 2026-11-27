@@ -52,6 +52,7 @@ export async function settleGeneration(input: {
   jobId: string; userId: string; outcome: "succeeded" | "failed" | "cancelled";
   actualCredits?: bigint; idempotencyKey: string;
 }) {
+  if (!input.idempotencyKey.trim() || input.idempotencyKey.length > 128) throw new Error("INVALID_IDEMPOTENCY_KEY");
   return withTransaction(async client => {
     const locked = await client.query(
       "SELECT id,status,reserved_credits FROM generation_jobs WHERE id=$1 AND user_id=$2 FOR UPDATE",
@@ -73,7 +74,7 @@ export async function settleGeneration(input: {
     if (refund > 0n) await client.query(
       `INSERT INTO credit_ledger (user_id,job_id,entry_type,amount,reserved_delta,idempotency_key,note)
        VALUES ($1,$2,'refund',$3,$4,$5,'Unused generation credits returned') ON CONFLICT (idempotency_key) DO NOTHING`,
-      [input.userId,input.jobId,refund.toString(),(-reserved).toString(),"refund:"+input.idempotencyKey],
+      [input.userId,input.jobId,refund.toString(),(-refund).toString(),"refund:"+input.idempotencyKey],
     );
     if (actual > 0n) await client.query(
       `INSERT INTO credit_ledger (user_id,job_id,entry_type,amount,reserved_delta,idempotency_key,note)
