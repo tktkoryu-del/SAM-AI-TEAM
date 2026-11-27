@@ -39,11 +39,16 @@ npm run typecheck
 - `api/projects/[id].ts`: owner-scoped project update and deletion.
 - `api/config.ts`: exposes only the public Supabase URL and anon key needed by the browser client.
 - `api/wallet.ts`: authenticated read-only recent credit ledger.
+- `api/assets/upload-url.ts`: owner-scoped signed upload URL for private Supabase Storage (8 MB image limit).
+- `api/assets/index.ts`: owner-scoped asset metadata listing.
+- `api/generations/index.ts` and `api/generations/[id].ts`: owner-scoped job history/status; creation remains fail-closed until provider, pricing, and atomic reservation adapters are verified.
+- `tests/auth-contracts.test.ts`: bearer-token and role authorization unit tests.
+- `.github/workflows/sam-ai-video-checks.yml`: CI typecheck and unit-test workflow.
 - Project records retain aspect ratio, duration, quality preset, and feature toggles.
 - `server/auth/supabase.ts`: Supabase JWT verification via the project's public JWKS endpoint.
 - `server/db.ts`: PostgreSQL pool and safe user provisioning with wallet initialization.\n- `server/billing/ledger.ts`: transactional credit reserve/capture/refund with wallet row locks and idempotency.
 - Apply migrations in order: `database/migrations/001_init.sql`, then `002_user_projects.sql`, then `003_duration_options.sql`.
-- Required server variables: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and optionally `SUPABASE_JWT_ISSUER`, `AUTH_AUDIENCE`, `DATABASE_SSL`.
+- Required server variables: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server only), `OBJECT_STORAGE_BUCKET`, and optionally `SUPABASE_JWT_ISSUER`, `AUTH_AUDIENCE`, `DATABASE_SSL`.
 - API routes fail closed when auth is missing and return unavailable when the database is not configured.
 
 ## Local draft workspace
