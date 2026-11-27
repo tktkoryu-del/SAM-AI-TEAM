@@ -30,3 +30,8 @@ A real Runway model cannot be selected or validated for this application until a
 
 ## Hosting gate
 A deployable application project and a hosting target must be configured. No public deployment has been created by this work.
+
+## Database design progress
+- Added `database/002_job_audit_and_usage.sql` as a reviewed design migration for append-only generation job events and deduplicated provider usage observations.
+- Added the composite `generation_jobs(id, user_id)` unique key required to enforce user/job ownership in the event table.
+- These SQL files remain design artifacts; no database instance was provisioned and no migration was applied.
