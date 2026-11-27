@@ -17,6 +17,8 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
   if(!parsed.ok)return res.status(400).json({error:parsed.error,...(parsed.error==="invalid_prompt"?{maxLength:MAX_GENERATION_PROMPT_LENGTH}:{})});
   if(process.env.VIDEO_PROVIDER!=="agnes"||!process.env.AGNES_API_KEY)return res.status(503).json({error:"generation_provider_not_configured",message:"محرك الفيديو المجاني لم يتم تفعيل مفتاحه بعد. لم يتم خصم أي رصيد."});
   if(parsed.value.duration>12)return res.status(422).json({error:"duration_not_supported",message:"المحرك المجاني يدعم حتى 12 ثانية للمقطع الواحد. اختر 5 أو 8 أو 10 ثوانٍ."});
+  const rate=await getPool().query("SELECT count(*)::int AS count FROM generation_jobs WHERE provider='agnes' AND created_at > now() - interval '1 minute'");
+  if(Number(rate.rows[0]?.count||0)>=10)return res.status(429).json({error:"provider_rate_limited",message:"تم الوصول إلى حد الطلبات المؤقت. انتظر دقيقة ثم حاول مجدداً."});
   const id=randomUUID();
   await getPool().query(
    "INSERT INTO generation_jobs(id,user_id,provider,model,prompt,duration_seconds,aspect_ratio,status) VALUES($1,$2,'agnes',$3,$4,$5,$6,'queued')",
