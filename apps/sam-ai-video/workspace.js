@@ -84,12 +84,12 @@
           const jobId = created.job.id;
           if (result) result.textContent = "تم إرسال الطلب. يجري توليد الفيديو…";
           let finished = null;
-          for (let attempt = 0; attempt < 45; attempt++) {
-            await new Promise(resolve => setTimeout(resolve, 20000));
+          for (let attempt = 0; attempt < 30; attempt++) {
+            await new Promise(resolve => setTimeout(resolve, 30000));
             const state = await window.SAMAuth.api("/api/generations/" + encodeURIComponent(jobId), token);
             if (state.job.status === "succeeded") { finished = state; break; }
             if (state.job.status === "failed") throw new Error(state.job.failure_code || "generation_failed");
-            if (result) result.textContent = "الفيديو قيد التوليد… " + (attempt + 1) + " / 45";
+            if (result) result.textContent = "الفيديو قيد التوليد… " + (attempt + 1) + " / 30";
           }
           if (!finished?.job?.output_asset_id) throw new Error("generation_timeout");
           const download = await fetch("/api/assets/download?id=" + encodeURIComponent(finished.job.output_asset_id), { headers: { Authorization: "Bearer " + token }, cache: "no-store" });
@@ -101,7 +101,7 @@
           localStorage.setItem("sam-ai-video.last-generation", jobId);
         } finally { generate.disabled = false; generate.textContent = original; }
       } catch (error) {
-        const messages = { generation_provider_not_configured: "محرك الفيديو المجاني جاهز للربط، لكن مفتاح Agnes المجاني لم يُضف إلى الخادم بعد.", duration_not_supported: "المحرك المجاني يدعم حتى 12 ثانية للمقطع الواحد. اختر 5 أو 8 أو 10 ثوانٍ.", provider_rate_limited: "طابور التوليد مزدحم حالياً. حاول بعد قليل.", generation_timeout: "تأخر المحرك أكثر من 15 دقيقة. تحقق من مشاريعك لاحقاً.", download_failed: "اكتمل التوليد لكن تعذر تنزيل الملف. حاول تحديث الحالة." };
+        const messages = { generation_provider_not_configured: "محرك الفيديو المجاني جاهز للربط، لكن مفتاح Agnes المجاني لم يُضف إلى الخادم بعد.", duration_not_supported: "المحرك المجاني يدعم حتى 12 ثانية للمقطع الواحد. اختر 5 أو 8 أو 10 ثوانٍ.", provider_rate_limited: "تم الوصول إلى حد الطلبات المؤقت. انتظر دقيقة ثم حاول مجدداً.", provider_queue_full: "طابور الخدمة المجانية مزدحم حالياً. حاول بعد قليل.", generation_timeout: "تأخر المحرك أكثر من 15 دقيقة. تحقق من مشاريعك لاحقاً.", download_failed: "اكتمل التوليد لكن تعذر تنزيل الملف. حاول تحديث الحالة." };
         if (result) { result.textContent = messages[error.message] || "تعذر إنشاء الفيديو: " + error.message; result.hidden = false; }
       }
     });
