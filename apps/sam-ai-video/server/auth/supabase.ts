@@ -28,10 +28,26 @@ export const supabaseTokenVerifier: TokenVerifier = {
     if (typeof payload.sub !== "string" || typeof payload.email !== "string") {
       throw new Error("INVALID_IDENTITY_CLAIMS");
     }
+    // email_verified is not a standard Supabase access-token claim.
+    // Ask Supabase Auth for the authoritative user record instead of trusting user_metadata.
+    const base = process.env.SUPABASE_URL?.replace(/\/$/, "");
+    const anonKey = process.env.SUPABASE_ANON_KEY;
+    if (!base || !anonKey) throw new Error("AUTH_NOT_CONFIGURED");
+    const response = await fetch(base + "/auth/v1/user", {
+      headers: { apikey: anonKey, Authorization: "Bearer " + token },
+    });
+    if (!response.ok) throw new Error("AUTH_USER_LOOKUP_FAILED");
+    const authUser = await response.json() as {
+      id?: string; email?: string; email_confirmed_at?: string | null; confirmed_at?: string | null;
+    };
+    if (authUser.id !== payload.sub || typeof authUser.email !== "string" ||
+        authUser.email.toLowerCase() !== payload.email.toLowerCase()) {
+      throw new Error("AUTH_IDENTITY_MISMATCH");
+    }
     return {
       subject: payload.sub,
-      email: payload.email,
-      emailVerified: payload.email_verified === true,
+      email: authUser.email,
+      emailVerified: Boolean(authUser.email_confirmed_at || authUser.confirmed_at),
     };
   },
 };
