@@ -180,3 +180,13 @@ Read-only account and capability checks:
 - Added deterministic unit coverage for per-key isolation/window reset and an HTTP integration test for the 21st request.
 - GitHub Actions run 46042209234 passed on commit 83ec82c07705d3bbf7160e3f22cf3cb6c293038f. Client syntax, static smoke tests, backend syntax, and backend API tests all passed.
 - This in-memory limiter is only a local prototype guard. Production must use a shared distributed limiter (e.g. Redis/managed KV) and edge/WAF controls; a process restart resets the current limiter.
+
+
+## Additional hardening — 2026-11-27
+- Bounded the local in-memory rate limiter to 10,000 active client keys, added expiry eviction, and made capacity exhaustion fail closed. This prevents unbounded map growth from rotating client addresses in the local prototype.
+- Added pre-persistence validation for provider output URLs: HTTPS only, no credentials, no localhost/local hostnames, no literal IPv4/IPv6 hosts, no fragments, and a 2,048-character limit.
+- The storage adapter contract explicitly requires a production CDN hostname allowlist plus DNS resolution/IP pinning to prevent DNS-rebinding SSRF; URL syntax checks alone are not a production SSRF defense.
+- Added regression tests proving unsafe output URLs are rejected before the storage callback and do not settle reserved credits.
+- CI initially caught a stale exact-object expectation after adding a rate-limit rejection reason; the test was updated to the new contract.
+- Latest passing GitHub Actions run: 46042719299, commit ea888b824b26fb986f35df209ee7ad9b2410e5e6, conclusion success.
+- The prior failing runs (46042594426, 46042608117, 46042658145, 46042679954) are superseded by the passing run above; the branch's current HEAD is tested.
