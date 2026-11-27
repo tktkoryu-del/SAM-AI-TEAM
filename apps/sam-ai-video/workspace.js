@@ -65,6 +65,7 @@
     }));
   };
   document.addEventListener("DOMContentLoaded", () => {
+    let imageModeSelected = false;
     const generate = document.getElementById("generateBtn");
     if (generate) generate.addEventListener("click", async () => {
       const prompt = document.getElementById("prompt")?.value?.trim() || "";
@@ -80,7 +81,7 @@
         generate.textContent = "جارٍ تجهيز الفيديو…";
         if (result) { result.hidden = false; result.textContent = "جارٍ إرسال الطلب إلى محرك الفيديو المجاني…"; }
         try {
-          const created = await window.SAMAuth.api("/api/generations", token, { method: "POST", body: JSON.stringify({ prompt, duration, aspectRatio }) });
+          const created = await window.SAMAuth.api("/api/generations", token, { method: "POST", body: JSON.stringify({ prompt, duration, aspectRatio, ...(imageModeSelected ? { imageAssetId: localStorage.getItem("sam-ai-video.reference-asset") || undefined } : {}) }) });
           const jobId = created.job.id;
           if (result) result.textContent = "تم إرسال الطلب. يجري توليد الفيديو…";
           let finished = null;
@@ -108,7 +109,9 @@
     const imageMode = document.getElementById("imageModeBtn");
     const imageInput = document.getElementById("imageInput");
     if (imageMode && imageInput) {
-      imageMode.addEventListener("click", () => imageInput.click());
+      imageMode.addEventListener("click", () => { imageModeSelected = true; imageInput.click(); });
+      const textMode = document.querySelectorAll(".ref-tabs button")[3];
+      textMode?.addEventListener("click", () => { imageModeSelected = false; });
       imageInput.addEventListener("change", async () => {
         const file = imageInput.files?.[0];
         if (!file) return;
