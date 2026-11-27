@@ -208,6 +208,10 @@ test("database design enables forced tenant RLS and transaction-local identity",
   assert.match(sql, /create policy generation_jobs_owner_all/i);
   assert.match(sql, /alter table payment_events force row level security/i);
   assert.match(sql, /must not have bypassrls/i);
+  assert.match(sql, /wallets_wallet_function_update_self/i);
+  assert.match(sql, /credit_ledger_wallet_function_insert_self/i);
+  assert.match(sql, /p_user_id <> sam_private\.current_user_id\(\)/i);
+  assert.match(sql, /wallet actor does not match transaction identity/i);
   assert.match(sql, /connection-pool state must/i);
   assert.match(sql, /never leak identity/i);
 });
