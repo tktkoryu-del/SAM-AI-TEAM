@@ -370,3 +370,63 @@ test("credit reservation can settle a zero-cost successful job", async () => {
   assert.equal(settled.reservation.refunded, 5);
   assert.deepEqual(settled.balance, { available: 12, reserved: 0, total: 12 });
 });
+
+
+test("generation workflow reserves credits, tracks processing, and settles actual usage", async () => {
+  const { createMemoryCreditReservationRepository, createMemoryGenerationWorkflow } = await import("../src/server.mjs");
+  const credits = createMemoryCreditReservationRepository();
+  credits.setOpeningBalance("alice", 100);
+  const workflow = createMemoryGenerationWorkflow({ credits });
+  const created = workflow.create({ userId: "alice", prompt: "A cinematic desert", estimatedCredits: 40, idempotencyKey: "workflow-create-01" });
+  assert.equal(created.job.status, "queued");
+  assert.deepEqual(created.balance, { available: 60, reserved: 40, total: 100 });
+  assert.equal(workflow.markProcessing("alice", created.job.id).status, "processing");
+  const completed = workflow.succeed({ userId: "alice", jobId: created.job.id, actualCredits: 28, idempotencyKey: "workflow-done-0001" });
+  assert.equal(completed.job.status, "succeeded");
+  assert.equal(completed.job.actualCredits, 28);
+  assert.deepEqual(completed.balance, { available: 72, reserved: 0, total: 72 });
+  assert.equal(workflow.get("bob", created.job.id), null);
+});
+
+test("generation workflow releases reserved credits on terminal failure", async () => {
+  const { createMemoryCreditReservationRepository, createMemoryGenerationWorkflow } = await import("../src/server.mjs");
+  const credits = createMemoryCreditReservationRepository();
+  credits.setOpeningBalance("alice", 70);
+  const workflow = createMemoryGenerationWorkflow({ credits });
+  const created = workflow.create({ userId: "alice", prompt: "A rainy city", estimatedCredits: 30, idempotencyKey: "workflow-create-02" });
+  const failed = workflow.fail({ userId: "alice", jobId: created.job.id, reason: "provider_timeout", idempotencyKey: "workflow-fail-0001" });
+  assert.equal(failed.job.status, "failed");
+  assert.equal(failed.job.failureReason, "provider_timeout");
+  assert.deepEqual(failed.balance, { available: 70, reserved: 0, total: 70 });
+});
+
+test("generation workflow is idempotent and rejects invalid terminal transitions", async () => {
+  const { createMemoryCreditReservationRepository, createMemoryGenerationWorkflow } = await import("../src/server.mjs");
+  const credits = createMemoryCreditReservationRepository();
+  credits.setOpeningBalance("alice", 100);
+  const workflow = createMemoryGenerationWorkflow({ credits });
+  const input = { userId: "alice", prompt: "A snowy mountain", estimatedCredits: 25, idempotencyKey: "workflow-create-03" };
+  const first = workflow.create(input);
+  const replay = workflow.create(input);
+  assert.equal(replay.reused, true);
+  assert.equal(replay.job.id, first.job.id);
+  const doneInput = { userId: "alice", jobId: first.job.id, actualCredits: 10, idempotencyKey: "workflow-done-0002" };
+  const done = workflow.succeed(doneInput);
+  const doneReplay = workflow.succeed(doneInput);
+  assert.equal(doneReplay.reused, true);
+  assert.equal(doneReplay.job.id, done.job.id);
+  assert.throws(() => workflow.fail({ userId: "alice", jobId: first.job.id, idempotencyKey: "workflow-fail-0002" }), error => error.code === "JOB_FINALIZED");
+  assert.throws(() => workflow.succeed({ ...doneInput, actualCredits: 11 }), error => error.code === "JOB_FINALIZED");
+});
+
+test("generation workflow rejects insufficient credits and cross-user finalization", async () => {
+  const { createMemoryCreditReservationRepository, createMemoryGenerationWorkflow } = await import("../src/server.mjs");
+  const credits = createMemoryCreditReservationRepository();
+  credits.setOpeningBalance("alice", 5);
+  const workflow = createMemoryGenerationWorkflow({ credits });
+  assert.throws(() => workflow.create({ userId: "alice", prompt: "Too expensive", estimatedCredits: 6, idempotencyKey: "workflow-create-04" }), error => error.code === "INSUFFICIENT_CREDITS");
+  credits.setOpeningBalance("bob", 20);
+  const created = workflow.create({ userId: "bob", prompt: "Bob's video", estimatedCredits: 10, idempotencyKey: "workflow-create-05" });
+  assert.equal(workflow.succeed({ userId: "alice", jobId: created.job.id, actualCredits: 1, idempotencyKey: "workflow-done-0003" }), null);
+  assert.equal(workflow.get("alice", created.job.id), null);
+});
