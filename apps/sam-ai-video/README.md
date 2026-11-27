@@ -20,7 +20,7 @@ All portal pages share `portal.css` and `portal.js`. Navigation is linked from t
 - `api/health.ts`: reports configuration presence only; it does not verify database connectivity.
 - `api/generations/estimate.ts`: authenticated request validation; refuses to invent pricing. Provider integration is not enabled.
 - `database/migrations/001_init.sql`: initial PostgreSQL schema; review and test before applying.
-- `server/auth/contracts.ts`: provider-neutral, fail-closed identity contracts; no provider SDK adapter is connected.
+- `server/auth/contracts.ts` and `server/auth/supabase.ts`: fail-closed identity verification contracts and Supabase JWT verification.
 - `server/billing/credits.ts`: pure credit mutation validation.
 - `server/billing/service.ts`: transactional PostgreSQL generation credit reservation, capture, and refund with wallet row locks and idempotency.
 - `server/API_CONTRACT.md`: planned authenticated API surface and release blockers.
@@ -39,14 +39,13 @@ npm run typecheck
 - `api/projects/index.ts`: authenticated project listing and creation.
 - `api/projects/[id].ts`: owner-scoped project update and deletion.
 - `api/config.ts`: exposes only the public Supabase URL and anon key needed by the browser client.
-- `api/wallet.ts`: authenticated read-only recent credit ledger.
-- `api/assets/upload-url.ts`: owner-scoped signed upload URL for private Supabase Storage (8 MB image limit).
-- `api/assets/index.ts`: owner-scoped asset metadata listing.
+- `api/wallet/ledger.ts`: authenticated read-only recent credit ledger.
+- `api/assets/upload-url.ts` and `api/assets/finalize.ts`: owner-scoped signed upload and server-side metadata verification for private Supabase Storage (8 MB image limit).
+- `api/assets/index.ts`: owner-scoped listing of finalized assets only.
 - `api/generations/index.ts` and `api/generations/[id].ts`: owner-scoped job history/status; creation remains fail-closed until provider, pricing, durable queue, and integration tests are verified.
 - `api/admin/overview.ts`: database-backed admin metrics, restricted to the server-resolved admin role.
 - `api/admin/credits/grant.ts`: audited, idempotent admin-only credit grants.
 - `docs/ADMIN_BOOTSTRAP.md`: secure manual first-admin provisioning procedure.
-- `api/me.ts`: authenticated profile and wallet snapshot.
 - `tests/auth-contracts.test.ts`: bearer-token and role authorization unit tests.
 - `.github/workflows/sam-ai-video-checks.yml`: CI typecheck and unit-test workflow.
 - Project records retain aspect ratio, duration, quality preset, and feature toggles.
@@ -62,7 +61,7 @@ Manual browser test checklist: see `workspace-tests.md`.
 
 ## Verified limitations
 - The interface is a prototype; no real text-to-video, image-to-video, Arabic TTS, lip-sync, subtitle rendering, music mixing, or MP4 export is connected.
-- Authentication, account creation, persistent projects, uploads to private storage, and admin authorization are scaffolded but require configured Supabase/PostgreSQL services and live integration tests.
+- Authentication, account provisioning, persistent projects, private uploads, and admin authorization have code paths but require configured Supabase/PostgreSQL services and live integration tests.
 - Payments, subscriptions, checkout, and payouts are not enabled. Transactional credit service primitives are present but are not exposed to clients and have not been integration-tested.
 - Social URLs already present on the landing page are retained as existing project configuration; other portal pages do not invent new social destinations.
 - No live browser/device QA or deployed preview has been performed in this repository workflow.
