@@ -2,11 +2,8 @@
 
 A static, responsive, trilingual (Arabic RTL / Turkish / English) front-end prototype plus a dependency-free local mock API.
 
-## Run the UI
-Open `index.html` in a modern browser. No build step or package installation is required.
-
-## Run the local mock API
-Requires Node.js 22 or newer:
+## Run the local studio + mock API
+Requires Node.js 22 or newer. No build step or package installation is required:
 
 ```bash
 cd backend
@@ -14,7 +11,9 @@ npm test
 npm start
 ```
 
-The API listens only on `127.0.0.1:8787` by default.
+Open `http://127.0.0.1:8787`. The local server serves the studio HTML/CSS/JS and the preview API from one origin, avoiding a separate static-server/CORS setup. It listens only on `127.0.0.1:8787` by default.
+
+The Generate button submits to the local mock API and displays the returned preview job ID. It does not call a video provider, upload the selected local image, create a real video, or charge credits. Opening `index.html` directly with `file://` will not connect to the API; use the local URL above.
 
 ### Local endpoints
 - `GET /api/v1/health` — reports `mode: local-mock` and `generationEnabled: false`.
