@@ -17,7 +17,7 @@ export function validateGeneration(input) {
     return { ok: false, code: "PROMPT_TOO_LONG" };
   }
   const aspectRatio = input.aspectRatio ?? "16:9";
-  const durationSeconds = Number(input.durationSeconds ?? 5);
+  const durationSeconds = input.durationSeconds ?? 5;
   const style = input.style ?? "cinematic";
   if (!["16:9", "9:16", "1:1"].includes(aspectRatio)) {
     return { ok: false, code: "UNSUPPORTED_ASPECT_RATIO" };
