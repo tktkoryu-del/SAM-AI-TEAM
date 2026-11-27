@@ -1,4 +1,5 @@
 import { withTransaction } from "../db";
+import { calculateGenerationSettlement } from "./settlement";
 
 export interface ReserveGenerationInput {
   userId: string;
@@ -62,9 +63,9 @@ export async function settleGeneration(input: {
     if (!job) throw new Error("JOB_NOT_FOUND");
     if (["succeeded","failed","cancelled"].includes(job.status)) return { status: job.status, replayed: true };
     const reserved = BigInt(job.reserved_credits);
-    const actual = input.outcome === "succeeded" ? (input.actualCredits ?? reserved) : 0n;
-    if (actual < 0n || actual > reserved) throw new Error("INVALID_ACTUAL_CREDITS");
-    const refund = reserved - actual;
+    const settlement = calculateGenerationSettlement({ reservedCredits: reserved, outcome: input.outcome, actualCredits: input.actualCredits });
+    const actual = settlement.actualCredits;
+    const refund = settlement.refundedCredits;
     const wallet = await client.query("SELECT reserved_credits FROM wallets WHERE user_id=$1 FOR UPDATE",[input.userId]);
     if (!wallet.rows[0] || BigInt(wallet.rows[0].reserved_credits) < reserved) throw new Error("RESERVATION_INVARIANT_FAILED");
     await client.query(
