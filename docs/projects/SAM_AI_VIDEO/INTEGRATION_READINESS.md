@@ -35,3 +35,15 @@ A deployable application project and a hosting target must be configured. No pub
 - Added `database/002_job_audit_and_usage.sql` as a reviewed design migration for append-only generation job events and deduplicated provider usage observations.
 - Added the composite `generation_jobs(id, user_id)` unique key required to enforce user/job ownership in the event table.
 - These SQL files remain design artifacts; no database instance was provisioned and no migration was applied.
+
+
+## Follow-up verification — 2026-11-27
+- GitHub Actions run `46035843545` completed with conclusion `success` on commit `bc59958686bafb9fca47b32ad39e1216d11dbef8`.
+- The run executed client JavaScript syntax checks, UI smoke tests, backend syntax checks, backend API tests, and completed all steps successfully.
+- The connected Vercel account returned zero projects when queried again.
+- The connected Runway Dev account returned zero owned Public API projects when queried again.
+- Render exposed one workspace named `Mohammad's workspace`. Its services were not inspected because the workspace must first be explicitly selected by the owner; no resources were created or changed.
+- The feature branch remains `sam-ai-video-foundation`; the repository default branch was not modified in this follow-up.
+
+## Current next gate
+Before inspecting Render services or creating any hosted resource, the owner must explicitly confirm which Render workspace may be used. Until then, continue only with branch-local code, documentation, and automated tests.
