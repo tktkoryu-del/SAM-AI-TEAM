@@ -19,6 +19,7 @@ These are contracts for the next backend phase. They are not deployed endpoints.
 | POST | /api/webhooks/video/:provider | provider signature | Verify signature and process idempotently |
 | POST | /api/webhooks/payments/:provider | provider signature | Verify signature and process idempotently |
 | GET | /api/admin/overview | admin | Aggregate operational and financial metrics |
+| POST | /api/admin/credits/grant | admin | Audited, idempotent internal credit grant |
 
 ## Wallet invariants
 1. Credits are integer units; currency is integer minor units.
@@ -37,4 +38,4 @@ These are contracts for the next backend phase. They are not deployed endpoints.
 - Select an eligible payment provider and verify webhook signatures.
 - Add rate limits, abuse controls, retention policy, and operational alerts.
 
-No authentication provider, database, payment provider, or video provider is active in this scaffold.
+Code-level Supabase JWT verification and PostgreSQL-backed owner/admin authorization are implemented, but no live authentication project or database is configured in this repository workflow. No payment provider or video provider is active.
