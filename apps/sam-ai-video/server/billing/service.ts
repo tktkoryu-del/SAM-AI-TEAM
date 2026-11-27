@@ -90,12 +90,12 @@ export async function settleGeneration(input: {
     );
     if (refund > 0n) await client.query(
       `INSERT INTO credit_ledger (user_id,job_id,entry_type,amount,reserved_delta,idempotency_key,note)
-       VALUES ($1,$2,'refund',$3,$4,$5,'Unused generation credits returned') ON CONFLICT (idempotency_key) DO NOTHING`,
+       VALUES ($1,$2,'refund',$3,$4,$5,'Unused generation credits returned')`,
       [input.userId,input.jobId,refund.toString(),(-refund).toString(),"refund:"+input.idempotencyKey],
     );
     if (actual > 0n) await client.query(
       `INSERT INTO credit_ledger (user_id,job_id,entry_type,amount,reserved_delta,idempotency_key,note)
-       VALUES ($1,$2,'capture',$3,$4,$5,'Generation credits consumed') ON CONFLICT (idempotency_key) DO NOTHING`,
+       VALUES ($1,$2,'capture',$3,$4,$5,'Generation credits consumed')`,
       [input.userId,input.jobId,"0",(-actual).toString(),"capture:"+input.idempotencyKey],
     );
     await client.query(
