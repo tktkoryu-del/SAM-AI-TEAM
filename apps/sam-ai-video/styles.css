@@ -4,3 +4,11 @@
 body[dir="ltr"]{font-family:'DM Sans','IBM Plex Sans Arabic',sans-serif}body[dir="ltr"] .upload-action,body[dir="ltr"] .image-preview button{margin-left:auto;margin-right:0}body[dir="ltr"] .plan-card ul{padding-left:18px;padding-right:0}
 @media(max-width:800px){.nav{display:none}.hero{grid-template-columns:1fr;padding-top:65px;gap:25px}.hero-art{height:340px;grid-row:1}.hero-copy{grid-row:2}.hero h1{font-size:55px}.section-heading{align-items:start;gap:15px;flex-direction:column}.studio-panel{grid-template-columns:1fr}.studio-preview{min-height:300px}.plans{grid-template-columns:1fr;gap:15px}.footer{flex-wrap:wrap}.socials{order:3;width:100%}}
 @media(max-width:480px){.topbar{padding:0 16px;height:70px}.brand{font-size:12px}.top-actions{gap:8px}.button-small{padding:9px 11px}.hero,.section{padding-left:17px;padding-right:17px}.hero{padding-top:35px}.hero-art{height:290px}.frame-scene{height:180px}.frame-card{width:85%}.hero h1{font-size:48px}.hero-sub{font-size:14px}.options-row{grid-template-columns:1fr}.option{padding:9px}.steps{grid-template-columns:1fr}.section h2{font-size:35px}.status-pill{font-size:9px}.studio-panel{padding:9px}.studio-form{padding:9px}.footer{padding-left:17px;padding-right:17px}}
+
+/* Persistent social links: visible on desktop and mobile without covering the studio controls. */
+.social-dock{position:fixed;right:18px;bottom:18px;z-index:4;display:flex;align-items:center;gap:7px;padding:7px;border:1px solid #ffffff20;border-radius:16px;background:#101629eF;box-shadow:0 12px 36px #0006;backdrop-filter:blur(14px)}
+.social-dock a{display:flex;align-items:center;gap:7px;min-height:34px;padding:0 10px;border-radius:10px;color:#dce4f7;font-size:11px;transition:background .2s,color .2s}
+.social-dock a:hover,.social-dock a:focus-visible{background:#8274ff2b;color:#fff;outline:2px solid #9a8cff;outline-offset:2px}
+.social-dock a span{display:grid;place-items:center;width:19px;height:19px;border-radius:6px;background:#ffffff12;font:700 14px 'DM Sans',sans-serif}
+.social-dock a small{font-size:10px}
+@media(max-width:600px){.social-dock{right:10px;left:10px;bottom:10px;justify-content:center;gap:3px;padding:6px}.social-dock a{flex:1;justify-content:center;padding:0 5px}.social-dock a small{font-size:9px}.toast{bottom:66px}}
