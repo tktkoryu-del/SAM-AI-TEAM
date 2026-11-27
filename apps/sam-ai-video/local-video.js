@@ -48,6 +48,11 @@
         const lineH=Math.round(height*.075);
         lines.forEach((line,i)=>ctx.fillText(line,width/2,y+(i-(lines.length-1)/2)*lineH,width*.76));
         ctx.globalAlpha=1;ctx.fillStyle="rgba(255,255,255,.78)";ctx.font="500 "+Math.round(height*.023)+"px Arial";ctx.fillText("فكرة تتحول إلى مشهد",width/2,height*.74);
+        const caption=lines[Math.min(lines.length-1,Math.floor(t*lines.length))]||"";
+        ctx.font="700 "+Math.round(height*.034)+"px Arial";
+        const captionWidth=Math.min(width*.82,ctx.measureText(caption).width+48);
+        ctx.fillStyle="rgba(0,0,0,.62)";ctx.fillRect((width-captionWidth)/2,height*.875,captionWidth,height*.07);
+        ctx.fillStyle="#fff";ctx.textAlign="center";ctx.fillText(caption,width/2,height*.922,captionWidth-24);
         ctx.fillStyle="rgba(255,255,255,.2)";ctx.fillRect(inset,height*.84,width-2*inset,8);ctx.fillStyle="#d9b4ff";ctx.fillRect(inset,height*.84,(width-2*inset)*t,8);
       };
       draw(0);
