@@ -32,7 +32,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
    const code=error instanceof Error?error.message:"provider_submit_failed";
    await getPool().query("UPDATE generation_jobs SET status='failed',failure_code=$1,completed_at=now() WHERE id=$2 AND user_id=$3",[code,id,user.id]);
    if(code==="duration_not_supported")return res.status(422).json({error:code});
-   return res.status(code==="VIDEO_PROVIDER_NOT_CONFIGURED"?503:502).json({error:code==="provider_rate_limited"?"provider_rate_limited":"provider_submit_failed",creditsCharged:0});
+   return res.status(code==="VIDEO_PROVIDER_NOT_CONFIGURED"?503:502).json({error:code==="provider_rate_limited"?"provider_rate_limited":code==="provider_queue_full"?"provider_queue_full":"provider_submit_failed",creditsCharged:0});
   }
  }catch(error){const code=error instanceof Error?error.message:"internal_error";return res.status(code==="DATABASE_NOT_CONFIGURED"?503:500).json({error:code==="DATABASE_NOT_CONFIGURED"?"database_not_configured":"internal_error"});}
 }
