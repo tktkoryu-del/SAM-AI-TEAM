@@ -15,17 +15,18 @@ export async function reserveGeneration(input: ReserveGenerationInput) {
   if (!input.idempotencyKey.trim() || input.idempotencyKey.length > 128) throw new Error("INVALID_IDEMPOTENCY_KEY");
 
   return withTransaction(async client => {
-    const existing = await client.query(
-      "SELECT id, status, reserved_credits FROM generation_jobs WHERE user_id=$1 AND idempotency_key=$2",
-      [input.userId, input.idempotencyKey],
-    );
-    if (existing.rows[0]) return { job: existing.rows[0], replayed: true };
-
     const wallet = await client.query(
       "SELECT available_credits FROM wallets WHERE user_id=$1 FOR UPDATE",
       [input.userId],
     );
     if (!wallet.rows[0]) throw new Error("WALLET_NOT_FOUND");
+
+    // Serialize requests per wallet before checking the idempotency key.
+    const existing = await client.query(
+      "SELECT id, status, reserved_credits FROM generation_jobs WHERE user_id=$1 AND idempotency_key=$2",
+      [input.userId, input.idempotencyKey],
+    );
+    if (existing.rows[0]) return { job: existing.rows[0], replayed: true };
     if (BigInt(wallet.rows[0].available_credits) < input.reservedCredits) throw new Error("INSUFFICIENT_CREDITS");
 
     await client.query(
