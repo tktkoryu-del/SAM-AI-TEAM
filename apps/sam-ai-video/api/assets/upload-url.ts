@@ -39,7 +39,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       "INSERT INTO assets (user_id, storage_key, mime_type, byte_size, visibility, upload_status) VALUES ($1,$2,$3,$4,'private','pending') RETURNING id",
       [user.id, bucket + "/" + key, mime, size],
     );
-    const path = signedUrl.startsWith("http") ? signedUrl : base + signedUrl;
+    const path = signedUrl.startsWith("http") ? signedUrl : base + (signedUrl.startsWith("/storage/v1/") ? signedUrl : "/storage/v1" + (signedUrl.startsWith("/") ? signedUrl : "/" + signedUrl));
     return res.status(201).json({ assetId: inserted.rows[0].id, uploadUrl: path, token: signed.token || null, storageKey: key, expiresInSeconds: 7200 });
   } catch (error) {
     const code = error instanceof Error ? error.message : "internal_error";
