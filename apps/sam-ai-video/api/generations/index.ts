@@ -25,7 +25,15 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
    [id,user.id,AGNES_MODEL,parsed.value.prompt,parsed.value.duration,parsed.value.aspectRatio],
   );
   try{
-   const providerTask=await submitAgnesVideo(parsed.value);
+   let firstFrameDataUrl: string | undefined;
+   if (parsed.value.imageAssetId) {
+    const image = await getPool().query("SELECT mime_type,content_bytes FROM assets WHERE id=$1 AND user_id=$2 AND visibility='private' AND upload_status='ready'",[parsed.value.imageAssetId,user.id]);
+    const asset = image.rows[0];
+    if (!asset || !asset.content_bytes || !["image/jpeg","image/png","image/webp"].includes(String(asset.mime_type))) return res.status(400).json({error:"reference_image_not_found"});
+    if (asset.content_bytes.length > 8 * 1024 * 1024) return res.status(413).json({error:"reference_image_too_large"});
+    firstFrameDataUrl = "data:" + String(asset.mime_type) + ";base64," + Buffer.from(asset.content_bytes).toString("base64");
+   }
+   const providerTask=await submitAgnesVideo({...parsed.value,firstFrameDataUrl});
    await getPool().query("UPDATE generation_jobs SET provider_task_id=$1,status='running' WHERE id=$2 AND user_id=$3",[providerTask,id,user.id]);
    return res.status(202).json({job:{id,status:"running",provider:"agnes",model:AGNES_MODEL},creditsCharged:0});
   }catch(error){
