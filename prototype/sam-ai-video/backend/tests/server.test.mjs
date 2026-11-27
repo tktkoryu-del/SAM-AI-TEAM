@@ -669,3 +669,30 @@ test("generation workflow persists only safe durable HTTPS output URLs", async (
   });
   assert.equal(done.job.outputUrl, "https://storage.example.test/alice/out.mp4");
 });
+
+
+test("fal webhook verifier authenticates raw body with Ed25519 and enforces freshness", async () => {
+  const { createHash, generateKeyPairSync, sign } = await import("node:crypto");
+  const { verifyFalWebhook } = await import("../src/server.mjs");
+  const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+  const der = publicKey.export({ format: "der", type: "spki" });
+  const jwk = { x: der.subarray(-32).toString("base64url") };
+  const rawBody = Buffer.from('{"request_id":"req-1","status":"OK"}', "utf8");
+  const requestId = "req-1";
+  const userId = "sam-user";
+  const timestamp = "1795800000";
+  const bodyHash = createHash("sha256").update(rawBody).digest("hex");
+  const message = Buffer.from([requestId, userId, timestamp, bodyHash].join("\\n"), "utf8");
+  const signature = sign(null, message, privateKey).toString("hex");
+  const headers = {
+    "X-Fal-Webhook-Request-Id": requestId,
+    "X-Fal-Webhook-User-Id": userId,
+    "X-Fal-Webhook-Timestamp": timestamp,
+    "X-Fal-Webhook-Signature": signature
+  };
+  const valid = verifyFalWebhook({ headers, rawBody, publicKeys: [jwk], nowSeconds: 1795800000 });
+  assert.deepEqual(valid, { ok: true, requestId, userId, timestamp: 1795800000 });
+  assert.equal(verifyFalWebhook({ headers, rawBody: Buffer.from("tampered"), publicKeys: [jwk], nowSeconds: 1795800000 }).reason, "signature_mismatch");
+  assert.equal(verifyFalWebhook({ headers, rawBody, publicKeys: [jwk], nowSeconds: 1795800400 }).reason, "stale_timestamp");
+  assert.equal(verifyFalWebhook({ headers: {}, rawBody, publicKeys: [jwk] }).reason, "missing_signature_headers");
+});
