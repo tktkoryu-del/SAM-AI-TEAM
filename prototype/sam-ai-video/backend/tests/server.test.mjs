@@ -60,3 +60,53 @@ test("generation route requires an idempotency key", async t => {
   assert.equal(response.status, 400);
   assert.equal((await response.json()).error.code, "IDEMPOTENCY_KEY_REQUIRED");
 });
+
+
+test("idempotency key cannot be reused with a different payload", async t => {
+  const server = createApiServer();
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const url = `http://127.0.0.1:${server.address().port}/api/v1/generations`;
+  const send = prompt => fetch(url, {
+    method: "POST",
+    headers: { "content-type": "application/json", "idempotency-key": "same-key-0001" },
+    body: JSON.stringify({ prompt })
+  });
+  assert.equal((await send("A quiet forest")).status, 202);
+  const conflict = await send("A busy city");
+  assert.equal(conflict.status, 409);
+  assert.equal((await conflict.json()).error.code, "IDEMPOTENCY_KEY_REUSED");
+});
+
+test("generation job can be retrieved by its returned id", async t => {
+  const server = createApiServer();
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const created = await fetch(`${base}/api/v1/generations`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "idempotency-key": "retrieve-key-01" },
+    body: JSON.stringify({ prompt: "A mountain sunrise" })
+  });
+  const { job } = await created.json();
+  const fetched = await fetch(`${base}/api/v1/generations/${job.id}`);
+  assert.equal(fetched.status, 200);
+  assert.equal((await fetched.json()).job.id, job.id);
+});
+
+test("invalid JSON and unknown routes return safe errors", async t => {
+  const server = createApiServer();
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const invalid = await fetch(`${base}/api/v1/generations`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "idempotency-key": "invalid-json-01" },
+    body: "{"
+  });
+  assert.equal(invalid.status, 400);
+  assert.equal((await invalid.json()).error.code, "INVALID_JSON");
+  const missing = await fetch(`${base}/not-a-route`);
+  assert.equal(missing.status, 404);
+  assert.equal((await missing.json()).error.code, "NOT_FOUND");
+});
