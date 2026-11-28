@@ -63,6 +63,10 @@
       status.textContent=configured?t.providerReady:t.providerMissing;
       status.dataset.state=configured?"ready":"needs-key";
       status.title=configured?("The server has a configured "+String(config.videoProvider||"video")+" provider."):"A server-side FAL_KEY or Agnes key is required. Never place provider keys in browser code.";
+      const notice=$("providerUnavailableNotice");
+      if(notice)notice.hidden=configured;
+      const mediaPanel=$("aiMediaPanel");
+      if(mediaPanel)mediaPanel.hidden=!configured;
     }catch{status.textContent=(copy[language]||copy.ar).providerUnknown;status.dataset.state="unknown";}
   }
   const cycle = () => { language = language==="ar"?"tr":language==="tr"?"en":"ar"; localStorage.setItem(languageKey,language); applyLanguage(); };
