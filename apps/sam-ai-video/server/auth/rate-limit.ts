@@ -13,7 +13,7 @@ export async function consumeRateLimit(key: string, limit: number, windowMs: num
   const keyHash = createHash("sha256").update(key).digest("hex");
   const result = await getPool().query<{ attempts: number | string }>(
     `INSERT INTO auth_rate_limits (key_hash, attempts, window_started_at, expires_at)
-     VALUES ($1, 1, now(), now() + ($3::bigint * interval '1 millisecond'))
+     VALUES ($1, 1, now(), now() + ($2::bigint * interval '1 millisecond'))
      ON CONFLICT (key_hash) DO UPDATE SET
        attempts = CASE
          WHEN auth_rate_limits.expires_at <= now() THEN 1
@@ -25,11 +25,11 @@ export async function consumeRateLimit(key: string, limit: number, windowMs: num
        END,
        expires_at = CASE
          WHEN auth_rate_limits.expires_at <= now()
-           THEN now() + ($3::bigint * interval '1 millisecond')
+           THEN now() + ($2::bigint * interval '1 millisecond')
          ELSE auth_rate_limits.expires_at
        END
      RETURNING attempts`,
-    [keyHash, limit, windowMs],
+    [keyHash, windowMs],
   );
 
   // Bound stale-row cleanup so auth requests do not trigger unbounded work.
