@@ -17,11 +17,14 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
   const falVideoConfigured = selectedProvider === "fal" && falCredentialsConfigured;
   const agnesConfigured = selectedProvider === "agnes" && Boolean(process.env.AGNES_API_KEY);
   const google = googleVideoReadiness();
-  const kie = kieVideoReadiness();\n  const heygen = heygenVideoReadiness();
+  const kie = kieVideoReadiness();
+  const heygen = heygenVideoReadiness();
   const googleConfigured = selectedProvider === "google" && google.configured;
   const googleEnabled = selectedProvider === "google" && google.enabled;
   const kieConfigured = selectedProvider === "kie" && kie.configured;
-  const kieEnabled = selectedProvider === "kie" && kie.enabled;\n  const heygenConfigured = selectedProvider === "heygen" && heygen.configured;\n  const heygenEnabled = selectedProvider === "heygen" && heygen.enabled;
+  const kieEnabled = selectedProvider === "kie" && kie.enabled;
+  const heygenConfigured = selectedProvider === "heygen" && heygen.configured;
+  const heygenEnabled = selectedProvider === "heygen" && heygen.enabled;
   const videoProviderCredentialsConfigured = falVideoConfigured || agnesConfigured || googleConfigured || kieConfigured || heygenConfigured;
   const videoProviderConfigured = googleEnabled || kieEnabled && kieConfigured || heygenEnabled || (videoProviderCredentialsConfigured && videoGenerationApproved());
   const iyzicoConfigured = Boolean(process.env.IYZI_API_KEY && process.env.IYZI_SECRET_KEY && process.env.IYZI_BASE_URL);
@@ -47,7 +50,8 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
       videoGeneration: videoProviderConfigured,
       payments: false,
       mediaPipelineConfigured: falMediaEnabled,
-      kieVideoGeneration: videoProviderConfigured && selectedProvider === "kie",\n      heygenVideoGeneration: videoProviderConfigured && selectedProvider === "heygen",
+      kieVideoGeneration: videoProviderConfigured && selectedProvider === "kie",
+      heygenVideoGeneration: videoProviderConfigured && selectedProvider === "heygen",
       arabicTts: falMediaEnabled,
       lipSync: falMediaEnabled,
       musicGeneration: falMediaEnabled,
