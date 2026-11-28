@@ -17,6 +17,12 @@ describe("Agnes video adapter",()=>{
   const body=JSON.parse(fetchMock.mock.calls[0][1].body);
   expect(body).toMatchObject({mode:"keyframe",first_frame:"data:image/png;base64,aGVsbG8=",seconds:"8",aspect_ratio:"9:16"});
  });
+ it("does not submit paid work when approval flags are absent",async()=>{
+  vi.stubEnv("VIDEO_GENERATION_ENABLED","false");
+  vi.stubEnv("VIDEO_GENERATION_BILLING_APPROVED","false");
+  await expect(submitAgnesVideo({prompt:"scene",duration:8,aspectRatio:"16:9"})).rejects.toThrow("VIDEO_GENERATION_REQUIRES_FINAL_APPROVAL");
+  expect(fetchMock).not.toHaveBeenCalled();
+ });
  it("polls with model_name and reads completed video URL",async()=>{
   fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({status:"completed",progress:100,video_url:"https://cdn.agnes-ai.com/video.mp4"}),{status:200}));
   const result=await pollAgnesVideo("task-123");
