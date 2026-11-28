@@ -3,6 +3,7 @@ import {randomUUID} from "node:crypto";
 import {requireUser} from "../../server/auth/require-user";
 import {getPool} from "../../server/db";
 import {submitFalMedia,pollFalMedia,type MediaKind,MEDIA_MODELS} from "../../server/generation/fal-media";
+import { falMediaApproved } from "../../server/generation/approval";
 const kinds=Object.keys(MEDIA_MODELS) as MediaKind[];
 let schemaReady:Promise<void>|null=null;
 async function ensureTable(){if(!schemaReady)schemaReady=getPool().query(`CREATE TABLE IF NOT EXISTS media_jobs(id uuid PRIMARY KEY,user_id uuid NOT NULL REFERENCES app_users(id),kind text NOT NULL CHECK(kind IN ('tts','lipsync','music','subtitles')),provider_task jsonb NOT NULL,status text NOT NULL DEFAULT 'queued',result jsonb,failure_code text,created_at timestamptz NOT NULL DEFAULT now(),completed_at timestamptz)`).then(()=>{}).catch(e=>{schemaReady=null;throw e});await schemaReady;}
@@ -12,6 +13,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
  try{
   const user=await requireUser(req,res);if(!user)return;await ensureTable();const pool=getPool();
   if(req.method==="POST"){
+   if(!falMediaApproved())return res.status(503).json({error:"MEDIA_GENERATION_REQUIRES_FINAL_APPROVAL",creditsCharged:0});
    const kind=String(req.body?.kind||"") as MediaKind;if(!kinds.includes(kind))return res.status(400).json({error:"invalid_media_kind",supported:kinds});
    const input=req.body?.input&&typeof req.body.input==="object"?req.body.input as Record<string,unknown>:{};
    const rate=await pool.query("SELECT count(*)::int AS count FROM media_jobs WHERE user_id=$1 AND created_at>now()-interval '1 minute'",[user.id]);
