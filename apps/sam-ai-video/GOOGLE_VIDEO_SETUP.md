@@ -29,7 +29,7 @@ The following configuration is intentionally NOT activated by this code change:
 
 - `GOOGLE_CLOUD_PROJECT`: Google Cloud project ID.
 - `GOOGLE_APPLICATION_CREDENTIALS_JSON`: service-account JSON stored as a secret.
-- `GOOGLE_VIDEO_LOCATION=us-central1`.
+- Region is pinned to `us-central1` in the server adapter (the documented Veo region).
 - `GOOGLE_VIDEO_MODEL=veo-3.1-generate-001` (optional).
 - `GOOGLE_VIDEO_CREDITS_PER_SECOND`: owner-approved SAM credit reservation rate; must be a positive integer.
 - `VIDEO_PROVIDER=google`: select Veo for new generation jobs.
