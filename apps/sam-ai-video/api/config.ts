@@ -26,6 +26,8 @@ export default function handler(_req: VercelRequest, res: VercelResponse) {
     videoProviderCredentialsConfigured: agnesConfigured || falVideoConfigured || (selectedProvider === "google" && google.configured) || (selectedProvider === "kie" && kie.configured),
     videoProvider: selectedProvider,
     videoProviderModel: selectedProvider === "kie" ? kie.model : selectedProvider === "google" ? google.model : null,
+    kieConfigured: kie.configured,
+    kieEnabled: kie.enabled,
     mediaProviderConfigured: falMediaReady,
     mediaProviderCredentialsConfigured: falConfigured,
     paymentsConfigured: false,
