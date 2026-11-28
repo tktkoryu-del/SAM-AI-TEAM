@@ -1,4 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("google-auth-library", () => ({
+  GoogleAuth: class {
+    constructor(_options: unknown) {}
+    async getClient() {
+      return { getAccessToken: async () => ({ token: "test-oauth-token" }) };
+    }
+  },
+}));
 import { downloadGoogleVideo, googleVideoReadiness, submitGoogleVideo } from "./google";
 
 describe("Google Gemini Omni provider safety", () => {
@@ -44,6 +53,36 @@ describe("Google Gemini Omni provider safety", () => {
       aspectRatio: "16:9",
     })).rejects.toThrow("GOOGLE_VIDEO_REQUIRES_FINAL_APPROVAL");
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("submits a background video interaction using the documented request shape", async () => {
+    vi.stubEnv("GOOGLE_VIDEO_ENABLED", "true");
+    vi.stubEnv("GOOGLE_VIDEO_BILLING_APPROVED", "true");
+    vi.stubEnv("GOOGLE_CLOUD_PROJECT", "sam-video-project");
+    vi.stubEnv("GOOGLE_APPLICATION_CREDENTIALS_JSON", JSON.stringify({
+      type: "service_account",
+      project_id: "sam-video-project",
+      client_email: "sam@example.iam.gserviceaccount.com",
+      private_key: "not-used-by-mocked-auth",
+    }));
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ id: "interaction-123" }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { submitGoogleVideo } = await import("./google");
+    await expect(submitGoogleVideo({
+      prompt: "A cinematic scene",
+      duration: 8,
+      aspectRatio: "16:9",
+    })).resolves.toBe("interaction-123");
+    const [url, options] = fetchMock.mock.calls[0];
+    expect(url).toBe("https://aiplatform.googleapis.com/v1beta1/projects/sam-video-project/locations/global/interactions");
+    expect(options.headers.Authorization).toBe("Bearer test-oauth-token");
+    expect(JSON.parse(options.body)).toMatchObject({
+      model: "gemini-omni-1.2-flash",
+      background: true,
+      store: true,
+      input: [{ type: "text", text: "A cinematic scene" }],
+      response_format: [{ type: "video", delivery: "inline", aspect_ratio: "16:9", duration: "8s" }],
+    });
   });
 
   it("decodes inline MP4 output for private SAM storage", async () => {
