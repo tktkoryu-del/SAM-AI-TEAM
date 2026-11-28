@@ -11,12 +11,10 @@ export default function handler(_req: VercelRequest, res: VercelResponse) {
   const agnesConfigured = process.env.VIDEO_PROVIDER === "agnes" && Boolean(process.env.AGNES_API_KEY);
   const google = googleVideoReadiness();
   const googleReady = process.env.VIDEO_PROVIDER === "google" && google.enabled;
-  const selectedProvider = falConfigured ? "fal" : agnesConfigured ? "agnes" : googleReady ? "google" : null;
   return res.status(200).json({
     authConfigured: localAuth || Boolean(url && anonKey),
     authMode: localAuth ? "local" : "supabase",
     videoProviderConfigured: falConfigured || agnesConfigured || googleReady,
-    videoProvider: selectedProvider,
     mediaProviderConfigured: falConfigured,
     paymentsConfigured: false,
     supabaseUrl: url || null,
