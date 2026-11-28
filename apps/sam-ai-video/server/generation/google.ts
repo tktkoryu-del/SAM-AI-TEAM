@@ -179,7 +179,7 @@ export async function submitGoogleVideo(input: {
 }
 
 export async function pollGoogleVideo(operationName: string): Promise<GoogleVideoTask> {
-  const expectedPrefix = modelBase() + "/operations/";
+  const expectedPrefix = modelResource() + "/operations/";
   if (!operationName.startsWith(expectedPrefix) || operationName.length > 2048) {
     throw new Error("provider_task_id_invalid");
   }
