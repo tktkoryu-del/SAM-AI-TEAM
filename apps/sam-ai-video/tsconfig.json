@@ -8,8 +8,7 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "types": [
-      "node",
-      "@vercel/node"
+      "node"
     ]
   },
   "include": [
