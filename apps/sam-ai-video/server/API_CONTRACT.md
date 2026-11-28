@@ -5,7 +5,7 @@ This document describes the current development-branch implementation. A route b
 ## Identity and authorization
 
 - Local account registration and login are implemented under `/api/auth/register` and `/api/auth/login`.
-- Both endpoints use atomic PostgreSQL-backed fixed-window rate limits shared across serverless instances: registration allows 5 attempts and login allows 10 attempts per client IP per 15 minutes. Rate-limit keys are stored as SHA-256 digests; expired rows are pruned in bounded batches.
+- Both endpoints use atomic PostgreSQL-backed fixed-window rate limits shared across serverless instances: registration allows 5 attempts and login allows 10 attempts per client IP per 15 minutes. On Vercel, the client IP is read from the edge-provided `x-real-ip` header and validated; arbitrary `x-forwarded-for` input is not trusted. Rate-limit keys are stored as SHA-256 digests; expired rows are pruned in bounded batches.
 - Authenticated API handlers resolve the caller through the verified bearer token and the server-side user record. Client-supplied user IDs, roles, and balances are not authoritative.
 - Local authentication is not an email-verification flow: registration/login responses currently report `emailVerified: false`. Do not treat this mode as production identity assurance without an explicit account verification policy.
 - Admin authorization is server-side and deny-by-default. The first administrator must be provisioned through `docs/ADMIN_BOOTSTRAP.md`.
@@ -68,7 +68,7 @@ These are CI checks against an ephemeral PostgreSQL test database. They do not p
 - Connect a dedicated non-production PostgreSQL database to a development/staging service and verify connectivity without touching production data.
 - Run migrations and authenticated account/project/wallet/asset smoke tests against that isolated staging service.
 - Decide and implement the production identity policy, including email verification and account recovery; do not assume local email/password accounts are verified.
-- Complete browser/device QA, upload/download QA, trusted-proxy client-IP validation for auth rate limiting, retention policy, and security review.
+- Complete browser/device QA, upload/download QA, live verification of Vercel client-IP headers and any custom proxy topology for auth rate limiting, retention policy, and security review.
 - Verify video provider capabilities, actual rates, and budget before considering generation approval.
 - Implement and test signed provider/payment webhooks only when those integrations are explicitly selected and approved.
 
