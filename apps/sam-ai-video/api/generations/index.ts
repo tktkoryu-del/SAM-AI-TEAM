@@ -79,7 +79,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
    acceptedProviderTaskId=task;
    const persisted=await getPool().query("UPDATE generation_jobs SET provider_task_id=$1,status='running' WHERE id=$2 AND user_id=$3 AND status='queued'",[task,id,user.id]);
    if(persisted.rowCount!==1)throw new Error("provider_task_persistence_conflict");
-   return res.status(202).json({job:{id,status:"running"},creditsCharged:0,reservedCredits:reservedCredits.toString(),rateCardVersion:provider==="kie"?"kie-seedance-mini-v1":"agnes-free-v1"});
+   return res.status(202).json({job:{id,status:"running"},creditsCharged:0,reservedCredits:reservedCredits.toString(),rateCardVersion:provider==="kie"?(kieReadiness.freeTrialOnly?"kie-seedance-mini-free-trial-v1":"kie-seedance-mini-v1"):"agnes-free-v1"});
   }catch(error){
    const code=error instanceof Error?error.message:"provider_submit_failed";
    // Once the provider has accepted a task, never refund it as a failed
