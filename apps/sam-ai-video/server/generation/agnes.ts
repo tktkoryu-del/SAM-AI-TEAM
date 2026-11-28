@@ -1,3 +1,5 @@
+import { videoGenerationApproved } from "./approval";
+
 const BASE = (process.env.AGNES_API_BASE || "https://apihub.agnes-ai.com").replace(/\/$/, "");
 const MODEL = process.env.AGNES_VIDEO_MODEL || "agnes-video-2.5-flash";
 const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
@@ -6,6 +8,7 @@ export interface AgnesTask { id:string; status:"queued"|"running"|"succeeded"|"f
 function apiKey(){const key=process.env.AGNES_API_KEY;if(!key)throw new Error("VIDEO_PROVIDER_NOT_CONFIGURED");return key;}
 function headers(){return {Authorization:"Bearer "+apiKey(),"Content-Type":"application/json"};}
 export async function submitAgnesVideo(input:{prompt:string;duration:number;aspectRatio:string;firstFrameDataUrl?:string}):Promise<string>{
+ if(!videoGenerationApproved())throw new Error("VIDEO_GENERATION_REQUIRES_FINAL_APPROVAL");
  if(input.duration<4||input.duration>12)throw new Error("duration_not_supported");
  const response=await fetch(BASE+"/v1/videos",{method:"POST",headers:headers(),body:JSON.stringify({model:MODEL,prompt:input.prompt,mode:input.firstFrameDataUrl?"keyframe":"text",...(input.firstFrameDataUrl?{first_frame:input.firstFrameDataUrl}:{}),seconds:String(input.duration),size:"720P",aspect_ratio:input.aspectRatio}),signal:AbortSignal.timeout(30_000)});
  if(!response.ok){if(response.status===429)throw new Error("provider_rate_limited");if(response.status===503)throw new Error("provider_queue_full");throw new Error("provider_submit_failed");}
