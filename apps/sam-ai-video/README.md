@@ -77,3 +77,7 @@ Keep all provider keys server-side. Add the Agnes key as a Render secret before 
 - `plans.html` is now a dedicated responsive plans page. Creator and Studio prices are provisional proposals only; checkout remains disabled until merchant account credentials, subscription endpoints, signed webhooks, refunds/cancellations and end-to-end tests are complete.
 - iyzico is the researched Turkey-first recurring-payment candidate. The iyzico merchant account and subscription add-on are not connected. No payment or automatic renewal is enabled.
 - Live capability flags distinguish configured providers from features that are not implemented. TTS, lip sync, music generation and subtitle rendering are not yet connected to production APIs.
+
+
+## Explicit external provider approval gates
+External provider credentials alone must never permit paid execution. Before any video job using Agnes or fal, both server-only environment variables `VIDEO_GENERATION_ENABLED=true` and `VIDEO_GENERATION_BILLING_APPROVED=true` are required. Before any fal media job (Arabic TTS, lip sync, music, subtitles), both `FAL_MEDIA_ENABLED=true` and `FAL_MEDIA_BILLING_APPROVED=true` are required. These flags are intentionally not configured by this code change. Google video retains its separate `GOOGLE_VIDEO_ENABLED` and `GOOGLE_VIDEO_BILLING_APPROVED` gate. Health/config responses report approved capability separately from credentials. Do not set these flags until pricing, account ownership, and explicit operator approval are confirmed.
