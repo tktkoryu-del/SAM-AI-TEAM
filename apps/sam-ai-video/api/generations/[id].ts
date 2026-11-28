@@ -6,6 +6,7 @@ import { downloadAgnesVideo,pollAgnesVideo } from "../../server/generation/agnes
 import { downloadFalVideo,pollFalVideo,type FalTaskRef } from "../../server/generation/fal";
 import { downloadGoogleVideo,pollGoogleVideo } from "../../server/generation/google";
 import { downloadKieVideo, pollKieVideo } from "../../server/generation/kie";
+import { downloadHeygenVideo, pollHeygenVideo } from "../../server/generation/heygen";
 export default async function handler(req:VercelRequest,res:VercelResponse){
  res.setHeader("Cache-Control","no-store");
  if(req.method!=="GET"){res.setHeader("Allow","GET");return res.status(405).json({error:"method_not_allowed"});}
@@ -26,12 +27,12 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
      const ref=JSON.parse(String(job.provider_task_id)) as FalTaskRef;
      task=await pollFalVideo(ref);
     } else if(job.provider==="google")task=await pollGoogleVideo(String(job.provider_task_id));
-    else if(job.provider==="kie")task=await pollKieVideo(String(job.provider_task_id));
+    else if(job.provider==="kie")task=await pollKieVideo(String(job.provider_task_id));\n    else if(job.provider==="heygen")task=await pollHeygenVideo(String(job.provider_task_id));
     else throw new Error("unknown_video_provider");
     if(task.status==="failed")await pool.query("UPDATE generation_jobs SET status='failed',failure_code=$1,completed_at=now() WHERE id=$2 AND user_id=$3 AND status='running'",[task.error||"provider_generation_failed",id,user.id]);
     else if(task.status==="succeeded"&&!task.videoUrl&&!task.inlineData)await pool.query("UPDATE generation_jobs SET status='failed',failure_code='provider_output_missing',completed_at=now() WHERE id=$1 AND user_id=$2 AND status='running'",[id,user.id]);
     else if(task.status==="succeeded"&&(task.videoUrl||task.inlineData)){
-     const output=job.provider==="google"?await downloadGoogleVideo(String(task.inlineData)):job.provider==="fal"?await downloadFalVideo(String(task.videoUrl)):job.provider==="kie"?await downloadKieVideo(String(task.videoUrl)):await downloadAgnesVideo(String(task.videoUrl));
+     const output=job.provider==="google"?await downloadGoogleVideo(String(task.inlineData)):job.provider==="fal"?await downloadFalVideo(String(task.videoUrl)):job.provider==="kie"?await downloadKieVideo(String(task.videoUrl)):job.provider==="heygen"?await downloadHeygenVideo(String(task.videoUrl)):await downloadAgnesVideo(String(task.videoUrl));
      const assetId=randomUUID(),sha=createHash("sha256").update(output.bytes).digest("hex");
      await withTransaction(async client=>{
       // Serialize finalization per job: parallel poll requests must not create duplicate assets.
