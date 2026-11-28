@@ -52,7 +52,8 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
   }
   if(useFal&&firstFrameDataUrl)return res.status(422).json({error:"fal_reference_image_not_enabled",message:"مسار صورة إلى فيديو يحتاج رفعاً آمناً إلى مخزن مزوّد الفيديو؛ استخدم نصاً إلى فيديو حالياً."});
   if(useGoogle&&firstFrameDataUrl)return res.status(422).json({error:"google_reference_image_not_enabled",message:"مسار الصورة المرجعية إلى Google يحتاج تهيئة منفصلة؛ استخدم نصاً إلى فيديو حالياً."});
-  if(useKie&&firstFrameDataUrl)return res.status(422).json({error:"kie_reference_image_not_enabled",message:"مسار KIE الحالي يدعم نصاً إلى فيديو؛ دعم الصورة المرجعية يحتاج مسار رفع مستقل."});\n  if(useHeygen&&firstFrameDataUrl)return res.status(422).json({error:"heygen_reference_image_not_enabled",message:"تم تجهيز مسار النص إلى فيديو. ربط الصور المرجعية يحتاج رفعاً آمناً إلى HeyGen أولاً."});
+  if(useKie&&firstFrameDataUrl)return res.status(422).json({error:"kie_reference_image_not_enabled",message:"مسار KIE الحالي يدعم نصاً إلى فيديو؛ دعم الصورة المرجعية يحتاج مسار رفع مستقل."});
+  if(useHeygen&&firstFrameDataUrl)return res.status(422).json({error:"heygen_reference_image_not_enabled",message:"تم تجهيز مسار النص إلى فيديو. ربط الصور المرجعية يحتاج رفعاً آمناً إلى HeyGen أولاً."});
   const id=randomUUID(),selectedProvider=useHeygen?"heygen":useFal?"fal":useGoogle?"google":useKie?"kie":"agnes",model=useHeygen?"heygen-video-1":useFal?FAL_VIDEO_MODEL:useGoogle?GOOGLE_VIDEO_MODEL:useKie?KIE_VIDEO_MODEL:AGNES_MODEL;
   await getPool().query("INSERT INTO generation_jobs(id,user_id,provider,model,prompt,duration_seconds,aspect_ratio,status) VALUES($1,$2,$3,$4,$5,$6,$7,'queued')",[id,user.id,selectedProvider,model,parsed.value.prompt,parsed.value.duration,parsed.value.aspectRatio]);
   try{
