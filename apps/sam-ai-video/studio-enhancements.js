@@ -237,7 +237,8 @@
       const result=typeof job.result==="string"?JSON.parse(job.result):job.result;
       if(!result?.url)throw new Error("media_output_missing");
       const link=document.createElement("a");link.href=result.url;link.target="_blank";link.rel="noopener";link.textContent=label+" — فتح/تنزيل الملف";link.className="ref-primary";link.style.cssText="display:inline-flex;margin:10px;padding:10px 16px;border-radius:10px";
-      if(kind==="tts"){const audioField=$("generatedAudioUrl");if(audioField)audioField.value=result.url;}\n      if(mediaStatus)mediaStatus.replaceChildren(document.createTextNode("اكتمل "+label+" بنجاح. "),link);
+      if(kind==="tts"){const audioField=$("generatedAudioUrl");if(audioField)audioField.value=result.url}
+      if(mediaStatus)mediaStatus.replaceChildren(document.createTextNode("اكتمل "+label+" بنجاح. "),link);
     }catch(error){
       const code=error instanceof Error?error.message:"media_generation_failed";
       const messages={VIDEO_PROVIDER_NOT_CONFIGURED:"لم تتم إضافة FAL_KEY إلى خادم Render بعد.",provider_auth_failed:"مفتاح FAL_KEY غير صالح.",provider_billing_blocked:"رصيد مزوّد الفيديو غير كافٍ. لم يُنشأ الملف.",provider_generation_failed:"فشل المزوّد في إنشاء الملف.",media_output_missing:"لم يرجع المزوّد رابط ملف صالحاً.",media_generation_timeout:"انتهت مهلة الانتظار؛ افحص حالة المهمة قبل إعادة المحاولة."};
