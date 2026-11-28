@@ -2,8 +2,9 @@ import type { VercelRequest,VercelResponse } from "@vercel/node";
 import { createHash,randomUUID } from "node:crypto";
 import { requireUser } from "../../server/auth/require-user";
 import { getPool } from "../../server/db";
-const MIME=new Set(["image/jpeg","image/png","image/webp"]);
-const MAX=8*1024*1024;
+const MIME=new Set(["image/jpeg","image/png","image/webp","video/mp4"]);
+const MAX_IMAGE=8*1024*1024;
+const MAX_VIDEO=20*1024*1024;
 export default async function handler(req:VercelRequest,res:VercelResponse){
  res.setHeader("Cache-Control","no-store");
  if(req.method!=="POST"){res.setHeader("Allow","POST");return res.status(405).json({error:"method_not_allowed"});}
@@ -12,10 +13,11 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
   if(process.env.OBJECT_STORAGE_MODE!=="database")return res.status(503).json({error:"private_storage_not_configured"});
   const mime=typeof req.body?.contentType==="string"?req.body.contentType:"";
   const encoded=typeof req.body?.data==="string"?req.body.data:"";
-  if(!MIME.has(mime)||!encoded||encoded.length>Math.ceil(MAX*4/3)+8||!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded))return res.status(400).json({error:"invalid_upload"});
+  const max=mime==="video/mp4"?MAX_VIDEO:MAX_IMAGE;
+  if(!MIME.has(mime)||!encoded||encoded.length>Math.ceil(max*4/3)+8||!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded))return res.status(400).json({error:"invalid_upload"});
   const bytes=Buffer.from(encoded,"base64");
   if(bytes.toString("base64")!==encoded)return res.status(400).json({error:"invalid_upload"});
-  if(!bytes.length||bytes.length>MAX)return res.status(413).json({error:"file_too_large",maxBytes:MAX});
+  if(!bytes.length||bytes.length>max)return res.status(413).json({error:"file_too_large",maxBytes:max});
   const id=randomUUID(), key="db/"+user.id+"/"+id;
   const sha=createHash("sha256").update(bytes).digest("hex");
   await getPool().query(
