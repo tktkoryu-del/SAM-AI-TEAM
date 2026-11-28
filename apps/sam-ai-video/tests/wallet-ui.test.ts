@@ -4,19 +4,28 @@ import { describe, expect, it } from "vitest";
 
 const root = resolve(process.cwd());
 
-describe("wallet and rewards public copy", () => {
+describe("public landing page claims and onboarding", () => {
   const home = readFileSync(resolve(root, "index.html"), "utf8");
   const portal = readFileSync(resolve(root, "portal.js"), "utf8");
 
-  it("never presents a hard-coded wallet balance to visitors", () => {
-    expect(home).toContain("سجّل الدخول لعرض رصيدك الفعلي");
-    expect(home).not.toContain("<strong>120 رصيد</strong>");
+  it("labels 100K as a community ambition, not a verified user count", () => {
+    expect(home).toContain("هدف SAM الطموح");
+    expect(home).toContain("100K");
+    expect(home).not.toContain("100K مستخدم");
+    expect(home).toContain("لا ندّعي أرقام مستخدمين غير متحققة");
   });
 
-  it("does not promise a YouTube reward before verification is implemented", () => {
-    expect(home).toContain("التحقق من الاشتراك والمشاهدة ومنح الرصيد غير متصل بعد");
-    expect(home).toContain("قيد التجهيز");
-    expect(home).not.toContain("10 أرصدة مجانية");
+  it("uses the official SAM YouTube uploads playlist for the video showcase", () => {
+    expect(home).toContain("youtube-nocookie.com/embed/videoseries");
+    expect(home).toContain("UU87tsEh72BV5rn43txHZoXw");
+    expect(home).toContain("مكتبة فيديوهات SAM الرسمية");
+  });
+
+  it("provides a clear three-step onboarding guide", () => {
+    expect(home).toContain("كيف تستخدم SAM؟");
+    expect(home).toContain("أنشئ حسابك");
+    expect(home).toContain("اكتب وصفاً واضحاً");
+    expect(home).toContain("أنشئ واحفظ");
   });
 
   it("explains the one-time 50-credit welcome grant consistently with the backend", () => {
