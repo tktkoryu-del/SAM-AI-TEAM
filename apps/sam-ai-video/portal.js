@@ -15,7 +15,7 @@ if(page==="login") body+='<form class="portal-form" id="authForm"><label>الب�
 else if(page==="projects") body+='<p id="accountStatus" class="portal-note">جارٍ تحميل المشاريع…</p><form class="portal-form" id="createCloudProject"><label>اسم المشروع<input name="title" maxlength="80" required></label><label>وصف المشروع<textarea name="prompt" maxlength="2000" required></textarea></label><button class="primary" type="submit">حفظ في حسابي</button></form><div class="portal-grid" id="savedProjects"></div>';
 else if(page==="dashboard") body+='<p id="accountStatus" class="portal-note">جارٍ تحميل الحساب…</p><div id="accountDetails" class="portal-grid"></div><div class="portal-actions"><button id="logoutBtn" type="button">تسجيل الخروج</button></div><p class="portal-note">المسودات المحلية: <b id="dashboardProjectCount">0</b></p>';
 else body+='<div class="portal-grid">'+d.cards.map(x=>card(x[0],x[1])).join("")+'</div>';
-body+='<div class="portal-note">'+d.note+'</div><div class="portal-actions"><a class="primary" href="./index.html#studio">افتح الاستوديو</a><a href="./about.html">عن SAM AI TEAM</a></div>';
+body+='<div class="portal-note">'+d.note+'</div><div class="portal-actions"><a class="primary" href="./studio.html">افتح الاستوديو</a><a href="./about.html">عن SAM AI TEAM</a></div>';
 root.innerHTML=body;
 const socialDock=document.createElement("nav");
 socialDock.className="social-dock";
