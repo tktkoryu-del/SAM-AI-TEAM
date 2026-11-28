@@ -3,11 +3,19 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { getPool, resolveAppUser } from "../server/db";
 import { runMigrations } from "../server/migrate";
 import { reserveGeneration, settleGeneration } from "../server/billing/service";
+import { consumeRateLimit } from "../server/auth/rate-limit";
 
 describe.skipIf(!process.env.DATABASE_URL)("PostgreSQL wallet and generation transactions", () => {
   beforeAll(async () => {
     await runMigrations();
   }, 30_000);
+
+  it("enforces shared rate limits atomically across concurrent requests", async () => {
+    const key = "rate-limit-test-" + randomUUID();
+    const results = await Promise.all(Array.from({ length: 8 }, () => consumeRateLimit(key, 3, 60_000)));
+    expect(results.filter(Boolean)).toHaveLength(3);
+    expect(results.filter(value => !value)).toHaveLength(5);
+  });
 
   it("grants 50 welcome credits once and replays a reservation without double debit", async () => {
     const subject = "wallet-test-" + randomUUID();
