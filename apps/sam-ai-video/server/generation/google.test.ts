@@ -25,6 +25,16 @@ describe("Google Gemini Omni provider safety", () => {
     });
   });
 
+  it("does not throw when the credentials JSON is malformed", () => {
+    vi.stubEnv("GOOGLE_APPLICATION_CREDENTIALS_JSON", "{broken");
+    expect(googleVideoReadiness()).toMatchObject({
+      configured: false,
+      enabled: false,
+      projectConfigured: false,
+      credentialsConfigured: false,
+    });
+  });
+
   it("fails closed before making any provider request", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
