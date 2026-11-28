@@ -38,14 +38,14 @@
             const result=await api(mode==="signup"?"/api/auth/register":"/api/auth/login",null,{method:"POST",body:JSON.stringify({email,password:pass})});
             sessionStorage.setItem(tokenKey,result.accessToken);
             msg.textContent=mode==="signup"?"تم إنشاء حسابك. تنبيه: البريد لم يُتحقق منه عبر رسالة تأكيد.":"تم تسجيل الدخول.";
-            location.href="./dashboard.html";
+            const next=new URLSearchParams(location.search).get("next");location.href=next==="studio.html"?"./studio.html":"./dashboard.html";
           }catch(error){
             const messages={email_already_registered:"هذا البريد مسجل مسبقاً. سجّل الدخول بدلاً من إنشاء حساب.",invalid_credentials:"البريد أو كلمة المرور غير صحيحة.",weak_password:"اختر كلمة مرور من 10 أحرف على الأقل.",invalid_email:"تحقق من كتابة البريد الإلكتروني.",too_many_attempts:"محاولات كثيرة. انتظر 15 دقيقة ثم أعد المحاولة."};
             msg.textContent=messages[error.message]||"تعذر إتمام العملية. حاول لاحقاً.";
           }
         });
       }
-      if(token())location.href="./dashboard.html";
+      if(token()){const next=new URLSearchParams(location.search).get("next");location.href=next==="studio.html"?"./studio.html":"./dashboard.html";}
       if(status)status.textContent="الحسابات تعمل على خادم SAM. استخدم بريدك وكلمة مرور لا تقل عن 10 أحرف.";
       return;
     }
