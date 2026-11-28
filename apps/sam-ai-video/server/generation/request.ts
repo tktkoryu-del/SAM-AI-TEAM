@@ -1,5 +1,5 @@
 export const MAX_GENERATION_PROMPT_LENGTH = 2000;
-export const ALLOWED_GENERATION_DURATIONS = [5, 8, 10] as const;
+export const ALLOWED_GENERATION_DURATIONS = [4, 5, 6, 8, 10] as const;
 export const ALLOWED_GENERATION_ASPECT_RATIOS = ["16:9", "9:16", "1:1"] as const;
 
 export interface GenerationRequest {
