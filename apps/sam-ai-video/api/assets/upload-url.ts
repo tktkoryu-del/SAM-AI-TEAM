@@ -4,11 +4,12 @@ import { requireUser } from "../../server/auth/require-user";
 import { getPool } from "../../server/db";
 
 const ALLOWED: Record<string, string> = {
+  "video/mp4": "mp4",
   "image/jpeg": "jpg",
   "image/png": "png",
   "image/webp": "webp",
 };
-const MAX_BYTES = 8 * 1024 * 1024;
+const MAX_BYTES = 100 * 1024 * 1024;
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store");
