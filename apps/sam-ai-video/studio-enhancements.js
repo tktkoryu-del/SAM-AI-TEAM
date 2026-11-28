@@ -60,6 +60,14 @@
       if(!response.ok)throw new Error("config_unavailable");
       const config=await response.json(); const t=copy[language]||copy.ar;
       const configured=config.videoProviderConfigured===true;
+      const durationSelect=$("durationSeconds");
+      if(durationSelect && config.videoProvider==="kie" && config.kieVideo?.freeTrialOnly){
+        durationSelect.innerHTML='<option value="5">5 ثوانٍ — تجربة مجانية</option>';
+        durationSelect.value="5";
+        durationSelect.disabled=true;
+      } else if(durationSelect && durationSelect.dataset.samTrialLocked==="true"){
+        durationSelect.disabled=false;
+      }
       status.textContent=configured?t.providerReady:t.providerMissing;
       const veoStatus=$("samVeoReadiness"); if(veoStatus)veoStatus.textContent=configured?"خدمة الإنتاج جاهزة. ستظهر النتيجة في مكتبة مشاريعك.":"الخدمة غير مفعّلة حالياً؛ لم يتم إرسال طلب إنتاج أو تشغيل فوترة.";
       const providerMode=$( "videoProviderMode"); if(providerMode)providerMode.textContent=configured?"محرك الفيديو جاهز":"محرك الفيديو غير مهيأ";
