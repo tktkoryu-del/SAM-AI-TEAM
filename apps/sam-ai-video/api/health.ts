@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { getPool } from "../server/db";
+import { falMediaApproved, videoGenerationApproved } from "../server/generation/approval";
 
 export default async function handler(_req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store");
@@ -7,9 +8,12 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
   const databaseConfigured = Boolean(process.env.DATABASE_URL);
   const authenticationConfigured = (process.env.AUTH_MODE === "local" && Boolean(process.env.AUTH_JWT_SECRET && process.env.AUTH_JWT_SECRET.length >= 48)) || Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY && process.env.SUPABASE_SERVICE_ROLE_KEY);
   const storageConfigured = (process.env.OBJECT_STORAGE_MODE === "database" && databaseConfigured) || Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.OBJECT_STORAGE_BUCKET);
-  const falConfigured = Boolean(process.env.FAL_KEY);
+  const falCredentialsConfigured = Boolean(process.env.FAL_KEY);
+  const falMediaEnabled = falCredentialsConfigured && falMediaApproved();
+  const falVideoConfigured = process.env.VIDEO_PROVIDER === "fal" && falCredentialsConfigured;
   const agnesConfigured = process.env.VIDEO_PROVIDER === "agnes" && Boolean(process.env.AGNES_API_KEY);
-  const videoProviderConfigured = falConfigured || agnesConfigured;
+  const videoProviderCredentialsConfigured = falVideoConfigured || agnesConfigured;
+  const videoProviderConfigured = videoProviderCredentialsConfigured && videoGenerationApproved();
   const iyzicoConfigured = Boolean(process.env.IYZI_API_KEY && process.env.IYZI_SECRET_KEY && process.env.IYZI_BASE_URL);
   let databaseConnected = false;
   if (databaseConfigured) {
@@ -21,7 +25,9 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
     ok: true, service: "sam-ai-video-api", ready,
     readiness: {
       databaseConfigured, databaseConnected, authenticationConfigured, storageConfigured,
-      videoProviderConfigured, falConfigured, agnesConfigured,
+      videoProviderConfigured, videoProviderCredentialsConfigured,
+      videoGenerationApproved: videoGenerationApproved(),
+      falMediaEnabled, falCredentialsConfigured, agnesConfigured,
       paymentCredentialsConfigured: iyzicoConfigured,
       paymentsConfigured: false
     },
@@ -30,13 +36,13 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
       privateAssetStorage: databaseConnected && storageConfigured,
       videoGeneration: videoProviderConfigured,
       payments: false,
-      mediaPipelineConfigured: falConfigured,
-      arabicTts: falConfigured,
-      lipSync: falConfigured,
-      musicGeneration: falConfigured,
-      subtitleRendering: falConfigured,
+      mediaPipelineConfigured: falMediaEnabled,
+      arabicTts: falMediaEnabled,
+      lipSync: falMediaEnabled,
+      musicGeneration: falMediaEnabled,
+      subtitleRendering: falMediaEnabled,
       cloudProjects: databaseConnected && authenticationConfigured
     },
-    note: "Media APIs are wired to fal queue endpoints and require FAL_KEY plus provider credits. Readiness indicates credentials are configured, not that a paid generation has been executed. Payment operations remain disabled."
+    note: "External video and media generation require separate explicit enablement and billing approval flags in addition to server credentials. Readiness does not prove a live generation. Payment operations remain disabled."
   });
 }
