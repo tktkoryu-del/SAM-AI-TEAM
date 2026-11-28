@@ -134,12 +134,16 @@ async function readJson(response: Response): Promise<Record<string, unknown>> {
   }
 }
 
-function modelBase(): string {
+function modelResource(): string {
   const project = projectId();
   if (!project) throw new Error("GOOGLE_VIDEO_NOT_CONFIGURED");
-  return API_BASE + "/projects/" + encodeURIComponent(project) +
+  return "projects/" + encodeURIComponent(project) +
     "/locations/" + encodeURIComponent(LOCATION) +
     "/publishers/google/models/" + encodeURIComponent(MODEL);
+}
+
+function modelUrl(): string {
+  return API_BASE + "/" + modelResource();
 }
 
 export async function submitGoogleVideo(input: {
@@ -153,7 +157,7 @@ export async function submitGoogleVideo(input: {
   }
   if (![4, 6, 8].includes(input.duration)) throw new Error("duration_not_supported");
   if (!["16:9", "9:16"].includes(input.aspectRatio)) throw new Error("aspect_ratio_not_supported");
-  const response = await googleFetch(modelBase() + ":predictLongRunning", {
+  const response = await googleFetch(modelUrl() + ":predictLongRunning", {
     method: "POST",
     body: JSON.stringify({
       instances: [{ prompt: input.prompt }],
@@ -167,7 +171,7 @@ export async function submitGoogleVideo(input: {
   });
   const body = await readJson(response);
   const operation = typeof body.name === "string" ? body.name : "";
-  const expectedPrefix = modelBase() + "/operations/";
+  const expectedPrefix = modelResource() + "/operations/";
   if (!operation.startsWith(expectedPrefix) || operation.length > 2048) {
     throw new Error("GOOGLE_VIDEO_TASK_ID_MISSING");
   }
@@ -179,7 +183,7 @@ export async function pollGoogleVideo(operationName: string): Promise<GoogleVide
   if (!operationName.startsWith(expectedPrefix) || operationName.length > 2048) {
     throw new Error("provider_task_id_invalid");
   }
-  const response = await googleFetch(modelBase() + ":fetchPredictOperation", {
+  const response = await googleFetch(modelUrl() + ":fetchPredictOperation", {
     method: "POST",
     body: JSON.stringify({ operationName }),
     signal: AbortSignal.timeout(30_000),
