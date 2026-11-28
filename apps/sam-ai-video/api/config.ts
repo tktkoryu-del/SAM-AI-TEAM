@@ -33,7 +33,7 @@ export default function handler(_req: VercelRequest, res: VercelResponse) {
       model: google.model,
       billingApprovalRequired: true,
     },
-    paidVideoProvidersDisabled: !(googleReady || kieReady),
+    paidVideoProvidersDisabled: !(googleReady || (kieReady && !kie.freeTrialOnly)),
     mediaProviderConfigured: falMediaReady,
     mediaProviderCredentialsConfigured: falConfigured,
     paymentsConfigured: false,
