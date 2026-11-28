@@ -18,7 +18,7 @@ export default function handler(_req: VercelRequest, res: VercelResponse) {
   const googleConfigured = selectedProvider === "google" && google.configured;
   const googleReady = selectedProvider === "google" && google.enabled &&
     videoGenerationApproved() && Number(process.env.GOOGLE_VIDEO_CREDITS_PER_SECOND) > 0;
-  const kieReady = selectedProvider === "kie" && kie.enabled && videoGenerationApproved() && Number(process.env.KIE_VIDEO_CREDITS_PER_SECOND) > 0;
+  const kieReady = selectedProvider === "kie" && kie.enabled && (kie.freeTrialOnly || (videoGenerationApproved() && Number(process.env.KIE_VIDEO_CREDITS_PER_SECOND) > 0));
   const videoReady = (agnesConfigured && videoGenerationApproved()) || googleReady || kieReady;
   return res.status(200).json({
     authConfigured: localAuth || Boolean(url && anonKey),
@@ -26,7 +26,7 @@ export default function handler(_req: VercelRequest, res: VercelResponse) {
     videoProviderConfigured: videoReady,
     videoProviderCredentialsConfigured: agnesConfigured || googleConfigured || (selectedProvider === "kie" && kie.configured),
     videoProvider: selectedProvider,
-    kieVideo: { configured: kie.configured, enabled: kieReady, model: kie.model, billingApprovalRequired: true },
+    kieVideo: { configured: kie.configured, enabled: kieReady, model: kie.model, freeTrialOnly: kie.freeTrialOnly, billingApprovalRequired: !kie.freeTrialOnly },
     googleVeo: {
       configured: google.configured,
       enabled: googleReady,
