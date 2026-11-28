@@ -10,7 +10,7 @@ describe("parseGenerationRequest", () => {
   });
 
   it("accepts every supported duration and aspect ratio", () => {
-    for (const duration of [5, 8, 10]) {
+    for (const duration of [4, 5, 6, 8, 10]) {
       for (const aspectRatio of ["16:9", "9:16", "1:1"]) {
         expect(parseGenerationRequest({ prompt: "scene", duration, aspectRatio }).ok).toBe(true);
       }
@@ -26,7 +26,7 @@ describe("parseGenerationRequest", () => {
 
   it("rejects unsupported values without coercing strings or booleans", () => {
     expect(parseGenerationRequest({ prompt: "scene", duration: 30 })).toMatchObject({ ok: false, error: "unsupported_generation_options" });
-    expect(parseGenerationRequest({ prompt: "scene", duration: 6 })).toMatchObject({ ok: false, error: "unsupported_generation_options" });
+    expect(parseGenerationRequest({ prompt: "scene", duration: 7 })).toMatchObject({ ok: false, error: "unsupported_generation_options" });
     expect(parseGenerationRequest({ prompt: "scene", duration: "8" })).toMatchObject({ ok: false, error: "unsupported_generation_options" });
     expect(parseGenerationRequest({ prompt: "scene", duration: true })).toMatchObject({ ok: false, error: "unsupported_generation_options" });
     expect(parseGenerationRequest({ prompt: "scene", aspectRatio: "4:3" })).toMatchObject({ ok: false, error: "unsupported_generation_options" });
