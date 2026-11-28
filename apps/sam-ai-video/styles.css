@@ -540,3 +540,35 @@ textarea:focus{border-color:#a99cff9c;box-shadow:0 0 0 4px #a99cff12,inset 0 2px
  .reference-ui .ref-pills span{font-size:8px}
  .reference-ui .ref-side-nav a,.reference-ui .ref-side-nav a:not(.selected){font-size:8px}
 }
+
+
+/* 2026-11-28 hotfix: prevent the account rail from covering the studio.
+   The right rail is supplementary; hide it when the desktop content column
+   becomes too narrow, and give the editor the full remaining width. */
+@media (min-width:761px) and (max-width:1180px){
+  .reference-ui .ref-right{display:none!important}
+  .reference-ui .ref-main{
+    width:auto!important;
+    max-width:none!important;
+    margin:0 22px 0 205px!important;
+    padding:24px 0 56px!important;
+    gap:16px!important;
+  }
+  .reference-ui .ref-hero{min-height:190px;padding:26px 28px}
+  .reference-ui .ref-studio{padding:20px}
+  .reference-ui .ref-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .reference-ui .ref-actions{flex-wrap:wrap}
+}
+@media (min-width:1181px) and (max-width:1450px){
+  .reference-ui .ref-right{width:220px}
+  .reference-ui .ref-main{width:auto;max-width:none;margin-right:258px;margin-left:258px}
+}
+@media (min-width:761px) and (max-width:920px){
+  .reference-ui .ref-sidebar{left:10px;width:164px;padding:14px 9px}
+  .reference-ui .ref-main{margin-left:188px!important;margin-right:14px!important}
+  .reference-ui .ref-hero{padding:22px}
+  .reference-ui .ref-hero-copy h1{font-size:24px}
+  .reference-ui .ref-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .reference-ui .ref-actions{display:grid;grid-template-columns:1fr 1fr}
+  .reference-ui #generateBtn{grid-column:1/-1}
+}
