@@ -4,9 +4,7 @@ import { getPool, resolveAppUser } from "../server/db";
 import { runMigrations } from "../server/migrate";
 import { reserveGeneration, settleGeneration } from "../server/billing/service";
 
-if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required for database integration tests");
-
-describe("PostgreSQL wallet and generation transactions", () => {
+describe.skipIf(!process.env.DATABASE_URL)("PostgreSQL wallet and generation transactions", () => {
   beforeAll(async () => {
     await runMigrations();
   }, 30_000);
