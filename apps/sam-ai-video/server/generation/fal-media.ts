@@ -1,3 +1,5 @@
+import { falMediaApproved } from "./approval";
+
 const BASE="https://queue.fal.run";
 const ALLOWED_OUTPUT=["fal.media","fal.ai","storage.googleapis.com"];
 function apiKey(){const v=process.env.FAL_KEY;if(!v)throw new Error("VIDEO_PROVIDER_NOT_CONFIGURED");return v;}
@@ -31,6 +33,7 @@ export function mediaInput(kind:MediaKind,input:Record<string,unknown>){
  return {video_url:videoUrl,language:"ara",font_name:"Noto Sans Arabic",font_size:64,font_weight:"bold",font_color:"white",stroke_color:"black",stroke_width:3,position:"bottom",words_per_subtitle:5,enable_animation:true,highlight_color:"yellow"};
 }
 export async function submitFalMedia(kind:MediaKind,input:Record<string,unknown>){
+ if(!falMediaApproved())throw new Error("MEDIA_GENERATION_REQUIRES_FINAL_APPROVAL");
  const endpoint=MEDIA_MODELS[kind],response=await fetch(BASE+"/"+endpoint,{method:"POST",headers:{Authorization:"Key "+apiKey(),"Content-Type":"application/json"},body:JSON.stringify(mediaInput(kind,input)),signal:AbortSignal.timeout(30000)});
  if(!response.ok){if(response.status===401||response.status===403)throw new Error("provider_auth_failed");if(response.status===402)throw new Error("provider_billing_blocked");if(response.status===429)throw new Error("provider_rate_limited");throw new Error("provider_submit_failed");}
  const body=await response.json() as Record<string,unknown>;
