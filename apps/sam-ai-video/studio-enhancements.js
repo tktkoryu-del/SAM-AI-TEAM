@@ -194,7 +194,7 @@
     showGenerationMessage(language==="ar"?"جارٍ إنشاء الفيديو داخل SAM AI VIDEO…":"Creating your video inside SAM AI VIDEO…");
     try{
       const duration=Number($("durationSeconds")?.value||5),aspectRatio=$("aspectRatio")?.value||"16:9";
-      const submitted=await window.SAMAuth.api("/api/generations",token,{method:"POST",body:JSON.stringify({prompt,duration,aspectRatio,...(($( "generatedAudioUrl")?.value||"").trim()?{audioUrl:$( "generatedAudioUrl").value.trim()}:{})})});
+      const submitted=await window.SAMAuth.api("/api/generations",token,{method:"POST",body:JSON.stringify({prompt,duration,aspectRatio,idempotencyKey:crypto.randomUUID(),...(($( "generatedAudioUrl")?.value||"").trim()?{audioUrl:$( "generatedAudioUrl").value.trim()}:{})})});
       const jobId=submitted.job?.id;if(!jobId)throw new Error("invalid_job_response");
       let completed=null;
       for(let attempt=0;attempt<120;attempt++){
@@ -219,7 +219,7 @@
     }catch(error){
       const code=error instanceof Error?error.message:"generation_failed";
       const messages={
-        generation_provider_not_configured:"محرك الفيديو غير مفعّل على الخادم.",
+        generation_provider_not_configured:"محرك الفيديو غير مفعّل على الخادم.",\n        PAID_GENERATION_DISABLED:"المحركات المدفوعة متوقفة في هذه النسخة؛ لم يتم إرسال طلب أو خصم نقاط.",
         provider_auth_failed:"مفتاح مزوّد الفيديو غير صالح أو غير مخوّل.",
         provider_billing_blocked:"رصيد مزوّد الفيديو غير كافٍ. لم يتم إنشاء الفيديو.",
         insufficient_credits:"رصيد حسابك غير كافٍ.",

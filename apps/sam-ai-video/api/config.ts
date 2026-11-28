@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { googleVideoReadiness } from "../server/generation/google";
-import { falMediaApproved, videoGenerationApproved } from "../server/generation/approval";
+import { falMediaApproved } from "../server/generation/approval";
+import { videoGenerationApproved } from "../server/generation/approval";
 
 export default function handler(_req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store");
@@ -12,15 +12,15 @@ export default function handler(_req: VercelRequest, res: VercelResponse) {
   const falConfigured = Boolean(process.env.FAL_KEY);
   const falMediaReady = falConfigured && falMediaApproved();
   const agnesConfigured = selectedProvider === "agnes" && Boolean(process.env.AGNES_API_KEY);
-  const falVideoConfigured = selectedProvider === "fal" && falConfigured;
-  const google = googleVideoReadiness();
-  const googleReady = selectedProvider === "google" && google.enabled;
-  const videoReady = (agnesConfigured || falVideoConfigured) && videoGenerationApproved() || googleReady;
+  // Only the free preview provider is eligible in this release. Paid providers
+  // stay disabled regardless of credentials or approval flags.
+  const videoReady = agnesConfigured && videoGenerationApproved();
   return res.status(200).json({
     authConfigured: localAuth || Boolean(url && anonKey),
     authMode: localAuth ? "local" : "supabase",
     videoProviderConfigured: videoReady,
-    videoProviderCredentialsConfigured: agnesConfigured || falVideoConfigured || (selectedProvider === "google" && google.configured),
+    videoProviderCredentialsConfigured: agnesConfigured,
+    paidVideoProvidersDisabled: true,
     mediaProviderConfigured: falMediaReady,
     mediaProviderCredentialsConfigured: falConfigured,
     paymentsConfigured: false,

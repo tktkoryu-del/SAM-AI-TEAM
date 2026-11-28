@@ -30,8 +30,16 @@ describe("calculateGenerationSettlement", () => {
     expect(calculateGenerationSettlement({ reservedCredits: 12n, outcome: "succeeded", actualCredits: 0n }).refundedCredits).toBe(12n);
   });
 
-  it("rejects zero or negative reservations", () => {
-    expect(() => calculateGenerationSettlement({ reservedCredits: 0n, outcome: "succeeded" })).toThrow("INVALID_RESERVED_CREDITS");
+  it("supports a zero-credit free generation without a refund or capture", () => {
+    expect(calculateGenerationSettlement({ reservedCredits: 0n, outcome: "succeeded" })).toEqual({
+      actualCredits: 0n, refundedCredits: 0n, capturedCredits: 0n,
+    });
+    expect(calculateGenerationSettlement({ reservedCredits: 0n, outcome: "failed" })).toEqual({
+      actualCredits: 0n, refundedCredits: 0n, capturedCredits: 0n,
+    });
+  });
+
+  it("rejects negative reservations", () => {
     expect(() => calculateGenerationSettlement({ reservedCredits: -1n, outcome: "failed" })).toThrow("INVALID_RESERVED_CREDITS");
   });
 

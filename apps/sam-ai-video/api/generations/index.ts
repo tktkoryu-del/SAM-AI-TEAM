@@ -4,34 +4,35 @@ import { requireUser } from "../../server/auth/require-user";
 import { getPool } from "../../server/db";
 import { MAX_GENERATION_PROMPT_LENGTH,parseGenerationRequest } from "../../server/generation/request";
 import { AGNES_MODEL,submitAgnesVideo } from "../../server/generation/agnes";
-import { FAL_VIDEO_MODEL,submitFalVideo } from "../../server/generation/fal";
-import { GOOGLE_VIDEO_MODEL,googleVideoReadiness,submitGoogleVideo } from "../../server/generation/google";
 import { videoGenerationApproved } from "../../server/generation/approval";
+import { reserveGeneration,settleGeneration } from "../../server/billing/service";
+import { generationReservationForProvider } from "../../server/billing/rate-card";
+
 export default async function handler(req:VercelRequest,res:VercelResponse){
  res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");
  if(req.method!=="GET"&&req.method!=="POST"){res.setHeader("Allow","GET, POST");return res.status(405).json({error:"method_not_allowed"});}
  try{
   const user=await requireUser(req,res);if(!user)return;
   if(req.method==="GET"){
-   const rows=await getPool().query("SELECT id,prompt,duration_seconds,aspect_ratio,status,failure_code,output_asset_id,provider,model,provider_task_id,created_at,completed_at FROM generation_jobs WHERE user_id=$1 ORDER BY created_at DESC LIMIT 50",[user.id]);
+   const rows=await getPool().query("SELECT id,prompt,duration_seconds,aspect_ratio,status,failure_code,output_asset_id,provider,model,provider_task_id,reserved_credits,actual_credits,created_at,completed_at FROM generation_jobs WHERE user_id=$1 ORDER BY created_at DESC LIMIT 50",[user.id]);
    return res.status(200).json({jobs:rows.rows});
   }
   const parsed=parseGenerationRequest(req.body);
   if(!parsed.ok)return res.status(400).json({error:parsed.error,...(parsed.error==="invalid_prompt"?{maxLength:MAX_GENERATION_PROMPT_LENGTH}:{})});
+
+  const idempotencyKey=typeof req.body?.idempotencyKey==="string"?req.body.idempotencyKey.trim():"";
+  if(!idempotencyKey||idempotencyKey.length>128)return res.status(400).json({error:"invalid_idempotency_key"});
+
   const provider=process.env.VIDEO_PROVIDER||"agnes";
-  const useFal=provider==="fal"&&Boolean(process.env.FAL_KEY);
+  let reservedCredits:bigint;
+  try{reservedCredits=generationReservationForProvider(provider);}
+  catch{return res.status(503).json({error:"PAID_GENERATION_DISABLED",message:"المحركات المدفوعة متوقفة. لا يتم إرسال طلب أو حجز نقاط."});}
+
   const useAgnes=provider==="agnes"&&Boolean(process.env.AGNES_API_KEY);
-  const useGoogle=provider==="google";
-  if(useGoogle){
-   const readiness=googleVideoReadiness();
-   if(!readiness.configured)return res.status(503).json({error:"GOOGLE_VIDEO_NOT_CONFIGURED",message:"يلزم إعداد مشروع Google Cloud وبيانات الاعتماد على الخادم قبل التفعيل.",creditsCharged:0});
-   if(!readiness.enabled)return res.status(503).json({error:"GOOGLE_VIDEO_REQUIRES_FINAL_APPROVAL",message:"توليد الفيديو عبر Google متوقف حتى موافقة صاحب المشروع على التكلفة.",creditsCharged:0});
-  }
-  if(!useFal&&!useAgnes&&!useGoogle)return res.status(503).json({error:"generation_provider_not_configured",message:"محرك الفيديو غير مهيأ على الخادم."});
-  if((useFal||useAgnes)&&!videoGenerationApproved())return res.status(503).json({error:"VIDEO_GENERATION_REQUIRES_FINAL_APPROVAL",message:"تشغيل التوليد الخارجي متوقف حتى اعتماد التكلفة والموافقة الصريحة.",creditsCharged:0});
-  if(parsed.value.duration>12&&useAgnes)return res.status(422).json({error:"duration_not_supported",message:"محرك Agnes يدعم حتى 12 ثانية للمقطع الواحد."});
-  const rate=await getPool().query("SELECT count(*)::int AS count FROM generation_jobs WHERE user_id=$1 AND created_at > now() - interval '1 minute'",[user.id]);
-  if(Number(rate.rows[0]?.count||0)>=10)return res.status(429).json({error:"provider_rate_limited",message:"تم الوصول إلى حد الطلبات المؤقت. انتظر دقيقة ثم حاول مجدداً."});
+  if(!useAgnes)return res.status(503).json({error:"generation_provider_not_configured",message:"محرك المعاينة المجاني غير مهيأ على الخادم."});
+  if(!videoGenerationApproved())return res.status(503).json({error:"VIDEO_GENERATION_REQUIRES_FINAL_APPROVAL",message:"التوليد متوقف حتى اعتماد إعدادات التشغيل؛ لم يتم إرسال طلب أو حجز نقاط."});
+  if(parsed.value.duration>12)return res.status(422).json({error:"duration_not_supported",message:"محرك Agnes يدعم حتى 12 ثانية للمقطع الواحد."});
+
   let firstFrameDataUrl:string|undefined;
   if(parsed.value.imageAssetId){
    const image=await getPool().query("SELECT mime_type,content_bytes FROM assets WHERE id=$1 AND user_id=$2 AND visibility='private' AND upload_status='ready'",[parsed.value.imageAssetId,user.id]);
@@ -40,22 +41,38 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
    if(asset.content_bytes.length>8*1024*1024)return res.status(413).json({error:"reference_image_too_large"});
    firstFrameDataUrl="data:"+String(asset.mime_type)+";base64,"+Buffer.from(asset.content_bytes).toString("base64");
   }
-  if(useFal&&firstFrameDataUrl)return res.status(422).json({error:"fal_reference_image_not_enabled",message:"مسار صورة إلى فيديو يحتاج رفعاً آمناً إلى مخزن مزوّد الفيديو؛ استخدم نصاً إلى فيديو حالياً."});
-  if(useGoogle&&firstFrameDataUrl)return res.status(422).json({error:"google_reference_image_not_enabled",message:"مسار الصورة المرجعية إلى Google يحتاج تهيئة منفصلة؛ استخدم نصاً إلى فيديو حالياً."});
-  const id=randomUUID(),selectedProvider=useFal?"fal":useGoogle?"google":"agnes",model=useFal?FAL_VIDEO_MODEL:useGoogle?GOOGLE_VIDEO_MODEL:AGNES_MODEL;
-  await getPool().query("INSERT INTO generation_jobs(id,user_id,provider,model,prompt,duration_seconds,aspect_ratio,status) VALUES($1,$2,$3,$4,$5,$6,$7,'queued')",[id,user.id,selectedProvider,model,parsed.value.prompt,parsed.value.duration,parsed.value.aspectRatio]);
+
+  const reservation=await reserveGeneration({
+   userId:user.id,prompt:parsed.value.prompt,durationSeconds:parsed.value.duration,
+   aspectRatio:parsed.value.aspectRatio,reservedCredits,idempotencyKey,
+  });
+  const job=reservation.job;
+  if(reservation.replayed){
+   if(job.status==="queued")return res.status(409).json({error:"generation_submission_pending",job:{id:job.id,status:job.status}});
+   const status=job.status==="running"?202:job.status==="succeeded"?200:409;
+   return res.status(status).json({job:{id:job.id,status:job.status},creditsCharged:0,replayed:true});
+  }
+
+  const id=String(job.id);
   try{
-   let providerTask:string;
-   if(useFal){const task=await submitFalVideo(parsed.value);providerTask=JSON.stringify(task);}
-   else if(useGoogle)providerTask=await submitGoogleVideo(parsed.value);
-   else providerTask=await submitAgnesVideo({...parsed.value,firstFrameDataUrl});
-   await getPool().query("UPDATE generation_jobs SET provider_task_id=$1,status='running' WHERE id=$2 AND user_id=$3",[providerTask,id,user.id]);
-   return res.status(202).json({job:{id,status:"running"},creditsCharged:0});
+   await getPool().query("UPDATE generation_jobs SET provider=$1,model=$2 WHERE id=$3 AND user_id=$4",[provider,AGNES_MODEL,id,user.id]);
+   const rate=await getPool().query("SELECT count(*)::int AS count FROM generation_jobs WHERE user_id=$1 AND created_at > now() - interval '1 minute'",[user.id]);
+   if(Number(rate.rows[0]?.count||0)>10){
+    await settleGeneration({jobId:id,userId:user.id,outcome:"failed",idempotencyKey:"rate-limit:"+id,failureCode:"provider_rate_limited"});
+    return res.status(429).json({error:"provider_rate_limited",message:"تم الوصول إلى حد الطلبات المؤقت. انتظر دقيقة ثم حاول مجدداً.",creditsCharged:0});
+   }
+   const task=await submitAgnesVideo({...parsed.value,firstFrameDataUrl});
+   await getPool().query("UPDATE generation_jobs SET provider_task_id=$1,status='running' WHERE id=$2 AND user_id=$3 AND status='queued'",[task,id,user.id]);
+   return res.status(202).json({job:{id,status:"running"},creditsCharged:0,reservedCredits:reservedCredits.toString(),rateCardVersion:"agnes-free-v1"});
   }catch(error){
    const code=error instanceof Error?error.message:"provider_submit_failed";
-   await getPool().query("UPDATE generation_jobs SET status='failed',failure_code=$1,completed_at=now() WHERE id=$2 AND user_id=$3",[code,id,user.id]);
-   const status=code==="provider_auth_failed"||code==="provider_billing_blocked"||code==="GOOGLE_VIDEO_REQUIRES_FINAL_APPROVAL"||code==="GOOGLE_AUTH_OR_PERMISSION_FAILED"?503:code==="duration_not_supported"||code==="aspect_ratio_not_supported"?422:code==="provider_rate_limited"?429:502;
+   await settleGeneration({jobId:id,userId:user.id,outcome:"failed",idempotencyKey:"submission-failed:"+id,failureCode:code});
+   const status=code==="provider_auth_failed"||code==="provider_billing_blocked"||code==="VIDEO_GENERATION_REQUIRES_FINAL_APPROVAL"?503:code==="duration_not_supported"||code==="aspect_ratio_not_supported"?422:code==="provider_rate_limited"?429:502;
    return res.status(status).json({error:code,creditsCharged:0});
   }
- }catch(error){const code=error instanceof Error?error.message:"internal_error";return res.status(code==="DATABASE_NOT_CONFIGURED"?503:500).json({error:code==="DATABASE_NOT_CONFIGURED"?"database_not_configured":"internal_error"});}
+ }catch(error){
+  const code=error instanceof Error?error.message:"internal_error";
+  const status=code==="DATABASE_NOT_CONFIGURED"?503:code==="INSUFFICIENT_CREDITS"?402:code==="IDEMPOTENCY_CONFLICT"?409:500;
+  return res.status(status).json({error:status===503?"database_not_configured":code==="INSUFFICIENT_CREDITS"?"insufficient_credits":code==="IDEMPOTENCY_CONFLICT"?"idempotency_conflict":"internal_error"});
+ }
 }
