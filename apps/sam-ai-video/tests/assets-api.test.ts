@@ -71,6 +71,43 @@ describe("private asset and Google video API integration contracts", () => {
     expect(res.body).toMatchObject({ status: "ready", contentType: "image/png" });
   });
 
+  it("rejects MP4 uploads larger than 100 MB before signing storage", async () => {
+    vi.stubEnv("SUPABASE_URL", "https://storage.example");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "test-service-key");
+    vi.stubEnv("OBJECT_STORAGE_BUCKET", "sam-private");
+    const handler = (await import("../api/assets/upload-url")).default;
+    const res = responseMock();
+    await handler(request("POST", { body: { contentType: "video/mp4", size: 100 * 1024 * 1024 + 1 } }), res);
+    expect(res.statusCode).toBe(400);
+    expect(res.body).toMatchObject({ error: "unsupported_file", maxBytes: 100 * 1024 * 1024 });
+    expect(mocks.query).not.toHaveBeenCalled();
+  });
+
+  it("creates a private pending MP4 asset and returns a signed upload URL", async () => {
+    vi.stubEnv("SUPABASE_URL", "https://storage.example");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "test-service-key");
+    vi.stubEnv("OBJECT_STORAGE_BUCKET", "sam-private");
+    mocks.query.mockResolvedValue({ rows: [{ id: "223e4567-e89b-42d3-a456-426614174000" }] });
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ signedURL: "/storage/v1/object/upload/sign/sam-private/user/file.mp4", token: "signed-token" }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const handler = (await import("../api/assets/upload-url")).default;
+    const res = responseMock();
+    await handler(request("POST", { body: { contentType: "video/mp4", size: 1024 } }), res);
+    expect(res.statusCode).toBe(201);
+    expect(res.body).toMatchObject({
+      assetId: "223e4567-e89b-42d3-a456-426614174000",
+      uploadUrl: "https://storage.example/storage/v1/object/upload/sign/sam-private/user/file.mp4",
+      expiresInSeconds: 7200,
+    });
+    expect(mocks.query).toHaveBeenCalledWith(
+      expect.stringContaining("'private','pending'"),
+      ["user-111", expect.stringContaining("sam-private/user-111/"), "video/mp4", 1024],
+    );
+  });
+
   it("does not disclose an asset belonging to another user", async () => {
     mocks.query.mockResolvedValue({ rows: [] });
     const handler = (await import("../api/assets/download")).default;
