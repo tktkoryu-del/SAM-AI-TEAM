@@ -39,4 +39,5 @@ jobs:
           node --check auth-client.js
           node --check app.js
           node --check portal.js
-          node --check studio-enhancements.js
+          for file in *.js; do node --check "$file"; done
+          node scripts/check-static-assets.mjs
