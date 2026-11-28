@@ -193,4 +193,48 @@ describe("Google Gemini Omni provider safety", () => {
     await expect(downloadGoogleVideo("not base64")).rejects.toThrow("provider_video_payload_invalid");
     await expect(downloadGoogleVideo("")).rejects.toThrow("provider_video_payload_invalid");
   });
+
+  it("rejects oversized streamed responses even without a content-length header", async () => {
+    vi.stubEnv("GOOGLE_CLOUD_PROJECT", "sam-video-project");
+    vi.stubEnv("GOOGLE_APPLICATION_CREDENTIALS_JSON", JSON.stringify({
+      type: "service_account",
+      project_id: "sam-video-project",
+      client_email: "sam@example.iam.gserviceaccount.com",
+      private_key: "not-used-by-mocked-auth",
+    }));
+    const chunk = new Uint8Array(1024 * 1024);
+    let sent = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (sent >= 151) {
+          controller.close();
+          return;
+        }
+        sent += 1;
+        controller.enqueue(chunk);
+      },
+    });
+    const fetchMock = vi.fn().mockResolvedValue(new Response(body, { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(pollGoogleVideo("interaction-123")).rejects.toThrow("provider_video_too_large");
+  });
+
+  it("classifies interrupted response streams as retryable", async () => {
+    vi.stubEnv("GOOGLE_CLOUD_PROJECT", "sam-video-project");
+    vi.stubEnv("GOOGLE_APPLICATION_CREDENTIALS_JSON", JSON.stringify({
+      type: "service_account",
+      project_id: "sam-video-project",
+      client_email: "sam@example.iam.gserviceaccount.com",
+      private_key: "not-used-by-mocked-auth",
+    }));
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.error(new Error("connection reset"));
+      },
+    });
+    const fetchMock = vi.fn().mockResolvedValue(new Response(body, { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(pollGoogleVideo("interaction-123")).rejects.toThrow("provider_temporary_unavailable");
+  });
+
 });
