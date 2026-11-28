@@ -217,6 +217,7 @@ export async function downloadGoogleVideo(encodedVideo: string): Promise<{ bytes
     throw new Error("provider_video_payload_invalid");
   }
   const bytes = Buffer.from(encodedVideo, "base64");
+  if (bytes.toString("base64") !== encodedVideo) throw new Error("provider_video_payload_invalid");
   if (!bytes.length || bytes.length > 100 * 1024 * 1024) throw new Error("provider_video_too_large");
   return { bytes, mime: "video/mp4" };
 }
