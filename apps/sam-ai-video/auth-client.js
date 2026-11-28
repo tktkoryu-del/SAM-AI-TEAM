@@ -45,6 +45,14 @@
     if (!configResponse.ok) throw new Error("config_unavailable");
     const config = await configResponse.json();
     const authReady = config.authConfigured === true;
+    if (config.authMode === "supabase" && config.supabaseUrl && config.supabaseAnonKey && !window.supabase?.createClient) {
+      await new Promise((resolve,reject) => {
+        const script=document.createElement("script");
+        script.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+        script.onload=resolve; script.onerror=()=>reject(new Error("supabase_sdk_load_failed"));
+        document.head.appendChild(script);
+      });
+    }
     if (config.authMode === "supabase" && config.supabaseUrl && config.supabaseAnonKey && window.supabase?.createClient) {
       supabaseClient = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, {
         auth: { persistSession:true, autoRefreshToken:true, detectSessionInUrl:true, flowType:"pkce" }
