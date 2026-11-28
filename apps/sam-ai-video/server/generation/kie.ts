@@ -1,0 +1,133 @@
+const API_BASE = "https://api.kie.ai/api/v1/jobs";
+const MODEL = process.env.KIE_VIDEO_MODEL || "pixverse-v6/text-to-video";
+const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
+
+function apiKey(): string {
+  const value = process.env.KIE_API_KEY;
+  if (!value) throw new Error("KIE_NOT_CONFIGURED");
+  return value;
+}
+
+async function kieRequest(path: string, init: RequestInit = {}): Promise<Record<string, unknown>> {
+  let response: Response;
+  try {
+    response = await fetch(API_BASE + path, {
+      ...init,
+      headers: {
+        Authorization: "Bearer " + apiKey(),
+        ...(init.body ? { "Content-Type": "application/json" } : {}),
+        ...(init.headers || {}),
+      },
+      signal: init.signal || AbortSignal.timeout(30_000),
+    });
+  } catch {
+    throw new Error("KIE_TEMPORARY_UNAVAILABLE");
+  }
+  if (!response.ok) {
+    if (response.status === 401 || response.status === 403) throw new Error("KIE_AUTH_FAILED");
+    if (response.status === 402) throw new Error("KIE_INSUFFICIENT_CREDITS");
+    if (response.status === 429) throw new Error("KIE_RATE_LIMITED");
+    throw new Error("KIE_REQUEST_FAILED");
+  }
+  const body = await response.json() as Record<string, unknown>;
+  if (Number(body.code) !== 200) {
+    const code = Number(body.code);
+    if (code === 401) throw new Error("KIE_AUTH_FAILED");
+    if (code === 402) throw new Error("KIE_INSUFFICIENT_CREDITS");
+    if (code === 429) throw new Error("KIE_RATE_LIMITED");
+    throw new Error("KIE_TASK_REJECTED");
+  }
+  return body;
+}
+
+export interface KieVideoTask {
+  status: "queued" | "running" | "succeeded" | "failed";
+  progress: number | null;
+  videoUrl?: string;
+  error?: string;
+}
+
+export function kieVideoReadiness() {
+  return {
+    configured: Boolean(process.env.KIE_API_KEY),
+    enabled: process.env.KIE_VIDEO_ENABLED === "true",
+    model: MODEL,
+    requiresBillingApproval: true,
+  };
+}
+
+export async function submitKieVideo(input: {
+  prompt: string;
+  duration: number;
+  aspectRatio: string;
+}): Promise<string> {
+  if (process.env.KIE_VIDEO_ENABLED !== "true") throw new Error("KIE_VIDEO_DISABLED");
+  if (![5, 8, 10].includes(input.duration)) throw new Error("duration_not_supported");
+  if (!["16:9", "9:16", "1:1"].includes(input.aspectRatio)) throw new Error("aspect_ratio_not_supported");
+  const body = await kieRequest("/createTask", {
+    method: "POST",
+    body: JSON.stringify({
+      model: MODEL,
+      input: {
+        prompt: input.prompt,
+        duration: input.duration,
+        quality: process.env.KIE_VIDEO_QUALITY || "720p",
+        aspect_ratio: input.aspectRatio,
+        generate_audio_switch: false,
+        generate_multi_clip_switch: false,
+      },
+    }),
+  });
+  const data = body.data && typeof body.data === "object" ? body.data as Record<string, unknown> : {};
+  const taskId = typeof data.taskId === "string" ? data.taskId : "";
+  if (!taskId || taskId.length > 256) throw new Error("KIE_TASK_ID_MISSING");
+  return taskId;
+}
+
+export async function pollKieVideo(taskId: string): Promise<KieVideoTask> {
+  if (!/^[A-Za-z0-9_-]{1,256}$/.test(taskId)) throw new Error("provider_task_id_invalid");
+  const body = await kieRequest("/recordInfo?taskId=" + encodeURIComponent(taskId), {
+    signal: AbortSignal.timeout(25_000),
+  });
+  const data = body.data && typeof body.data === "object" ? body.data as Record<string, unknown> : {};
+  const state = String(data.state || "").toLowerCase();
+  if (state === "waiting" || state === "queuing") return { status: "queued", progress: Number.isFinite(Number(data.progress)) ? Number(data.progress) : null };
+  if (state === "generating") return { status: "running", progress: Number.isFinite(Number(data.progress)) ? Number(data.progress) : null };
+  if (state === "fail") return { status: "failed", progress: null, error: "KIE_GENERATION_FAILED" };
+  if (state !== "success") return { status: "running", progress: null };
+
+  let result: Record<string, unknown> = {};
+  try {
+    result = typeof data.resultJson === "string" ? JSON.parse(data.resultJson) as Record<string, unknown> : {};
+  } catch {
+    throw new Error("KIE_RESULT_INVALID");
+  }
+  const urls = Array.isArray(result.resultUrls) ? result.resultUrls : [];
+  const first = urls.find((value): value is string => typeof value === "string" && value.length <= 4096);
+  if (!first) return { status: "failed", progress: null, error: "KIE_OUTPUT_MISSING" };
+  let url: URL;
+  try { url = new URL(first); } catch { throw new Error("KIE_OUTPUT_URL_INVALID"); }
+  if (url.protocol !== "https:" || url.username || url.password || ["localhost", "127.0.0.1", "::1"].includes(url.hostname)) {
+    throw new Error("KIE_OUTPUT_URL_INVALID");
+  }
+  return { status: "succeeded", progress: 100, videoUrl: url.toString() };
+}
+
+export async function downloadKieVideo(url: string): Promise<{ bytes: Buffer; mime: string }> {
+  let parsed: URL;
+  try { parsed = new URL(url); } catch { throw new Error("KIE_OUTPUT_URL_INVALID"); }
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password) throw new Error("KIE_OUTPUT_URL_INVALID");
+  let response: Response;
+  try { response = await fetch(parsed, { signal: AbortSignal.timeout(90_000), redirect: "error" }); }
+  catch { throw new Error("KIE_VIDEO_DOWNLOAD_FAILED"); }
+  if (!response.ok) throw new Error("KIE_VIDEO_DOWNLOAD_FAILED");
+  const mime = (response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+  if (mime !== "video/mp4" && mime !== "video/webm" && mime !== "video/quicktime") throw new Error("KIE_OUTPUT_NOT_VIDEO");
+  const length = Number(response.headers.get("content-length") || 0);
+  if (length > MAX_VIDEO_BYTES) throw new Error("provider_video_too_large");
+  const bytes = Buffer.from(await response.arrayBuffer());
+  if (!bytes.length || bytes.length > MAX_VIDEO_BYTES) throw new Error("provider_video_too_large");
+  return { bytes, mime };
+}
+
+export const KIE_VIDEO_MODEL = MODEL;
