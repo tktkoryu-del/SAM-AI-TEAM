@@ -30,12 +30,13 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
       privateAssetStorage: databaseConnected && storageConfigured,
       videoGeneration: videoProviderConfigured,
       payments: false,
-      arabicTts: false,
-      lipSync: false,
-      musicGeneration: false,
-      subtitleRendering: false,
+      mediaPipelineConfigured: falConfigured,
+      arabicTts: falConfigured,
+      lipSync: falConfigured,
+      musicGeneration: falConfigured,
+      subtitleRendering: falConfigured,
       cloudProjects: databaseConnected && authenticationConfigured
     },
-    note: "Provider credentials are checked without exposing secrets. Payment operations remain disabled until iyzico checkout, signed webhooks, subscription state reconciliation and end-to-end tests are implemented."
+    note: "Media APIs are wired to fal queue endpoints and require FAL_KEY plus provider credits. Readiness indicates credentials are configured, not that a paid generation has been executed. Payment operations remain disabled."
   });
 }
