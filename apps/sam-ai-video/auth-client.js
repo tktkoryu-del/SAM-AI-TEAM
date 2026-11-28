@@ -79,6 +79,7 @@
       sessionStorage.removeItem(tokenKey);
       if(status)status.textContent="انتهت الجلسة أو لم تعد صالحة. سجّل الدخول مجدداً.";
     }
+    window.dispatchEvent(new CustomEvent("sam:account-ready"));
     const logout=document.getElementById("logoutBtn");
     if(logout)logout.addEventListener("click",()=>{sessionStorage.removeItem(tokenKey);location.href="./login.html";});
   }
