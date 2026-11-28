@@ -27,6 +27,10 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
   const useKie=provider==="kie";
   const useHeygen=provider==="heygen";
   const heygen=heygenVideoReadiness();
+  if(useHeygen){
+   if(!heygen.configured)return res.status(503).json({error:"HEYGEN_NOT_CONFIGURED",message:"مفتاح HeyGen API غير مهيأ على الخادم.",creditsCharged:0});
+   if(!heygen.enabled)return res.status(503).json({error:"VIDEO_GENERATION_REQUIRES_FINAL_APPROVAL",message:"توليد الفيديو متوقف حتى اعتماد تشغيل المحرك وتكلفته.",creditsCharged:0});
+  }
   if(useKie){
    const readiness=kieVideoReadiness();
    if(!readiness.configured)return res.status(503).json({error:"KIE_NOT_CONFIGURED",message:"مفتاح KIE غير مهيأ على الخادم.",creditsCharged:0});
@@ -61,6 +65,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
    if(useFal){const task=await submitFalVideo(parsed.value);providerTask=JSON.stringify(task);}
    else if(useGoogle)providerTask=await submitGoogleVideo(parsed.value);
    else if(useKie)providerTask=await submitKieVideo(parsed.value);
+   else if(useHeygen)providerTask=await submitHeygenVideo(parsed.value,id);
    else providerTask=await submitAgnesVideo({...parsed.value,firstFrameDataUrl});
    await getPool().query("UPDATE generation_jobs SET provider_task_id=$1,status='running' WHERE id=$2 AND user_id=$3",[providerTask,id,user.id]);
    return res.status(202).json({job:{id,status:"running"},creditsCharged:0});
