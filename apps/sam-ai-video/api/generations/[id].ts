@@ -38,7 +38,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
     }
    }catch(error){
     const code=error instanceof Error?error.message:"provider_poll_failed";
-    if(!["provider_rate_limited","provider_poll_failed"].includes(code))await pool.query("UPDATE generation_jobs SET status='failed',failure_code=$1,completed_at=now() WHERE id=$2 AND user_id=$3 AND status='running'",[code,id,user.id]);
+    if(!["provider_rate_limited","provider_poll_failed","provider_temporary_unavailable"].includes(code))await pool.query("UPDATE generation_jobs SET status='failed',failure_code=$1,completed_at=now() WHERE id=$2 AND user_id=$3 AND status='running'",[code,id,user.id]);
    }
   }
   const latest=await pool.query("SELECT id,prompt,duration_seconds,aspect_ratio,status,failure_code,output_asset_id,created_at,completed_at FROM generation_jobs WHERE id=$1 AND user_id=$2",[id,user.id]);
