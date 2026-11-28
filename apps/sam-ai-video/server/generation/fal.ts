@@ -1,5 +1,5 @@
 const QUEUE_BASE = "https://queue.fal.run";
-const ENDPOINT = process.env.FAL_VIDEO_ENDPOINT || "minimax/h3-max-turbo/text-to-video";
+const ENDPOINT = process.env.FAL_VIDEO_ENDPOINT || "minimax/h3-max/text-to-video";
 const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
 const ALLOWED_OUTPUT_HOSTS = ["fal.media","fal.ai","storage.googleapis.com"];
 function key(){const value=process.env.FAL_KEY;if(!value)throw new Error("VIDEO_PROVIDER_NOT_CONFIGURED");return value;}
