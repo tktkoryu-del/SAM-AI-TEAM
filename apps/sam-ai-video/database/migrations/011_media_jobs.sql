@@ -3,7 +3,7 @@ CREATE TABLE IF NOT EXISTS media_jobs (
   id uuid PRIMARY KEY,
   user_id uuid NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
   kind text NOT NULL CHECK (kind IN ('tts','lipsync','music','subtitles')),
-  provider_task jsonb NOT NULL,
+  provider_task jsonb,
   status text NOT NULL DEFAULT 'queued' CHECK (status IN ('queued','running','succeeded','failed')),
   result jsonb,
   failure_code text,
