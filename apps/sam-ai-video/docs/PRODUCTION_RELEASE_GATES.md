@@ -23,7 +23,7 @@ The current branch is a prototype and guarded backend scaffold. Do not enable pu
 - [ ] Implement a versioned rate card and server-side estimate calculation.
 - [ ] Integrate atomic credit reservation before submission and capture/refund on terminal outcomes.
 - [ ] Test duplicate/out-of-order callbacks, provider failure, cancellation, timeout, and orphan jobs.
-- [ ] Keep generation disabled until all tests pass.
+- [ ] Keep generation disabled until all tests pass.\n- [ ] For Agnes/fal video, require both VIDEO_GENERATION_ENABLED=true and VIDEO_GENERATION_BILLING_APPROVED=true; credentials alone must not authorize paid jobs.\n- [ ] For fal media (TTS, lip sync, music, subtitles), require both FAL_MEDIA_ENABLED=true and FAL_MEDIA_BILLING_APPROVED=true; credentials alone must not authorize paid jobs.
 
 ## Payments and operations
 - [ ] Select a payment provider supported for the business jurisdiction and settlement bank.
