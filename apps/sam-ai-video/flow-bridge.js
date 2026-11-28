@@ -47,7 +47,66 @@
         if (status) status.textContent = error.message || "تعذر تجهيز الوصف.";
       }
     });
-    byId("openGoogleFlow")?.addEventListener("click", () => {
+
+    const importButton = byId("importFlowVideo");
+    const videoInput = byId("flowVideoFile");
+    const importStatus = byId("flowImportStatus");
+    const videoPreview = byId("flowImportedPreview");
+    let localPreviewUrl = null;
+    videoInput?.addEventListener("change", () => {
+      const file = videoInput.files?.[0];
+      if (localPreviewUrl) URL.revokeObjectURL(localPreviewUrl);
+      localPreviewUrl = null;
+      if (videoPreview) { videoPreview.pause(); videoPreview.removeAttribute("src"); videoPreview.hidden = true; }
+      if (!file) return;
+      if (file.type !== "video/mp4" || file.size < 1 || file.size > 100 * 1024 * 1024) {
+        videoInput.value = "";
+        if (importStatus) importStatus.textContent = "اختر ملف MP4 صالحاً لا يتجاوز حجمه 100MB.";
+        return;
+      }
+      localPreviewUrl = URL.createObjectURL(file);
+      if (videoPreview) { videoPreview.src = localPreviewUrl; videoPreview.hidden = false; }
+      if (importStatus) importStatus.textContent = "الملف جاهز للرفع: " + file.name + " (" + (file.size / 1024 / 1024).toFixed(1) + "MB).";
+    });
+    importButton?.addEventListener("click", async () => {
+      const file = videoInput?.files?.[0];
+      if (!file) { if (importStatus) importStatus.textContent = "اختر ملف MP4 أولاً."; return; }
+      if (file.type !== "video/mp4" || file.size > 100 * 1024 * 1024) { if (importStatus) importStatus.textContent = "الحد الأقصى 100MB وامتداد MP4 فقط."; return; }
+      const token = await window.SAMAuth?.getAccessToken?.();
+      if (!token) { if (importStatus) importStatus.textContent = "سجّل الدخول إلى SAM أولاً لرفع الفيديو بشكل خاص."; return; }
+      importButton.disabled = true;
+      try {
+        if (importStatus) importStatus.textContent = "1/3 تجهيز رابط رفع خاص…";
+        const signed = await window.SAMAuth.api("/api/assets/upload-url", token, {
+          method: "POST",
+          body: JSON.stringify({ contentType: "video/mp4", size: file.size })
+        });
+        if (importStatus) importStatus.textContent = "2/3 رفع الفيديو إلى التخزين الخاص…";
+        const uploaded = await fetch(signed.uploadUrl, {
+          method: "PUT",
+          headers: { "Content-Type": "video/mp4", "x-upsert": "false" },
+          body: file
+        });
+        if (!uploaded.ok) throw new Error("storage_upload_failed");
+        if (importStatus) importStatus.textContent = "3/3 التحقق من الملف وتثبيته في مكتبة SAM…";
+        const finalized = await window.SAMAuth.api("/api/assets/finalize", token, {
+          method: "POST",
+          body: JSON.stringify({ assetId: signed.assetId })
+        });
+        if (importStatus) importStatus.textContent = "تم حفظ الفيديو بشكل خاص في مكتبة أصول حسابك. معرّف الملف: " + finalized.assetId;
+        importButton.textContent = "تم الحفظ ✓";
+      } catch (error) {
+        const messages = {
+          private_storage_not_configured: "التخزين السحابي غير مهيأ على الخادم بعد.",
+          database_not_configured: "قاعدة البيانات غير متصلة بالخادم.",
+          unsupported_file: "نوع الملف أو حجمه غير مدعوم.",
+          storage_upload_failed: "فشل رفع الملف إلى التخزين. لم نعلن حفظه."
+        };
+        if (importStatus) importStatus.textContent = messages[error.message] || "تعذر استيراد الفيديو. لم يتم تأكيد الحفظ؛ تحقق من إعدادات التخزين ثم أعد المحاولة.";
+        importButton.disabled = false;
+      }
+    });
+\n    byId("openGoogleFlow")?.addEventListener("click", () => {
       const tab = window.open(FLOW_URL, "_blank");
       if (tab) tab.opener = null;
       const status = byId("flowBridgeStatus");
