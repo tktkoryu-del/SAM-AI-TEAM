@@ -102,6 +102,67 @@
   });
   $("stopArabicBtn")?.addEventListener("click",()=>window.speechSynthesis?.cancel());
 
+  // Free desktop fallback: capture this tab's spoken audio and export it as WebM.
+  // Browser support varies; this does not call a paid provider or pretend to be neural studio TTS.
+  let speechCaptureStream=null, speechRecorder=null, speechChunks=[];
+  const recordArabicButton=$("recordArabicBtn");
+  recordArabicButton?.addEventListener("click",async()=>{
+    const text=$("voiceText")?.value?.trim()||$("prompt")?.value?.trim()||"";
+    const status=$("voiceStatus");
+    if(!text){if(status)status.textContent="اكتب النص العربي أولاً.";return;}
+    if(!navigator.mediaDevices?.getDisplayMedia||!window.MediaRecorder){
+      if(status)status.textContent="التسجيل غير مدعوم هنا. افتح الاستوديو على Chrome في الكمبيوتر واستخدم مشاركة صوت علامة التبويب.";
+      return;
+    }
+    if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){
+      if(status)status.textContent="النطق غير مدعوم في هذا المتصفح.";
+      return;
+    }
+    try{
+      recordArabicButton.disabled=true;
+      if(status)status.textContent="اختر علامة تبويب الاستوديو من نافذة المشاركة، وفعّل مشاركة صوت علامة التبويب.";
+      speechCaptureStream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:true});
+      const audioTracks=speechCaptureStream.getAudioTracks();
+      if(!audioTracks.length)throw new Error("tab_audio_not_shared");
+      speechCaptureStream.getVideoTracks().forEach(track=>track.stop());
+      const audioOnly=new MediaStream(audioTracks);
+      const mimeType=MediaRecorder.isTypeSupported("audio/webm;codecs=opus")?"audio/webm;codecs=opus":"audio/webm";
+      speechChunks=[];
+      speechRecorder=new MediaRecorder(audioOnly,{mimeType});
+      speechRecorder.ondataavailable=event=>{if(event.data?.size)speechChunks.push(event.data);};
+      speechRecorder.onstop=()=>{
+        const blob=new Blob(speechChunks,{type:"audio/webm"});
+        if(blob.size){
+          const url=URL.createObjectURL(blob),link=document.createElement("a");
+          link.href=url;link.download="SAM-Arabic-Voice.webm";link.textContent="تنزيل الصوت العربي المسجّل";
+          link.className="ref-primary";link.style.cssText="display:inline-flex;margin:10px;padding:10px 16px;border-radius:10px";
+          if(status)status.replaceChildren(document.createTextNode("اكتمل التسجيل المحلي. "),link);
+        }else if(status)status.textContent="لم يصل صوت إلى التسجيل. تأكد من تفعيل مشاركة صوت علامة التبويب.";
+        audioOnly.getTracks().forEach(track=>track.stop());
+        speechCaptureStream=null;recordArabicButton.disabled=false;
+      };
+      speechCaptureStream.getVideoTracks().forEach(track=>track.addEventListener("ended",()=>{if(speechRecorder?.state==="recording")speechRecorder.stop();},{once:true}));
+      speechRecorder.start(250);
+      const voices=window.speechSynthesis.getVoices().filter(v=>/^ar([_-]|$)/i.test(v.lang));
+      const selected=Number($("arabicVoice")?.value),utterance=new SpeechSynthesisUtterance(text);
+      utterance.lang="ar";if(Number.isInteger(selected)&&voices[selected])utterance.voice=voices[selected];
+      utterance.rate=0.94;utterance.pitch=1;
+      utterance.onstart=()=>{if(status)status.textContent="جارٍ تسجيل صوت علامة التبويب… اترك المشاركة مفتوحة حتى ينتهي الكلام.";};
+      utterance.onend=()=>{setTimeout(()=>{if(speechRecorder?.state==="recording")speechRecorder.stop();},700);};
+      utterance.onerror=()=>{if(speechRecorder?.state==="recording")speechRecorder.stop();if(status)status.textContent="تعذر نطق النص. جرّب اختيار صوت عربي من القائمة."};
+      window.speechSynthesis.cancel();window.speechSynthesis.speak(utterance);
+    }catch(error){
+      speechCaptureStream?.getTracks().forEach(track=>track.stop());speechCaptureStream=null;
+      recordArabicButton.disabled=false;
+      if(status)status.textContent=error?.message==="tab_audio_not_shared"?"لم يتم اختيار مشاركة صوت علامة التبويب. أعد المحاولة وفعّل خيار مشاركة الصوت.":"أُلغي التسجيل أو لم يسمح المتصفح بالتقاط صوت علامة التبويب. استخدم Chrome على الكمبيوتر.";
+    }
+  });
+  $("stopArabicBtn")?.addEventListener("click",()=>{
+    window.speechSynthesis?.cancel();
+    if(speechRecorder?.state==="recording")speechRecorder.stop();
+    speechCaptureStream?.getTracks().forEach(track=>track.stop());
+  });
+
   // Replace prototype balance and sample projects with authenticated account data only.
   async function loadAccountWidgets(){
     const balance=$("walletBalance"), recent=$("realRecentProjects");
