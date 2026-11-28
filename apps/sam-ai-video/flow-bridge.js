@@ -48,7 +48,8 @@
       }
     });
     byId("openGoogleFlow")?.addEventListener("click", () => {
-      const tab = window.open(FLOW_URL, "_blank", "noopener,noreferrer");
+      const tab = window.open(FLOW_URL, "_blank");
+      if (tab) tab.opener = null;
       const status = byId("flowBridgeStatus");
       if (status) status.textContent = tab ? "فتحنا Google Flow في تبويب جديد. سجّل الدخول بنفسك ثم الصق الوصف الذي جهزته من SAM." : "المتصفح منع فتح التبويب. اسمح بالنوافذ المنبثقة لهذا الموقع ثم اضغط مرة أخرى.";
     });
