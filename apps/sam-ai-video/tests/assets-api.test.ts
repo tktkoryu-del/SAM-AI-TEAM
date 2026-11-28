@@ -116,6 +116,7 @@ describe("private asset and Google video API integration contracts", () => {
       .mockResolvedValueOnce({ rows: [{
         id: jobId, status: "running", provider: "google",
         provider_task_id: "interaction_123", output_asset_id: null, failure_code: null,
+        reserved_credits: "0", actual_credits: null,
       }] })
       .mockResolvedValueOnce({ rows: [{
         id: jobId, prompt: "A test video", duration_seconds: 5,
@@ -127,7 +128,7 @@ describe("private asset and Google video API integration contracts", () => {
     });
     mocks.downloadGoogleVideo.mockResolvedValue({ bytes, mime: "video/mp4" });
     const txQuery = vi.fn()
-      .mockResolvedValueOnce({ rows: [{ status: "running" }] })
+      .mockResolvedValueOnce({ rows: [{ id: jobId, status: "running", reserved_credits: "0", actual_credits: null }] })
       .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [] });
     mocks.withTransaction.mockImplementation(async (work: (client: any) => Promise<unknown>) =>
@@ -149,7 +150,7 @@ describe("private asset and Google video API integration contracts", () => {
       expect.any(String), "user-111", expect.stringContaining("db/user-111/"),
       "video/mp4", bytes.length, expect.any(String), bytes,
     ]);
-    expect(txQuery.mock.calls[2][0]).toContain("SET status='succeeded',output_asset_id=$1");
+    expect(txQuery.mock.calls[2][0]).toContain("SET status=$2,actual_credits=$3,output_asset_id=COALESCE($4,output_asset_id)");
     expect(res.statusCode).toBe(200);
     expect(res.body).toMatchObject({
       job: { status: "succeeded", output_asset_id: assetId },
