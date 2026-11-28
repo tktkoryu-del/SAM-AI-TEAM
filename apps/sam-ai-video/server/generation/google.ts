@@ -60,7 +60,7 @@ async function accessToken(): Promise<string> {
   const keyFile = process.env.GOOGLE_APPLICATION_CREDENTIALS || undefined;
   if (!credentials && !keyFile) throw new Error("GOOGLE_VIDEO_NOT_CONFIGURED");
   const auth = new GoogleAuth({
-    ...(credentials ? { credentials } : { keyFile }),
+    ...(credentials ? { credentials: credentials as never } : { keyFile }),
     scopes: ["https://www.googleapis.com/auth/cloud-platform"],
   });
   const client = await auth.getClient();
