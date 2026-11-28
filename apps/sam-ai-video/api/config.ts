@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { falMediaApproved } from "../server/generation/approval";
-import { videoGenerationApproved } from "../server/generation/approval";
+import { falMediaApproved, videoGenerationApproved } from "../server/generation/approval";
+import { googleVideoReadiness } from "../server/generation/google";
 
 export default function handler(_req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store");
@@ -12,15 +12,24 @@ export default function handler(_req: VercelRequest, res: VercelResponse) {
   const falConfigured = Boolean(process.env.FAL_KEY);
   const falMediaReady = falConfigured && falMediaApproved();
   const agnesConfigured = selectedProvider === "agnes" && Boolean(process.env.AGNES_API_KEY);
-  // Only the free preview provider is eligible in this release. Paid providers
-  // stay disabled regardless of credentials or approval flags.
-  const videoReady = agnesConfigured && videoGenerationApproved();
+  const google = googleVideoReadiness();
+  const googleConfigured = selectedProvider === "google" && google.configured;
+  const googleReady = selectedProvider === "google" && google.enabled &&
+    videoGenerationApproved() && Number(process.env.GOOGLE_VIDEO_CREDITS_PER_SECOND) > 0;
+  const videoReady = (agnesConfigured && videoGenerationApproved()) || googleReady;
   return res.status(200).json({
     authConfigured: localAuth || Boolean(url && anonKey),
     authMode: localAuth ? "local" : "supabase",
     videoProviderConfigured: videoReady,
-    videoProviderCredentialsConfigured: agnesConfigured,
-    paidVideoProvidersDisabled: true,
+    videoProviderCredentialsConfigured: agnesConfigured || googleConfigured,
+    videoProvider: selectedProvider,
+    googleVeo: {
+      configured: google.configured,
+      enabled: googleReady,
+      model: google.model,
+      billingApprovalRequired: true,
+    },
+    paidVideoProvidersDisabled: !googleReady,
     mediaProviderConfigured: falMediaReady,
     mediaProviderCredentialsConfigured: falConfigured,
     paymentsConfigured: false,
