@@ -31,14 +31,19 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
   const useKie=provider==="kie"&&kieReadiness.enabled;
   const googleReadiness=googleVideoReadiness();
   const useGoogle=provider==="google"&&googleReadiness.enabled;
-  if(provider==="kie"&&(!useKie||!videoGenerationApproved()))return res.status(503).json({error:"VIDEO_GENERATION_REQUIRES_FINAL_APPROVAL",message:"خدمة الفيديو غير مفعّلة بعد. لم يتم إرسال طلب أو حجز نقاط."});
+  if(provider==="kie"&&(!useKie||(!kieReadiness.freeTrialOnly&&!videoGenerationApproved())))return res.status(503).json({error:"VIDEO_GENERATION_REQUIRES_FINAL_APPROVAL",message:"خدمة الفيديو غير مفعّلة بعد. لم يتم إرسال طلب أو حجز نقاط."});
   if(provider==="google"&&(!useGoogle||!videoGenerationApproved()))return res.status(503).json({error:"VIDEO_GENERATION_REQUIRES_FINAL_APPROVAL",message:"توليد الفيديو السحابي غير مفعّل بعد. لم يتم إرسال طلب أو حجز نقاط."});
+  if(provider==="kie"&&kieReadiness.freeTrialOnly&&parsed.value.duration!==5)return res.status(422).json({error:"free_trial_duration_limited",message:"التجربة المجانية تسمح بمقاطع مدتها 5 ثوانٍ فقط."});
+  if(provider==="kie"&&kieReadiness.freeTrialOnly){
+   const trialCount=await getPool().query("SELECT count(*)::int AS count FROM generation_jobs WHERE provider='kie' AND status IN ('queued','running','succeeded')");
+   if(Number(trialCount.rows[0]?.count||0)>=4)return res.status(429).json({error:"free_trial_quota_exhausted",message:"انتهى رصيد التجربة المجانية المتاح حالياً."});
+  }
   if(provider==="google"&&(![4,6,8].includes(parsed.value.duration)||!["16:9","9:16"].includes(parsed.value.aspectRatio)))return res.status(422).json({error:"unsupported_generation_options",message:"محرك الفيديو يدعم 4 أو 6 أو 8 ثوانٍ ونسبة 16:9 أو 9:16."});
   if(!useAgnes&&!useGoogle&&!useKie)return res.status(503).json({error:"generation_provider_not_configured",message:"محرك الفيديو غير مهيأ على الخادم."});
   let reservedCredits:bigint;
   try{reservedCredits=generationReservationForProvider(provider,parsed.value.duration);}
   catch{return res.status(503).json({error:"PAID_GENERATION_DISABLED",message:"التوليد المدفوع غير معتمد. لم يتم إرسال طلب أو حجز نقاط."});}
-  if(!videoGenerationApproved())return res.status(503).json({error:"VIDEO_GENERATION_REQUIRES_FINAL_APPROVAL",message:"التوليد متوقف حتى اعتماد إعدادات التشغيل؛ لم يتم إرسال طلب أو حجز نقاط."});
+  if(!videoGenerationApproved()&&!(provider==="kie"&&kieReadiness.freeTrialOnly))return res.status(503).json({error:"VIDEO_GENERATION_REQUIRES_FINAL_APPROVAL",message:"التوليد متوقف حتى اعتماد إعدادات التشغيل؛ لم يتم إرسال طلب أو حجز نقاط."});
   if(provider==="agnes"&&parsed.value.duration>12)return res.status(422).json({error:"duration_not_supported",message:"محرك Agnes يدعم حتى 12 ثانية للمقطع الواحد."});
 
   let firstFrameDataUrl:string|undefined;
