@@ -1,7 +1,7 @@
 import { GoogleAuth } from "google-auth-library";
 
 const MODEL = process.env.GOOGLE_VIDEO_MODEL || "veo-3.1-generate-001";
-const LOCATION = process.env.GOOGLE_VIDEO_LOCATION || "us-central1";
+const LOCATION = "us-central1";
 const API_BASE = "https://" + LOCATION + "-aiplatform.googleapis.com/v1";
 const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
 const MAX_JSON_BYTES = 150 * 1024 * 1024;
