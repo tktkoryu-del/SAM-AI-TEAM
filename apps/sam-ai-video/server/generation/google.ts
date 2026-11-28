@@ -1,17 +1,17 @@
 import { GoogleAuth } from "google-auth-library";
 
-const MODEL = process.env.GOOGLE_VIDEO_MODEL || "gemini-omni-1.2-flash";
-const LOCATION = process.env.GOOGLE_VIDEO_LOCATION || "global";
-const API_BASE = "https://aiplatform.googleapis.com/v1beta1";
-const MAX_INTERACTION_RESPONSE_BYTES = 150 * 1024 * 1024;
+const MODEL = process.env.GOOGLE_VIDEO_MODEL || "veo-3.1-generate-001";
+const LOCATION = process.env.GOOGLE_VIDEO_LOCATION || "us-central1";
+const API_BASE = "https://" + LOCATION + "-aiplatform.googleapis.com/v1";
+const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
+const MAX_JSON_BYTES = 150 * 1024 * 1024;
 
 export interface GoogleVideoTask {
   id: string;
   status: "queued" | "running" | "succeeded" | "failed";
   progress: number | null;
-  videoUrl?: string;
-  error?: string;
   inlineData?: string;
+  error?: string;
 }
 
 function credentialsJson(): Record<string, unknown> | undefined {
@@ -19,7 +19,7 @@ function credentialsJson(): Record<string, unknown> | undefined {
   if (!raw) return undefined;
   try {
     const value = JSON.parse(raw) as Record<string, unknown>;
-    return value && typeof value === "object" ? value : undefined;
+    return value && typeof value === "object" && !Array.isArray(value) ? value : undefined;
   } catch {
     throw new Error("GOOGLE_CREDENTIALS_JSON_INVALID");
   }
@@ -27,35 +27,34 @@ function credentialsJson(): Record<string, unknown> | undefined {
 
 function projectId(): string {
   try {
-    const credentials = credentialsJson();
-    const value = process.env.GOOGLE_CLOUD_PROJECT || credentials?.project_id;
-    return typeof value === "string" && /^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(value)
-      ? value
-      : "";
+    const value = process.env.GOOGLE_CLOUD_PROJECT || credentialsJson()?.project_id;
+    return typeof value === "string" && /^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(value) ? value : "";
   } catch {
     return "";
   }
 }
 
-function isEnabled(): boolean {
+function explicitlyApproved(): boolean {
   return process.env.GOOGLE_VIDEO_ENABLED === "true" &&
     process.env.GOOGLE_VIDEO_BILLING_APPROVED === "true";
 }
 
 export function googleVideoReadiness() {
-  let hasCredentials = false;
+  let credentialsConfigured = false;
   try {
-    hasCredentials = Boolean(credentialsJson() || process.env.GOOGLE_APPLICATION_CREDENTIALS);
+    credentialsConfigured = Boolean(credentialsJson() || process.env.GOOGLE_APPLICATION_CREDENTIALS);
   } catch {
-    hasCredentials = false;
+    credentialsConfigured = false;
   }
-  const hasProject = Boolean(projectId());
+  const projectConfigured = Boolean(projectId());
   return {
-    configured: hasCredentials && hasProject,
-    enabled: isEnabled() && hasCredentials && hasProject,
+    configured: credentialsConfigured && projectConfigured,
+    enabled: explicitlyApproved() && credentialsConfigured && projectConfigured,
     model: MODEL,
-    projectConfigured: hasProject,
-    credentialsConfigured: hasCredentials,
+    location: LOCATION,
+    projectConfigured,
+    credentialsConfigured,
+    billingApproved: process.env.GOOGLE_VIDEO_BILLING_APPROVED === "true",
     requiresBillingApproval: true,
   };
 }
@@ -74,7 +73,35 @@ async function accessToken(): Promise<string> {
   return token.token;
 }
 
-async function readInteractionJson(response: Response): Promise<Record<string, unknown>> {
+async function googleFetch(url: string, init: RequestInit = {}): Promise<Response> {
+  const token = await accessToken();
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      ...init,
+      headers: {
+        Authorization: "Bearer " + token,
+        ...(init.body ? { "Content-Type": "application/json" } : {}),
+        ...(init.headers || {}),
+      },
+      signal: init.signal || AbortSignal.timeout(150_000),
+    });
+  } catch {
+    throw new Error(init.method === "POST" ? "provider_submission_outcome_unknown" : "provider_temporary_unavailable");
+  }
+  if (!response.ok) {
+    if (response.status === 401 || response.status === 403) throw new Error("GOOGLE_AUTH_OR_PERMISSION_FAILED");
+    if (response.status === 429) throw new Error("provider_rate_limited");
+    if (response.status === 402) throw new Error("provider_billing_blocked");
+    if (response.status === 408 || response.status >= 500) throw new Error("provider_temporary_unavailable");
+    throw new Error("GOOGLE_VIDEO_REQUEST_FAILED");
+  }
+  const length = Number(response.headers.get("content-length"));
+  if (Number.isFinite(length) && length > MAX_JSON_BYTES) throw new Error("provider_video_too_large");
+  return response;
+}
+
+async function readJson(response: Response): Promise<Record<string, unknown>> {
   if (!response.body) throw new Error("provider_response_invalid");
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -82,14 +109,11 @@ async function readInteractionJson(response: Response): Promise<Record<string, u
   try {
     while (true) {
       let part: ReadableStreamReadResult<Uint8Array>;
-      try {
-        part = await reader.read();
-      } catch {
-        throw new Error("provider_temporary_unavailable");
-      }
+      try { part = await reader.read(); }
+      catch { throw new Error("provider_temporary_unavailable"); }
       if (part.done) break;
       total += part.value.byteLength;
-      if (total > MAX_INTERACTION_RESPONSE_BYTES) {
+      if (total > MAX_JSON_BYTES) {
         void reader.cancel().catch(() => undefined);
         throw new Error("provider_video_too_large");
       }
@@ -100,57 +124,22 @@ async function readInteractionJson(response: Response): Promise<Record<string, u
   }
   const bytes = new Uint8Array(total);
   let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
   try {
-    const parsed = JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>;
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("provider_response_invalid");
-    return parsed;
-  } catch (error) {
-    if (error instanceof Error && error.message === "provider_response_invalid") throw error;
+    const value = JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>;
+    if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error();
+    return value;
+  } catch {
     throw new Error("provider_response_invalid");
   }
 }
 
-async function googleFetch(path: string, init: RequestInit = {}): Promise<Response> {
-  const token = await accessToken();
-  let response: Response;
-  try {
-    response = await fetch(API_BASE + path, {
-      ...init,
-      headers: {
-        Authorization: "Bearer " + token,
-        ...(init.body ? { "Content-Type": "application/json" } : {}),
-        ...(init.headers || {}),
-      },
-      signal: init.signal || AbortSignal.timeout(150_000),
-    });
-  } catch {
-    // Network failures and request timeouts are retryable; don't fail a running video job.
-    throw new Error("provider_temporary_unavailable");
-  }
-  if (!response.ok) {
-    if (response.status === 401 || response.status === 403) throw new Error("GOOGLE_AUTH_OR_PERMISSION_FAILED");
-    if (response.status === 429) throw new Error("provider_rate_limited");
-    if (response.status === 402) throw new Error("provider_billing_blocked");
-    if (response.status === 408 || response.status >= 500) throw new Error("provider_temporary_unavailable");
-    throw new Error("GOOGLE_VIDEO_REQUEST_FAILED");
-  }
-  const declaredLength = Number(response.headers.get("content-length"));
-  if (Number.isFinite(declaredLength) && declaredLength > MAX_INTERACTION_RESPONSE_BYTES) {
-    throw new Error("provider_video_too_large");
-  }
-  return response;
-}
-
-function interactionPath(id?: string): string {
+function modelBase(): string {
   const project = projectId();
   if (!project) throw new Error("GOOGLE_VIDEO_NOT_CONFIGURED");
-  const base = "/projects/" + encodeURIComponent(project) + "/locations/" +
-    encodeURIComponent(LOCATION) + "/interactions";
-  return id ? base + "/" + encodeURIComponent(id) : base;
+  return API_BASE + "/projects/" + encodeURIComponent(project) +
+    "/locations/" + encodeURIComponent(LOCATION) +
+    "/publishers/google/models/" + encodeURIComponent(MODEL);
 }
 
 export async function submitGoogleVideo(input: {
@@ -158,67 +147,68 @@ export async function submitGoogleVideo(input: {
   duration: number;
   aspectRatio: string;
 }): Promise<string> {
-  if (!isEnabled()) throw new Error("GOOGLE_VIDEO_REQUIRES_FINAL_APPROVAL");
-  if (![5, 8, 10].includes(input.duration)) throw new Error("duration_not_supported");
+  if (!explicitlyApproved()) throw new Error("GOOGLE_VIDEO_REQUIRES_FINAL_APPROVAL");
+  if (MODEL !== "veo-3.1-generate-001" && MODEL !== "veo-3.1-fast-generate-001") {
+    throw new Error("GOOGLE_VIDEO_MODEL_UNSUPPORTED");
+  }
+  if (![4, 6, 8].includes(input.duration)) throw new Error("duration_not_supported");
   if (!["16:9", "9:16"].includes(input.aspectRatio)) throw new Error("aspect_ratio_not_supported");
-
-  const response = await googleFetch(interactionPath(), {
+  const response = await googleFetch(modelBase() + ":predictLongRunning", {
     method: "POST",
     body: JSON.stringify({
-      model: MODEL,
-      background: true,
-      store: true,
-      stream: false,
-      input: [{ type: "text", text: input.prompt }],
-      response_format: [{
-        type: "video",
-        delivery: "inline",
-        aspect_ratio: input.aspectRatio,
-        duration: input.duration + "s",
-      }],
+      instances: [{ prompt: input.prompt }],
+      parameters: {
+        aspectRatio: input.aspectRatio,
+        durationSeconds: input.duration,
+        sampleCount: 1,
+        resolution: "720p",
+      },
     }),
   });
-  const body = await readInteractionJson(response);
-  const id = typeof body.id === "string" ? body.id : "";
-  if (!id || !/^[A-Za-z0-9_-]{1,256}$/.test(id)) throw new Error("GOOGLE_VIDEO_TASK_ID_MISSING");
-  return id;
+  const body = await readJson(response);
+  const operation = typeof body.name === "string" ? body.name : "";
+  const expectedPrefix = modelBase() + "/operations/";
+  if (!operation.startsWith(expectedPrefix) || operation.length > 2048) {
+    throw new Error("GOOGLE_VIDEO_TASK_ID_MISSING");
+  }
+  return operation;
 }
 
-export async function pollGoogleVideo(id: string): Promise<GoogleVideoTask> {
-  if (!/^[A-Za-z0-9_-]{1,256}$/.test(id)) throw new Error("provider_task_id_invalid");
-  const response = await googleFetch(interactionPath(id), {
-    signal: AbortSignal.timeout(25_000),
+export async function pollGoogleVideo(operationName: string): Promise<GoogleVideoTask> {
+  const expectedPrefix = modelBase() + "/operations/";
+  if (!operationName.startsWith(expectedPrefix) || operationName.length > 2048) {
+    throw new Error("provider_task_id_invalid");
+  }
+  const response = await googleFetch(modelBase() + ":fetchPredictOperation", {
+    method: "POST",
+    body: JSON.stringify({ operationName }),
+    signal: AbortSignal.timeout(30_000),
   });
-  const body = await readInteractionJson(response);
-  const state = String(body.status || "").toLowerCase();
-  if (state === "failed" || state === "cancelled") {
-    return { id, status: "failed", progress: null, error: "GOOGLE_VIDEO_GENERATION_FAILED" };
-  }
-  if (state !== "completed") return { id, status: "running", progress: null };
-
-  const steps = Array.isArray(body.steps) ? body.steps as Array<Record<string, unknown>> : [];
-  for (const step of steps) {
-    if (step.type !== "model_output" || !Array.isArray(step.content)) continue;
-    for (const item of step.content as Array<Record<string, unknown>>) {
-      if (item.type !== "video") continue;
-      if (typeof item.data === "string" && item.data.length > 0) {
-        return { id, status: "succeeded", progress: 100, inlineData: item.data };
-      }
-      if (typeof item.uri === "string" && item.uri.startsWith("gs://")) {
-        return { id, status: "failed", progress: null, error: "GOOGLE_GCS_DELIVERY_NOT_CONFIGURED" };
-      }
+  const body = await readJson(response);
+  if (body.done !== true) return { id: operationName, status: "running", progress: null };
+  if (body.error) return { id: operationName, status: "failed", progress: null, error: "GOOGLE_VIDEO_GENERATION_FAILED" };
+  const result = body.response && typeof body.response === "object"
+    ? body.response as Record<string, unknown> : {};
+  const videos = Array.isArray(result.videos) ? result.videos as Array<Record<string, unknown>> : [];
+  const first = videos[0];
+  const encoded = typeof first?.bytesBase64Encoded === "string" ? first.bytesBase64Encoded : "";
+  if (!encoded) {
+    if (typeof first?.gcsUri === "string") {
+      return { id: operationName, status: "failed", progress: null, error: "GOOGLE_GCS_DELIVERY_NOT_CONFIGURED" };
     }
+    return { id: operationName, status: "failed", progress: null, error: "GOOGLE_VIDEO_OUTPUT_MISSING" };
   }
-  return { id, status: "failed", progress: null, error: "GOOGLE_VIDEO_OUTPUT_MISSING" };
+  return { id: operationName, status: "succeeded", progress: 100, inlineData: encoded };
 }
 
 export async function downloadGoogleVideo(encodedVideo: string): Promise<{ bytes: Buffer; mime: string }> {
-  if (!encodedVideo || encodedVideo.length > 140 * 1024 * 1024 || !/^[A-Za-z0-9+/]+={0,2}$/.test(encodedVideo)) {
+  if (!encodedVideo || encodedVideo.length > 140 * 1024 * 1024 ||
+      !/^[A-Za-z0-9+/]+={0,2}$/.test(encodedVideo)) {
     throw new Error("provider_video_payload_invalid");
   }
   const bytes = Buffer.from(encodedVideo, "base64");
   if (bytes.toString("base64") !== encodedVideo) throw new Error("provider_video_payload_invalid");
-  if (!bytes.length || bytes.length > 100 * 1024 * 1024) throw new Error("provider_video_too_large");
+  if (!bytes.length || bytes.length > MAX_VIDEO_BYTES) throw new Error("provider_video_too_large");
   return { bytes, mime: "video/mp4" };
 }
 
