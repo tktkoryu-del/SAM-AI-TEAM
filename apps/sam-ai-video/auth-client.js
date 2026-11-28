@@ -14,6 +14,14 @@
   };
   const escapeHtml=value=>String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   window.SAMAuth={getAccessToken:async()=>{if(supabaseClient){const {data}=await supabaseClient.auth.getSession();const access=data?.session?.access_token;if(access){sessionStorage.setItem(tokenKey,access);return access;}}return token();},api,uploadAsset:async file=>{const accessToken=token();if(!accessToken)throw new Error("authentication_required");if(!file||file.size>8*1024*1024||!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("unsupported_file");const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]);reader.onerror=reject;reader.readAsDataURL(file);});return api("/api/assets/upload",accessToken,{method:"POST",body:JSON.stringify({contentType:file.type,data})});},assetUrl:id=>"/api/assets/download?id="+encodeURIComponent(id)};
+  const signOut=async()=>{try{if(supabaseClient)await supabaseClient.auth.signOut();}finally{sessionStorage.removeItem(tokenKey);location.replace("./login.html");}};
+  window.SAMAuth.signOut=signOut;
+  document.addEventListener("click",event=>{
+    const target=event.target instanceof Element?event.target.closest(".ref-logout, #logoutBtn, [data-sam-logout]"):null;
+    if(!target)return;
+    event.preventDefault();
+    void signOut();
+  });
   async function boot(){
     const status=document.getElementById("accountStatus");
     const config=await fetch("/api/config",{cache:"no-store"}).then(r=>r.json());
@@ -83,7 +91,11 @@
           }
         });
       }
-      if(token())location.href="./dashboard.html";
+      const existingToken=token();
+      if(existingToken){
+        try{await api("/api/auth/me",existingToken);location.replace("./dashboard.html");return;}
+        catch{sessionStorage.removeItem(tokenKey);}
+      }
       if(status)status.textContent=config.authMode==="supabase"?"الحسابات متصلة عبر Supabase. يمكنك الدخول بالبريد أو Google عند تفعيل المزوّد.":"الحسابات تعمل على خادم SAM. استخدم بريدك وكلمة مرور لا تقل عن 10 أحرف.";
       return;
     }
@@ -118,8 +130,6 @@
       if(status)status.textContent="انتهت الجلسة أو لم تعد صالحة. سجّل الدخول مجدداً.";
     }
     window.dispatchEvent(new CustomEvent("sam:account-ready"));
-    const logout=document.getElementById("logoutBtn");
-    if(logout)logout.addEventListener("click",async()=>{try{if(supabaseClient)await supabaseClient.auth.signOut();}finally{sessionStorage.removeItem(tokenKey);location.href="./login.html";}});
   }
   document.addEventListener("DOMContentLoaded",()=>boot().catch(()=>{const s=document.getElementById("accountStatus");if(s)s.textContent="تعذر تحميل الحساب حالياً.";}));
 })();
