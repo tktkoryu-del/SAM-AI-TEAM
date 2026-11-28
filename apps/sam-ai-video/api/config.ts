@@ -12,7 +12,8 @@ export default function handler(_req: VercelRequest, res: VercelResponse) {
     authConfigured: localAuth || Boolean(url && anonKey),
     authMode: localAuth ? "local" : "supabase",
     videoProviderConfigured: falConfigured || agnesConfigured,
-    videoProvider: falConfigured ? "fal" : agnesConfigured ? "agnes" : null,\n    mediaProviderConfigured: falConfigured,
+    videoProvider: falConfigured ? "fal" : agnesConfigured ? "agnes" : null,
+    mediaProviderConfigured: falConfigured,
     paymentsConfigured: false,
     supabaseUrl: url || null,
     supabaseAnonKey: anonKey || null
