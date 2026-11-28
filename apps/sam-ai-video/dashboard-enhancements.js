@@ -79,5 +79,5 @@
     }
   }
 
-  document.addEventListener("DOMContentLoaded", () => { void load(); });
+  window.addEventListener("sam:account-ready", () => { void load(); }, { once: true });
 })();
