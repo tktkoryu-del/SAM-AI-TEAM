@@ -22,7 +22,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
    try{
     const task=await submitFalMedia(kind,input);
     await pool.query("INSERT INTO media_jobs(id,user_id,kind,provider_task,status) VALUES($1,$2,$3,$4,'running')",[id,user.id,kind,JSON.stringify(task)]);
-    return res.status(202).json({job:{id,kind,status:"running",model:task.endpoint},creditsCharged:0});
+    return res.status(202).json({job:{id,kind,status:"running"},creditsCharged:0});
    }catch(e){const code=e instanceof Error?e.message:"provider_submit_failed";return res.status(code==="VIDEO_PROVIDER_NOT_CONFIGURED"||code==="provider_auth_failed"||code==="provider_billing_blocked"?503:code==="provider_rate_limited"?429:400).json({error:code,creditsCharged:0});}
   }
   const id=typeof req.query.id==="string"?req.query.id:"";
