@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { authenticateLocalAccount, issueLocalToken } from "../../server/auth/local";
 import { consumeRateLimit } from "../../server/auth/rate-limit";
+import { getTrustedClientIp } from "../../server/auth/client-ip";
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store");
@@ -14,7 +15,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(503).json({ error: "local_auth_not_configured" });
     }
 
-    const ip = String(req.socket?.remoteAddress || "unknown");
+    const ip = getTrustedClientIp(req.headers, req.socket?.remoteAddress);
     if (!(await consumeRateLimit("login:" + ip, 10, 15 * 60_000))) {
       return res.status(429).json({ error: "too_many_attempts" });
     }
