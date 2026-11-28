@@ -5,13 +5,11 @@ import {getPool} from "../../server/db";
 import {submitFalMedia,pollFalMedia,type MediaKind,MEDIA_MODELS} from "../../server/generation/fal-media";
 import { falMediaApproved } from "../../server/generation/approval";
 const kinds=Object.keys(MEDIA_MODELS) as MediaKind[];
-let schemaReady:Promise<void>|null=null;
-async function ensureTable(){if(!schemaReady)schemaReady=getPool().query(`CREATE TABLE IF NOT EXISTS media_jobs(id uuid PRIMARY KEY,user_id uuid NOT NULL REFERENCES app_users(id),kind text NOT NULL CHECK(kind IN ('tts','lipsync','music','subtitles')),provider_task jsonb NOT NULL,status text NOT NULL DEFAULT 'queued',result jsonb,failure_code text,created_at timestamptz NOT NULL DEFAULT now(),completed_at timestamptz)`).then(()=>{}).catch(e=>{schemaReady=null;throw e});await schemaReady;}
 export default async function handler(req:VercelRequest,res:VercelResponse){
  res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");
  if(req.method!=="POST"&&req.method!=="GET"){res.setHeader("Allow","GET, POST");return res.status(405).json({error:"method_not_allowed"});}
  try{
-  const user=await requireUser(req,res);if(!user)return;await ensureTable();const pool=getPool();
+  const user=await requireUser(req,res);if(!user)return;const pool=getPool();
   if(req.method==="POST"){
    if(!falMediaApproved())return res.status(503).json({error:"MEDIA_GENERATION_REQUIRES_FINAL_APPROVAL",creditsCharged:0});
    const kind=String(req.body?.kind||"") as MediaKind;if(!kinds.includes(kind))return res.status(400).json({error:"invalid_media_kind",supported:kinds});
