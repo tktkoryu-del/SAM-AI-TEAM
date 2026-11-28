@@ -16,11 +16,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const ip = getTrustedClientIp(req.headers, req.socket?.remoteAddress);
-    if (!(await consumeRateLimit("login:" + ip, 10, 15 * 60_000))) {
+    if (!(await consumeRateLimit("login:ip:" + ip, 10, 15 * 60_000))) {
       return res.status(429).json({ error: "too_many_attempts" });
     }
 
     const email = typeof req.body?.email === "string" ? req.body.email : "";
+    const normalizedEmail = email.trim().toLowerCase();
+    if (normalizedEmail && normalizedEmail.length <= 254 &&
+        !(await consumeRateLimit("login:email:" + normalizedEmail, 20, 15 * 60_000))) {
+      return res.status(429).json({ error: "too_many_attempts" });
+    }
     const password = typeof req.body?.password === "string" ? req.body.password : "";
     const user = await authenticateLocalAccount(email, password);
     return res.status(200).json({
