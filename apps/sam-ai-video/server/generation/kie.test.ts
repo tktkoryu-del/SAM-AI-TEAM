@@ -3,7 +3,7 @@ import { kieVideoReadiness, pollKieVideo, submitKieVideo } from "./kie";
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  for (const key of ["KIE_API_KEY","KIE_VIDEO_ENABLED","KIE_VIDEO_BILLING_APPROVED","VIDEO_GENERATION_ENABLED","VIDEO_GENERATION_BILLING_APPROVED","KIE_VIDEO_RESOLUTION"]) delete process.env[key];
+  for (const key of ["KIE_API_KEY","KIE_VIDEO_ENABLED","KIE_VIDEO_BILLING_APPROVED","VIDEO_GENERATION_ENABLED","VIDEO_GENERATION_BILLING_APPROVED","KIE_VIDEO_RESOLUTION","KIE_FREE_TRIAL_ONLY"]) delete process.env[key];
 });
 
 describe("KIE Seedance Mini provider", () => {
@@ -15,6 +15,17 @@ describe("KIE Seedance Mini provider", () => {
     process.env.VIDEO_GENERATION_ENABLED = "true";
     process.env.VIDEO_GENERATION_BILLING_APPROVED = "true";
     expect(kieVideoReadiness().enabled).toBe(true);
+  });
+
+  it("allows the fixed 480p five-second free-trial mode without paid approval flags", async () => {
+    process.env.KIE_API_KEY = "test-key";
+    process.env.KIE_FREE_TRIAL_ONLY = "true";
+    expect(kieVideoReadiness().enabled).toBe(true);
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ code: 200, data: { taskId: "task_free" } }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(submitKieVideo({ prompt: "A cinematic sunrise", duration: 5, aspectRatio: "16:9" })).resolves.toBe("task_free");
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+    expect(body.input.resolution).toBe("480p");
   });
 
   it("submits the documented Seedance Mini model and returns the task id", async () => {
