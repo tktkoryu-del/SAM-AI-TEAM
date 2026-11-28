@@ -219,7 +219,8 @@
     }catch(error){
       const code=error instanceof Error?error.message:"generation_failed";
       const messages={
-        generation_provider_not_configured:"محرك الفيديو غير مفعّل على الخادم.",\n        PAID_GENERATION_DISABLED:"المحركات المدفوعة متوقفة في هذه النسخة؛ لم يتم إرسال طلب أو خصم نقاط.",
+        generation_provider_not_configured:"محرك الفيديو غير مفعّل على الخادم.",
+        PAID_GENERATION_DISABLED:"المحركات المدفوعة متوقفة في هذه النسخة؛ لم يتم إرسال طلب أو خصم نقاط.",
         provider_auth_failed:"مفتاح مزوّد الفيديو غير صالح أو غير مخوّل.",
         provider_billing_blocked:"رصيد مزوّد الفيديو غير كافٍ. لم يتم إنشاء الفيديو.",
         insufficient_credits:"رصيد حسابك غير كافٍ.",
