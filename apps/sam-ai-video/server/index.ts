@@ -42,7 +42,7 @@ app.use((_req: Request, res: Response, next: NextFunction) => {
   next();
 });
 
-app.use(express.json({ limit: "12mb" }));
+app.use(express.json({ limit: "32mb" }));
 app.use(express.urlencoded({ extended: false, limit: "2mb" }));
 
 const dispatch = (handler: ApiHandler) =>
