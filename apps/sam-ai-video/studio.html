@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#090914">
 <meta name="description" content="SAM AI VIDEO — منصة إنشاء الفيديو بالذكاء الاصطناعي">
 <title>SAM AI VIDEO — استوديو إنشاء الفيديو</title>
-<link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./storyboard.css">
+<link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./storyboard.css"><link rel="stylesheet" href="./flow-bridge.css">
 </head>
 <body class="reference-ui">
 <header class="ref-topbar">
@@ -61,6 +61,13 @@
     </div>
     <label class="ref-prompt-label" for="prompt">وصف الفيديو (النص)</label>
     <div class="ref-prompt-wrap"><textarea id="prompt" maxlength="2000" placeholder="اكتب فكرة الفيديو هنا... مثال: رجل عربي يشرح عن الذكاء الاصطناعي في استوديو احترافي"></textarea><span id="counter">0 / 2000</span></div>
+    <section id="samFlowBridge" class="flow-bridge" aria-labelledby="samFlowTitle">
+      <div class="flow-bridge-head"><span class="flow-bridge-icon">F</span><div><h2 id="samFlowTitle">إنشاء الفيديو عبر Google Flow</h2><p>جهّز وصفك داخل SAM، ثم افتح Flow بحساب Google الخاص بك. التوليد يتم داخل Flow وليس عبر API من SAM.</p></div></div>
+      <div class="flow-bridge-settings"><label for="flowStyle">الأسلوب السينمائي</label><select id="flowStyle"><option value="cinematic realistic">واقعي سينمائي</option><option value="high quality 3D animation">رسوم ثلاثية الأبعاد 3D</option><option value="documentary natural camera">وثائقي واقعي</option><option value="stylized animation">رسوم متحركة</option></select><label for="flowLanguage">لغة الحوار</label><select id="flowLanguage"><option value="Arabic, clear Modern Standard Arabic">العربية الفصحى</option><option value="Arabic Levantine dialect">اللهجة الشامية</option><option value="No dialogue, visual storytelling only">بدون حوار</option></select></div>
+      <div class="flow-bridge-actions"><button type="button" class="ref-primary" id="prepareFlowPrompt">تجهيز ونسخ وصف Flow</button><button type="button" class="ref-secondary" id="openGoogleFlow">فتح Google Flow ↗</button></div>
+      <p id="flowBridgeStatus" role="status" aria-live="polite">مجاني حسب رصيد حساب Google وشروط الإتاحة. لا تشارك كلمة المرور أو ملفات جلسة المتصفح مع SAM.</p>
+      <p class="flow-bridge-note">بعد إنشاء الفيديو وتنزيل MP4، احتفظ به على جهازك. رفع الفيديو إلى مكتبة SAM السحابية غير مفعّل بعد؛ لا نعرض هذه الخطوة على أنها مكتملة.</p>
+    </section>
     <section id="voicePanel" class="ref-result" hidden aria-label="معاينة الصوت العربي"><h3>الصوت العربي: معاينة وتوليد WAV</h3><p>يمكنك تشغيل معاينة سريعة بصوت النظام، أو إنشاء ملف WAV قابل للتنزيل بمحرك الصوت العصبي المحلي.</p><label for="voiceText">النص المراد نطقه</label><textarea id="voiceText" maxlength="4000" placeholder="اكتب النص العربي الذي تريد سماعه..."></textarea><label for="arabicVoice">الصوت المتاح</label><select id="arabicVoice"><option value="">اختيار صوت عربي تلقائياً</option></select><div class="ref-actions"><button class="ref-primary" id="speakArabicBtn" type="button">استمع للمعاينة</button><button class="ref-secondary" id="recordArabicBtn" type="button">إنشاء صوت عربي عصبي وتنزيله مجاناً</button><button class="ref-secondary" id="stopArabicBtn" type="button">إيقاف الصوت</button></div><p id="voiceStatus" role="status">يعمل محرك الصوت العربي داخل المتصفح دون مفتاح API أو رصيد. أول تشغيل يحمّل النموذج ثم يُنشئ ملف WAV قابل للتنزيل.</p></section>
     <section class="ref-result" id="aiMediaPanel" hidden aria-label="أدوات إنتاج الصوت والفيديو">
       <h3>أدوات الإنتاج بالذكاء الاصطناعي</h3>
@@ -110,5 +117,5 @@
   <section class="ref-recent"><h3>مشاريعي الأخيرة <span>▱</span></h3><div id="realRecentProjects">سجّل الدخول لعرض مشاريع حسابك.</div><a class="ref-all" href="./projects.html">عرض جميع المشاريع ←</a></section>
 </aside>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./auth-client.js"></script><script src="./app.js"></script><script src="./workspace.js"></script><script src="./local-video.js"></script><script src="./studio-enhancements.js"></script><script src="./storyboard.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./auth-client.js"></script><script src="./app.js"></script><script src="./workspace.js"></script><script src="./local-video.js"></script><script src="./studio-enhancements.js"></script><script src="./storyboard.js"></script><script src="./flow-bridge.js"></script>
 </body></html>
