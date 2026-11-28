@@ -64,7 +64,14 @@ export async function registerLocalAccount(email: string, password: string) {
     throw error;
   } finally { client.release(); }
 }
+export function isValidLoginPasswordInput(password: unknown): password is string {
+  return typeof password === "string" && password.length > 0 && password.length <= 128;
+}
+
 export async function authenticateLocalAccount(email: string, password: string) {
+  if (!isValidLoginPasswordInput(password) || typeof email !== "string" || email.length > 254) {
+    throw new Error("invalid_credentials");
+  }
   const result = await getPool().query(
     "SELECT u.id,u.email,u.status,c.password_salt,c.password_hash FROM app_users u JOIN auth_credentials c ON c.user_id=u.id WHERE u.email=$1",
     [email.trim().toLowerCase()],
