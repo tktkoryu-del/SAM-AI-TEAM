@@ -2,7 +2,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { requireUser } from "../../server/auth/require-user";
 import { getPool } from "../../server/db";
 
-const MAX_BYTES = 8 * 1024 * 1024;
+const MAX_BYTES = 100 * 1024 * 1024;
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store");
