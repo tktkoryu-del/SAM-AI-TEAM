@@ -14,6 +14,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
   const encoded=typeof req.body?.data==="string"?req.body.data:"";
   if(!MIME.has(mime)||!encoded||encoded.length>Math.ceil(MAX*4/3)+8||!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded))return res.status(400).json({error:"invalid_upload"});
   const bytes=Buffer.from(encoded,"base64");
+  if(bytes.toString("base64")!==encoded)return res.status(400).json({error:"invalid_upload"});
   if(!bytes.length||bytes.length>MAX)return res.status(413).json({error:"file_too_large",maxBytes:MAX});
   const id=randomUUID(), key="db/"+user.id+"/"+id;
   const sha=createHash("sha256").update(bytes).digest("hex");
