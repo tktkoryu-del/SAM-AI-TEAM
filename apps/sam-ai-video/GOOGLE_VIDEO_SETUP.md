@@ -28,8 +28,8 @@ The service account needs permission to invoke the Agent Platform model and the 
 - On completion, decodes the returned MP4 bytes and stores them in the user's private SAM asset storage.
 - The browser receives only the SAM job status and private SAM download URL; it does not receive Google credentials or provider URLs.
 
-Inline delivery avoids requiring a separate Google Cloud Storage bucket. The current server storage limit is 100 MiB per video.
+Inline delivery avoids requiring a separate Google Cloud Storage bucket. The current server storage limit is 100 MiB per video. Video bytes are stored in the private Postgres asset row; this is a bounded MVP storage path, not an external object-storage integration, and database capacity/backup costs must be reviewed before production use.
 
 ## Safety state
 
-The provider is disabled by default. No Render environment variables were changed, no Google API request was sent, no video was generated, and no billing was enabled during this code update. Typecheck and live integration tests remain pending.
+The provider is disabled by default. No Render environment variables were changed, no Google API request was sent, no video was generated, and no billing was enabled during this code update. Automated typecheck, unit tests, and browser JavaScript syntax checks are run by GitHub Actions. A live Google integration test remains pending and requires explicit owner approval for billable API use.
