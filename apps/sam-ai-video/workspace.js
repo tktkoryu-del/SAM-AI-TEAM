@@ -21,6 +21,10 @@
     projects.unshift({ id: makeId(), title: (project.prompt || "مشروع جديد").trim().slice(0, 64), prompt: project.prompt.trim(), aspectRatio: project.aspectRatio || "16:9", duration: project.duration || 5, features: project.features || {}, quality: project.quality || "standard", imageName: project.imageName || "", createdAt: now, updatedAt: now });
     return writeProjects(projects);
   };
+  // Expose the validated local-draft store to the studio save action.
+  // Cloud persistence remains separate and must never be described as local storage.
+  window.SAMWorkspace = Object.freeze({ saveProject, readProjects });
+
   const renderProjects = () => {
     const host = document.getElementById("savedProjects");
     if (!host) return;
