@@ -69,23 +69,53 @@
     const imageMode = document.getElementById("imageModeBtn");
     const imageInput = document.getElementById("imageInput");
     if (imageMode && imageInput) {
+      const uploadButton = document.getElementById("uploadAssetBtn");
+      const uploadStatus = document.getElementById("assetUploadStatus");
+      const preview = document.getElementById("imagePreview");
+      const previewImage = document.getElementById("previewImg");
+      const fileName = document.getElementById("fileName");
+      let previewUrl = null;
       imageMode.addEventListener("click", () => { imageModeSelected = true; imageInput.click(); });
       const textMode = document.querySelectorAll(".ref-tabs button")[3];
       textMode?.addEventListener("click", () => { imageModeSelected = false; });
-      imageInput.addEventListener("change", async () => {
+      imageInput.addEventListener("change", () => {
+        const file = imageInput.files?.[0];
+        if (!file) { if (uploadButton) uploadButton.disabled = true; if (preview) preview.hidden = true; return; }
+        const valid = ["image/jpeg", "image/png", "image/webp"].includes(file.type) && file.size <= 8 * 1024 * 1024;
+        if (!valid) { imageInput.value = ""; if (uploadButton) uploadButton.disabled = true; if (uploadStatus) uploadStatus.textContent = "اختر صورة JPG أو PNG أو WEBP بحجم لا يتجاوز 8MB."; if (preview) preview.hidden = true; return; }
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = URL.createObjectURL(file);
+        if (previewImage) previewImage.src = previewUrl;
+        if (fileName) fileName.textContent = file.name + " · " + Math.ceil(file.size / 1024) + " KB";
+        if (preview) preview.hidden = false;
+        if (uploadButton) uploadButton.disabled = false;
+        if (uploadStatus) uploadStatus.textContent = "الصورة جاهزة. اضغط رفع الصورة لحفظها بشكل خاص في حسابك.";
+      });
+      uploadButton?.addEventListener("click", async () => {
         const file = imageInput.files?.[0];
         if (!file) return;
+        uploadButton.disabled = true;
+        if (uploadStatus) uploadStatus.textContent = "جارٍ رفع الصورة بشكل خاص…";
         try {
           const token = await window.SAMAuth?.getAccessToken?.();
-          if (!token) { alert("سجّل الدخول أولاً لرفع صورة خاصة إلى حسابك."); location.href = "./login.html"; return; }
+          if (!token) { if (uploadStatus) uploadStatus.textContent = "سجّل الدخول أولاً لرفع صورة خاصة."; uploadButton.disabled = false; return; }
           const asset = await window.SAMAuth.uploadAsset(file);
           localStorage.setItem("sam-ai-video.reference-asset", asset.assetId);
-          alert("تم رفع الصورة وحفظها بشكل خاص في حسابك.");
-        } catch (error) { alert(error.message === "unsupported_file" ? "الصورة يجب أن تكون JPG أو PNG أو WEBP وبحجم لا يتجاوز 8MB." : "تعذر رفع الصورة. تحقق من تسجيل الدخول ثم حاول مجدداً."); }
+          if (uploadStatus) uploadStatus.textContent = "تم رفع الصورة وحفظها بشكل خاص في حسابك.";
+          uploadButton.textContent = "تم الرفع ✓";
+        } catch (error) {
+          if (uploadStatus) uploadStatus.textContent = error.message === "unsupported_file" ? "الصورة يجب أن تكون JPG أو PNG أو WEBP وبحجم لا يتجاوز 8MB." : "تعذر رفع الصورة. تحقق من تسجيل الدخول ثم حاول مجدداً.";
+          uploadButton.disabled = false;
+        }
+      });
+      document.getElementById("removeImage")?.addEventListener("click", () => {
+        imageInput.value = ""; if (previewUrl) URL.revokeObjectURL(previewUrl); previewUrl = null;
+        if (preview) preview.hidden = true; if (uploadButton) { uploadButton.disabled = true; uploadButton.textContent = "رفع الصورة"; }
+        if (uploadStatus) uploadStatus.textContent = ""; localStorage.removeItem("sam-ai-video.reference-asset");
       });
     }
     const save = document.getElementById("saveProjectBtn");
-    if (save) save.addEventListener("click", () => {
+    if (save && !document.body.classList.contains("reference-ui")) save.addEventListener("click", () => {
       const promptInput = document.getElementById("prompt");
       const prompt = promptInput ? promptInput.value.trim() : "";
       if (!prompt) { promptInput?.focus(); alert("اكتب وصف المشروع أولاً."); return; }
