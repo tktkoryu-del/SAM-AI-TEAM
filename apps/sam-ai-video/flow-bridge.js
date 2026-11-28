@@ -2,7 +2,7 @@
   "use strict";
   const byId = id => document.getElementById(id);
   const FLOW_URL = "https://labs.google/fx/en/tools/flow";
-  const clean = value => String(value || "").trim().replace(/\\s+/g, " ");
+  const clean = value => String(value || "").trim().replace(/\s+/g, " ");
   function buildPrompt() {
     const source = clean(byId("prompt")?.value);
     if (!source) throw new Error("اكتب وصف المشهد في خانة وصف الفيديو أولاً.");
