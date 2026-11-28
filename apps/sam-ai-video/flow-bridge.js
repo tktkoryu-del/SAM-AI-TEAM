@@ -93,7 +93,15 @@
           method: "POST",
           body: JSON.stringify({ assetId: signed.assetId })
         });
-        if (importStatus) importStatus.textContent = "تم حفظ الفيديو بشكل خاص في مكتبة أصول حسابك. معرّف الملف: " + finalized.assetId;
+        const download = await window.SAMAuth.api("/api/assets/download-url", token, {
+          method: "POST",
+          body: JSON.stringify({ assetId: finalized.assetId })
+        });
+        if (videoPreview && download.url) {
+          videoPreview.src = download.url;
+          videoPreview.hidden = false;
+        }
+        if (importStatus) importStatus.textContent = "تم حفظ الفيديو بشكل خاص في مكتبة أصول حسابك وأصبح جاهزاً للمعاينة. معرّف الملف: " + finalized.assetId;
         importButton.textContent = "تم الحفظ ✓";
       } catch (error) {
         const messages = {
