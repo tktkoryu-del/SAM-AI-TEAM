@@ -192,6 +192,7 @@ describe("Google Gemini Omni provider safety", () => {
   it("rejects invalid or oversized inline payloads", async () => {
     await expect(downloadGoogleVideo("not base64")).rejects.toThrow("provider_video_payload_invalid");
     await expect(downloadGoogleVideo("")).rejects.toThrow("provider_video_payload_invalid");
+    await expect(downloadGoogleVideo("YQ")).rejects.toThrow("provider_video_payload_invalid");
   });
 
   it("rejects oversized streamed responses even without a content-length header", async () => {
