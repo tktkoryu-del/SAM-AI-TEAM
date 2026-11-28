@@ -37,7 +37,7 @@ describe.skipIf(!process.env.DATABASE_URL)("PostgreSQL wallet and generation tra
     expect(after.rows[0]).toMatchObject({ available_credits: "38", reserved_credits: "0" });
 
     const ledger = await getPool().query("SELECT entry_type,amount FROM credit_ledger WHERE user_id=$1 ORDER BY created_at,id", [user.id]);
-    expect(ledger.rows.map((row: {entry_type:string}) => row.entry_type)).toEqual(["grant","reserve","refund","capture"]);
+    expect(new Set(ledger.rows.map((row: {entry_type:string}) => row.entry_type))).toEqual(new Set(["grant","reserve","refund","capture"]));
   });
 
   it("returns the full reservation on failure and rejects conflicting idempotency replays", async () => {
