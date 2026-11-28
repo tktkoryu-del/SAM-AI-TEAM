@@ -60,7 +60,9 @@
       if(!response.ok)throw new Error("config_unavailable");
       const config=await response.json(); const t=copy[language]||copy.ar;
       const configured=config.videoProviderConfigured===true;
-      status.textContent=configured?t.providerReady:t.providerMissing;\n      const providerMode=$( "videoProviderMode"); if(providerMode)providerMode.textContent=configured?(config.videoProvider==="agnes"?"محرك الفيديو: Agnes":"محرك الفيديو: "+String(config.videoProvider||"مهيأ")):"محرك الفيديو غير مهيأ";\n      const heroCopy=document.querySelector(".ref-hero-copy > p"); if(heroCopy&&configured)heroCopy.textContent=t.sub;
+      status.textContent=configured?t.providerReady:t.providerMissing;
+      const providerMode=$( "videoProviderMode"); if(providerMode)providerMode.textContent=configured?(config.videoProvider==="agnes"?"محرك الفيديو: Agnes":"محرك الفيديو: "+String(config.videoProvider||"مهيأ")):"محرك الفيديو غير مهيأ";
+      const heroCopy=document.querySelector(".ref-hero-copy > p"); if(heroCopy&&configured)heroCopy.textContent=t.sub;
       status.dataset.state=configured?"ready":"needs-key";
       status.title=configured?("The server has a configured "+String(config.videoProvider||"video")+" provider."):"A server-side FAL_KEY or Agnes key is required. Never place provider keys in browser code.";
       const notice=$("providerUnavailableNotice");
