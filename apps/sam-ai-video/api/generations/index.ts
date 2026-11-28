@@ -23,8 +23,8 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
   const useGoogle=provider==="google";
   if(useGoogle){
    const readiness=googleVideoReadiness();
-   if(!readiness.enabled)return res.status(503).json({error:"GOOGLE_VIDEO_REQUIRES_FINAL_APPROVAL",message:"توليد الفيديو عبر Google متوقف حتى إعداد المفتاح وموافقة صاحب المشروع على التكلفة.",creditsCharged:0});
-   if(!readiness.configured)return res.status(503).json({error:"GOOGLE_VIDEO_NOT_CONFIGURED",message:"يلزم إعداد مفتاح Gemini على الخادم قبل التفعيل.",creditsCharged:0});
+   if(!readiness.configured)return res.status(503).json({error:"GOOGLE_VIDEO_NOT_CONFIGURED",message:"يلزم إعداد مشروع Google Cloud وبيانات الاعتماد على الخادم قبل التفعيل.",creditsCharged:0});
+   if(!readiness.enabled)return res.status(503).json({error:"GOOGLE_VIDEO_REQUIRES_FINAL_APPROVAL",message:"توليد الفيديو عبر Google متوقف حتى موافقة صاحب المشروع على التكلفة.",creditsCharged:0});
   }
   if(!useFal&&!useAgnes&&!useGoogle)return res.status(503).json({error:"generation_provider_not_configured",message:"محرك الفيديو غير مهيأ على الخادم."});
   if(parsed.value.duration>12&&useAgnes)return res.status(422).json({error:"duration_not_supported",message:"محرك Agnes يدعم حتى 12 ثانية للمقطع الواحد."});
