@@ -25,6 +25,12 @@ jobs:
         with:
           node-version: 22
       - run: npm install --ignore-scripts
+      - name: Inspect dependency versions and safe audit fixes
+        run: |
+          npm ls @vercel/node vitest --depth=0
+          npm view @vercel/node version
+          npm view vitest version
+          npm audit fix --dry-run || true
       - name: Report dependency audit findings
         run: |
           npm audit --json > /tmp/npm-audit.json || true
