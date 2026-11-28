@@ -17,11 +17,16 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
    const rate=await pool.query("SELECT count(*)::int AS count FROM media_jobs WHERE user_id=$1 AND created_at>now()-interval '1 minute'",[user.id]);
    if(Number(rate.rows[0]?.count||0)>=12)return res.status(429).json({error:"provider_rate_limited"});
    const id=randomUUID();
+   await pool.query("INSERT INTO media_jobs(id,user_id,kind,status) VALUES($1,$2,$3,'queued')",[id,user.id,kind]);
    try{
     const task=await submitFalMedia(kind,input);
-    await pool.query("INSERT INTO media_jobs(id,user_id,kind,provider_task,status) VALUES($1,$2,$3,$4,'running')",[id,user.id,kind,JSON.stringify(task)]);
+    await pool.query("UPDATE media_jobs SET provider_task=$1,status='running' WHERE id=$2 AND user_id=$3 AND status='queued'",[JSON.stringify(task),id,user.id]);
     return res.status(202).json({job:{id,kind,status:"running"},creditsCharged:0});
-   }catch(e){const code=e instanceof Error?e.message:"provider_submit_failed";return res.status(code==="VIDEO_PROVIDER_NOT_CONFIGURED"||code==="provider_auth_failed"||code==="provider_billing_blocked"?503:code==="provider_rate_limited"?429:400).json({error:code,creditsCharged:0});}
+   }catch(e){
+    const code=e instanceof Error?e.message:"provider_submit_failed";
+    await pool.query("UPDATE media_jobs SET status='failed',failure_code=$1,completed_at=now() WHERE id=$2 AND user_id=$3 AND status='queued'",[code,id,user.id]);
+    return res.status(code==="VIDEO_PROVIDER_NOT_CONFIGURED"||code==="provider_auth_failed"||code==="provider_billing_blocked"?503:code==="provider_rate_limited"?429:400).json({error:code,creditsCharged:0});
+   }
   }
   const id=typeof req.query.id==="string"?req.query.id:"";
   if(!/^[0-9a-f-]{36}$/i.test(id))return res.status(400).json({error:"invalid_job_id"});
