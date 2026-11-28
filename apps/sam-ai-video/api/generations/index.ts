@@ -23,8 +23,8 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
   const useGoogle=provider==="google";
   if(useGoogle){
    const readiness=googleVideoReadiness();
-   if(!readiness.enabled)return res.status(503).json({error:"GOOGLE_VIDEO_REQUIRES_FINAL_APPROVAL",message:"تم تجهيز ربط Google، لكن التوليد المدفوع متوقف حتى موافقة صاحب المشروع النهائية.",provider:"google",model:GOOGLE_VIDEO_MODEL,creditsCharged:0});
-   if(!readiness.configured)return res.status(503).json({error:"GOOGLE_VIDEO_NOT_CONFIGURED",message:"يلزم إعداد مشروع Google Cloud وبيانات اعتماد الخادم قبل التفعيل.",creditsCharged:0});
+   if(!readiness.enabled)return res.status(503).json({error:"GOOGLE_VIDEO_REQUIRES_FINAL_APPROVAL",message:"توليد الفيديو عبر Google متوقف حتى إعداد المفتاح وموافقة صاحب المشروع على التكلفة.",creditsCharged:0});
+   if(!readiness.configured)return res.status(503).json({error:"GOOGLE_VIDEO_NOT_CONFIGURED",message:"يلزم إعداد مفتاح Gemini على الخادم قبل التفعيل.",creditsCharged:0});
   }
   if(!useFal&&!useAgnes&&!useGoogle)return res.status(503).json({error:"generation_provider_not_configured",message:"محرك الفيديو غير مهيأ على الخادم."});
   if(parsed.value.duration>12&&useAgnes)return res.status(422).json({error:"duration_not_supported",message:"محرك Agnes يدعم حتى 12 ثانية للمقطع الواحد."});
@@ -39,7 +39,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
    firstFrameDataUrl="data:"+String(asset.mime_type)+";base64,"+Buffer.from(asset.content_bytes).toString("base64");
   }
   if(useFal&&firstFrameDataUrl)return res.status(422).json({error:"fal_reference_image_not_enabled",message:"مسار صورة إلى فيديو يحتاج رفعاً آمناً إلى مخزن مزوّد الفيديو؛ استخدم نصاً إلى فيديو حالياً."});
-  if(useGoogle&&firstFrameDataUrl)return res.status(422).json({error:"google_reference_image_not_enabled",message:"مسار الصورة المرجعية إلى Google يحتاج رفعاً إلى Cloud Storage، وهو غير مفعّل في هذه المرحلة."});
+  if(useGoogle&&firstFrameDataUrl)return res.status(422).json({error:"google_reference_image_not_enabled",message:"مسار الصورة المرجعية إلى Google يحتاج تهيئة منفصلة؛ استخدم نصاً إلى فيديو حالياً."});
   const id=randomUUID(),selectedProvider=useFal?"fal":useGoogle?"google":"agnes",model=useFal?FAL_VIDEO_MODEL:useGoogle?GOOGLE_VIDEO_MODEL:AGNES_MODEL;
   await getPool().query("INSERT INTO generation_jobs(id,user_id,provider,model,prompt,duration_seconds,aspect_ratio,status) VALUES($1,$2,$3,$4,$5,$6,$7,'queued')",[id,user.id,selectedProvider,model,parsed.value.prompt,parsed.value.duration,parsed.value.aspectRatio]);
   try{
@@ -48,11 +48,11 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
    else if(useGoogle)providerTask=await submitGoogleVideo(parsed.value);
    else providerTask=await submitAgnesVideo({...parsed.value,firstFrameDataUrl});
    await getPool().query("UPDATE generation_jobs SET provider_task_id=$1,status='running' WHERE id=$2 AND user_id=$3",[providerTask,id,user.id]);
-   return res.status(202).json({job:{id,status:"running",provider:selectedProvider,model},creditsCharged:0});
+   return res.status(202).json({job:{id,status:"running"},creditsCharged:0});
   }catch(error){
    const code=error instanceof Error?error.message:"provider_submit_failed";
    await getPool().query("UPDATE generation_jobs SET status='failed',failure_code=$1,completed_at=now() WHERE id=$2 AND user_id=$3",[code,id,user.id]);
-   const status=code==="provider_auth_failed"||code==="provider_billing_blocked"||code==="GOOGLE_VIDEO_REQUIRES_FINAL_APPROVAL"?503:code==="duration_not_supported"?422:code==="provider_rate_limited"?429:502;
+   const status=code==="provider_auth_failed"||code==="provider_billing_blocked"||code==="GOOGLE_VIDEO_REQUIRES_FINAL_APPROVAL"||code==="GOOGLE_AUTH_OR_PERMISSION_FAILED"?503:code==="duration_not_supported"||code==="aspect_ratio_not_supported"?422:code==="provider_rate_limited"?429:502;
    return res.status(status).json({error:code,creditsCharged:0});
   }
  }catch(error){const code=error instanceof Error?error.message:"internal_error";return res.status(code==="DATABASE_NOT_CONFIGURED"?503:500).json({error:code==="DATABASE_NOT_CONFIGURED"?"database_not_configured":"internal_error"});}
