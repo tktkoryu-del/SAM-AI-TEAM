@@ -236,8 +236,30 @@
   saveButton?.addEventListener("click",async()=>{
     const prompt=$("prompt")?.value?.trim()||"";
     if(!prompt){showGenerationMessage(language==="ar"?"اكتب وصف المشروع قبل الحفظ.":"Enter a project description before saving.");$("prompt")?.focus();return;}
+    const saveLocalDraft = () => {
+      const image = $("imageInput")?.files?.[0];
+      const saved = window.SAMWorkspace?.saveProject?.({
+        prompt,
+        imageName: image?.name || "",
+        aspectRatio: $("aspectRatio")?.value || "16:9",
+        duration: Number($("durationSeconds")?.value || 5),
+        quality: $("qualityPreset")?.value || "standard",
+        features: {
+          lipSync: $("enableLipSync")?.checked === true,
+          captions: $("enableCaptions")?.checked === true,
+          music: $("enableMusic")?.checked === true,
+          effects: $("enableEffects")?.checked === true
+        }
+      });
+      const message = saved
+        ? (language === "ar" ? "حُفظت المسودة على هذا الجهاز فقط. سجّل الدخول لاحقاً لحفظها في حسابك السحابي." : "Draft saved on this device only. Sign in later to save it to your cloud account.")
+        : (language === "ar" ? "تعذر حفظ المسودة. قد تكون مساحة تخزين المتصفح ممتلئة." : "Could not save the draft. Browser storage may be full.");
+      showGenerationMessage(message);
+      window.showToast?.(saved ? (language === "ar" ? "تم حفظ المسودة محلياً" : "Draft saved locally") : message);
+      return saved;
+    };
     const token=await window.SAMAuth?.getAccessToken?.();
-    if(!token){showGenerationMessage(language==="ar"?"سجّل الدخول أولاً لحفظ المشروع سحابياً.":"Sign in to save this project to the cloud.");return;}
+    if(!token){saveLocalDraft();return;}
     const original=saveButton.textContent;saveButton.disabled=true;saveButton.textContent=language==="ar"?"جارٍ الحفظ…":"Saving…";
     try{
       const result=await window.SAMAuth.api("/api/projects",token,{method:"POST",body:JSON.stringify({
@@ -256,7 +278,13 @@
       if(result.project?.id)saveButton.dataset.projectId=result.project.id;
     }catch(error){
       const messages={authentication_required:"سجّل الدخول أولاً.",invalid_prompt:"تحقق من وصف المشروع.",invalid_project_settings:"إعدادات المشروع غير مدعومة."};
-      showGenerationMessage(messages[error.message]||(language==="ar"?"تعذر حفظ المشروع: "+error.message:"Could not save project: "+error.message));
+      // Preserve the user's work when cloud auth/API/database is unavailable.
+      saveLocalDraft();
+      if(error?.message && !["authentication_required","invalid_prompt","invalid_project_settings"].includes(error.message)){
+        showGenerationMessage(language==="ar"?"تعذر الحفظ السحابي؛ تم الاحتفاظ بالمسودة محلياً إن أمكن.":"Cloud save failed; the draft was kept locally when possible.");
+      } else if(messages[error?.message]) {
+        showGenerationMessage(messages[error.message]);
+      }
     }finally{saveButton.disabled=false;saveButton.textContent=original;}
   });
 
