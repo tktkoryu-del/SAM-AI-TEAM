@@ -50,10 +50,12 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
      });
     }
    }catch(error){
+    // Polling, output download, and persistence failures are not proof that the
+    // provider task failed. Keep the reservation and running state so a later
+    // status request can safely retry; refund only on an explicit provider
+    // terminal failure reported above.
     const code=error instanceof Error?error.message:"provider_poll_failed";
-    if(!["provider_rate_limited","provider_poll_failed","provider_temporary_unavailable"].includes(code)){
-     await settleGeneration({jobId:id,userId:user.id,outcome:"failed",idempotencyKey:"provider-error:"+id,failureCode:code});
-    }
+    console.warn("Generation status processing deferred", {jobId:id,provider:job.provider,code});
    }
   }
   const latest=await pool.query("SELECT id,prompt,duration_seconds,aspect_ratio,status,failure_code,output_asset_id,reserved_credits,actual_credits,created_at,completed_at FROM generation_jobs WHERE id=$1 AND user_id=$2",[id,user.id]);
