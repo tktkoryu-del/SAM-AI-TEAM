@@ -186,7 +186,7 @@
     const prompt=$("prompt")?.value?.trim()||"";
     if(!prompt){showGenerationMessage(language==="ar"?"اكتب وصف الفيديو أولاً.":"Enter a video prompt first.");$("prompt")?.focus();return;}
     const token=await window.SAMAuth?.getAccessToken?.();
-    if(!token){showGenerationMessage(language==="ar"?"يلزم تسجيل الدخول قبل إنشاء فيديو. افتح صفحة تسجيل الدخول ثم ارجع للاستوديو.":"Sign in before creating a video.");return;}
+    if(!token){showGenerationMessage(language==="ar"?"جلسة الدخول غير موجودة في علامة التبويب هذه. استخدم زر تسجيل الدخول أدناه بنفس بريدك الحالي؛ لا تنشئ حساباً جديداً.":"Your sign-in session is missing in this tab. Use the sign-in button below with your existing account; do not create a new account.");const login=document.createElement("a");login.href="./login.html?next=studio.html";login.textContent=language==="ar"?"تسجيل الدخول والعودة للاستوديو":"Sign in and return to studio";login.className="ref-primary";login.style.cssText="display:inline-flex;margin:12px;padding:12px 18px;border-radius:10px";previewResult?.append(document.createElement("br"),login);return;}
     const config=await fetch("/api/config",{cache:"no-store"}).then(r=>r.json()).catch(()=>({}));
     if(config.videoProviderConfigured!==true){showGenerationMessage(language==="ar"?"محرك الفيديو غير مفعّل على الخادم. لم يتم إرسال طلب ولم يُخصم أي رصيد.":"The cloud video engine is not configured. No job was submitted and no credits were charged.");return;}
     generationBusy=true;generateButton.disabled=true;const old=generateButton.textContent;generateButton.textContent=language==="ar"?"جارٍ إنشاء الفيديو…":"Creating video…";
