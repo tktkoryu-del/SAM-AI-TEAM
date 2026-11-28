@@ -61,10 +61,10 @@
       const config=await response.json(); const t=copy[language]||copy.ar;
       const configured=config.videoProviderConfigured===true;
       status.textContent=configured?t.providerReady:t.providerMissing;
-      const providerMode=$( "videoProviderMode"); if(providerMode)providerMode.textContent=configured?(config.videoProvider==="agnes"?"محرك الفيديو: Agnes":"محرك الفيديو: "+String(config.videoProvider||"مهيأ")):"محرك الفيديو غير مهيأ";
+      const providerMode=$( "videoProviderMode"); if(providerMode)providerMode.textContent=configured?"محرك الفيديو جاهز":"محرك الفيديو غير مهيأ";
       const heroCopy=document.querySelector(".ref-hero-copy > p"); if(heroCopy&&configured)heroCopy.textContent=t.sub;
       status.dataset.state=configured?"ready":"needs-key";
-      status.title=configured?("The server has a configured "+String(config.videoProvider||"video")+" provider."):"A server-side FAL_KEY or Agnes key is required. Never place provider keys in browser code.";
+      status.title=configured?"Video generation is enabled on the server.":"Video generation has not been enabled on the server.";
       const notice=$("providerUnavailableNotice");
       if(notice)notice.hidden=configured;
       const mediaPanel=$("aiMediaPanel");
@@ -323,7 +323,7 @@
       if(mediaStatus)mediaStatus.replaceChildren(document.createTextNode("اكتمل "+label+" بنجاح. "),link);
     }catch(error){
       const code=error instanceof Error?error.message:"media_generation_failed";
-      const messages={VIDEO_PROVIDER_NOT_CONFIGURED:"لم تتم إضافة FAL_KEY إلى خادم Render بعد.",provider_auth_failed:"مفتاح FAL_KEY غير صالح.",provider_billing_blocked:"رصيد مزوّد الفيديو غير كافٍ. لم يُنشأ الملف.",provider_generation_failed:"فشل المزوّد في إنشاء الملف.",media_output_missing:"لم يرجع المزوّد رابط ملف صالحاً.",media_generation_timeout:"انتهت مهلة الانتظار؛ افحص حالة المهمة قبل إعادة المحاولة."};
+      const messages={VIDEO_PROVIDER_NOT_CONFIGURED:"خدمة الإنتاج غير مهيأة على الخادم بعد.",provider_auth_failed:"تعذر التحقق من إعدادات خدمة الإنتاج.",provider_billing_blocked:"رصيد خدمة الإنتاج غير كافٍ. لم يُنشأ الملف.",provider_generation_failed:"فشل المزوّد في إنشاء الملف.",media_output_missing:"لم يرجع المزوّد رابط ملف صالحاً.",media_generation_timeout:"انتهت مهلة الانتظار؛ افحص حالة المهمة قبل إعادة المحاولة."};
       if(mediaStatus)mediaStatus.textContent=messages[code]||("تعذر تنفيذ "+label+": "+code);
     }finally{buttons.forEach(b=>b.disabled=false);}
   }
