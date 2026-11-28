@@ -13,19 +13,22 @@
     const token = sessionStorage.getItem(tokenKey);
     if (!token || !window.SAMAuth || !target) return;
     try {
-      const [projects, assets] = await Promise.all([
+      const [projects, assets, account] = await Promise.all([
         window.SAMAuth.api("/api/projects", token),
-        window.SAMAuth.api("/api/assets", token)
+        window.SAMAuth.api("/api/assets", token),
+        window.SAMAuth.api("/api/me", token)
       ]);
       const projectItems = Array.isArray(projects.projects) ? projects.projects : [];
       const assetItems = Array.isArray(assets.assets) ? assets.assets : [];
       const videoCount = assetItems.filter(item => String(item.mime_type || "").startsWith("video/")).length;
       const imageCount = assetItems.filter(item => String(item.mime_type || "").startsWith("image/")).length;
 
+      const availableCredits = Number(account?.wallet?.availableCredits || 0);
       const stats = document.createElement("section");
       stats.className = "portal-grid";
       stats.setAttribute("aria-label", "ملخص مساحة العمل");
       stats.innerHTML = [
+        ["رصيد SAM المتاح", availableCredits, "نقاط متاحة في حسابك"],
         ["المشاريع السحابية", projectItems.length, "مشاريع محفوظة في حسابك"],
         ["الفيديوهات الخاصة", videoCount, "ملفات فيديو محفوظة بشكل خاص"],
         ["الصور الخاصة", imageCount, "صور مرجعية محفوظة بشكل خاص"]
