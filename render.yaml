@@ -8,10 +8,11 @@ databases:
 
 services:
   - type: web
-    name: sam-ai-video
+    name: sam-ai-video-staging
     runtime: node
     plan: free
     region: frankfurt
+    branch: dev/sam-ai-video-staging
     rootDir: apps/sam-ai-video
     buildCommand: npm install
     startCommand: npm start
