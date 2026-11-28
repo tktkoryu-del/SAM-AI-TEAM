@@ -49,11 +49,15 @@
       const footer=document.createElement("div");footer.className="storyboard-scene-footer";
       const durationLabel=document.createElement("label");durationLabel.textContent="المدة بالثواني";
       const duration=document.createElement("input");duration.type="number";duration.min="1";duration.max="60";duration.step="1";duration.value=String(scene.duration||5);duration.addEventListener("change",()=>{scene.duration=Math.max(1,Math.min(60,Number(duration.value)||1));duration.value=scene.duration;updateCount();});
+      const actions=document.createElement("div");actions.className="storyboard-scene-actions";
+      const usePrompt=document.createElement("button");usePrompt.type="button";usePrompt.textContent="استخدم وصف المشهد في الاستوديو";usePrompt.addEventListener("click",()=>{prompt.value=scene.description||"";prompt.dispatchEvent(new Event("input",{bubbles:true}));prompt.scrollIntoView({behavior:"smooth",block:"center"});setStatus("تم نقل وصف المشهد إلى حقل إنشاء الفيديو.");});
+      const useVoice=document.createElement("button");useVoice.type="button";useVoice.textContent="انقل الحوار إلى الصوت";useVoice.addEventListener("click",()=>{const target=document.getElementById("voiceText");if(!target){setStatus("حقل الصوت غير متاح في هذه الصفحة.");return;}target.value=scene.narration||"";target.dispatchEvent(new Event("input",{bubbles:true}));target.scrollIntoView({behavior:"smooth",block:"center"});setStatus("تم نقل التعليق الصوتي إلى لوحة الصوت.");});
+      actions.append(usePrompt,useVoice);
       const move=document.createElement("div");move.className="storyboard-move";
       const up=document.createElement("button");up.type="button";up.textContent="↑";up.disabled=index===0;up.setAttribute("aria-label","نقل المشهد للأعلى");up.addEventListener("click",()=>{[scenes[index-1],scenes[index]]=[scenes[index],scenes[index-1]];render();});
       const down=document.createElement("button");down.type="button";down.textContent="↓";down.disabled=index===scenes.length-1;down.setAttribute("aria-label","نقل المشهد للأسفل");down.addEventListener("click",()=>{[scenes[index+1],scenes[index]]=[scenes[index],scenes[index+1]];render();});
       move.append(up,down);footer.append(durationLabel,duration,move);
-      card.append(head,descLabel,desc,voiceLabel,voice,footer);list.append(card);
+      card.append(head,descLabel,desc,voiceLabel,voice,footer,actions);list.append(card);
     });
     updateCount();
   }
