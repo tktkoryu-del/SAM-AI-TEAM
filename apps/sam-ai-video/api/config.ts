@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { googleVideoReadiness,GOOGLE_VIDEO_MODEL } from "../server/generation/google";
+import { googleVideoReadiness } from "../server/generation/google";
 
 export default function handler(_req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store");
@@ -10,12 +10,13 @@ export default function handler(_req: VercelRequest, res: VercelResponse) {
   const falConfigured = Boolean(process.env.FAL_KEY);
   const agnesConfigured = process.env.VIDEO_PROVIDER === "agnes" && Boolean(process.env.AGNES_API_KEY);
   const google = googleVideoReadiness();
+  const googleReady = process.env.VIDEO_PROVIDER === "google" && google.enabled;
+  const selectedProvider = falConfigured ? "fal" : agnesConfigured ? "agnes" : googleReady ? "google" : null;
   return res.status(200).json({
     authConfigured: localAuth || Boolean(url && anonKey),
     authMode: localAuth ? "local" : "supabase",
-    videoProviderConfigured: falConfigured || agnesConfigured || google.configured,
-    videoProvider: process.env.VIDEO_PROVIDER === "google" ? "google" : falConfigured ? "fal" : agnesConfigured ? "agnes" : null,
-    googleVideo: { ...google, model: GOOGLE_VIDEO_MODEL },
+    videoProviderConfigured: falConfigured || agnesConfigured || googleReady,
+    videoProvider: selectedProvider,
     mediaProviderConfigured: falConfigured,
     paymentsConfigured: false,
     supabaseUrl: url || null,
