@@ -19,7 +19,7 @@ All portal pages share `portal.css` and `portal.js`. Navigation is linked from t
 ## Backend scaffold
 - `api/health.ts`: checks PostgreSQL connectivity and reports configured service readiness without exposing secrets.
 - `api/generations/estimate.ts`: authenticated request validation; refuses to invent pricing until a verified rate card is configured.
-- Database migrations `001`–`010`: core schema, user projects, duration options, project settings, transactional credit ledger, asset upload state, local authentication, database-backed asset storage, and generated-video file size support. Apply in order; startup applies pending migrations automatically.
+- Database migrations `001`–`011`: core schema, user projects, duration options, project settings, transactional credit ledger, asset upload state, local authentication, database-backed asset storage, and generated-video file size support. Apply in order; startup applies pending migrations automatically.
 - `server/auth/contracts.ts` and `server/auth/supabase.ts`: Supabase JWT signature/issuer/audience verification plus authoritative email-confirmation lookup through Supabase Auth.
 - `server/billing/credits.ts`: pure credit mutation validation.
 - `server/billing/service.ts`: transactional PostgreSQL generation credit reservation, capture, and refund with wallet row locks and idempotency.
@@ -52,7 +52,7 @@ npm run typecheck
 - Project records retain aspect ratio, duration, quality preset, and feature toggles.
 
 - `server/db.ts`: PostgreSQL pool and safe user provisioning with wallet initialization.
-- Apply migrations in order: `database/migrations/001_init.sql` through `010_video_asset_size.sql`; the server applies pending migrations on startup.
+- Apply migrations in order: `database/migrations/001_init.sql` through `010_video_asset_size.sql` and `011_media_jobs.sql`; the server applies pending migrations on startup.
 - Required server variables for the current live configuration: `DATABASE_URL`, `AUTH_MODE=local`, `AUTH_JWT_SECRET` (at least 48 characters), and `OBJECT_STORAGE_MODE=database`. For video generation also set `VIDEO_PROVIDER=agnes` and `AGNES_API_KEY` (server only). Optional provider settings: `AGNES_API_BASE` (defaults to `https://apihub.agnes-ai.com`) and `AGNES_VIDEO_MODEL` (defaults to `agnes-video-2.5-flash`). For Supabase auth/storage, configure the corresponding `SUPABASE_*` variables and private bucket.
 - API routes fail closed when auth is missing and return unavailable when the database is not configured.
 
@@ -80,4 +80,4 @@ Keep all provider keys server-side. Add the Agnes key as a Render secret before 
 
 
 ## Explicit external provider approval gates
-External provider credentials alone must never permit paid execution. Before any video job using Agnes or fal, both server-only environment variables `VIDEO_GENERATION_ENABLED=true` and `VIDEO_GENERATION_BILLING_APPROVED=true` are required. Before any fal media job (Arabic TTS, lip sync, music, subtitles), both `FAL_MEDIA_ENABLED=true` and `FAL_MEDIA_BILLING_APPROVED=true` are required. These flags are intentionally not configured by this code change. Google video retains its separate `GOOGLE_VIDEO_ENABLED` and `GOOGLE_VIDEO_BILLING_APPROVED` gate. Health/config responses report approved capability separately from credentials. Do not set these flags until pricing, account ownership, and explicit operator approval are confirmed.
+Media tasks are persisted in the `media_jobs` table created by migration `011_media_jobs.sql`. External provider credentials alone must never permit paid execution. Before any video job using Agnes or fal, both server-only environment variables `VIDEO_GENERATION_ENABLED=true` and `VIDEO_GENERATION_BILLING_APPROVED=true` are required. Before any fal media job (Arabic TTS, lip sync, music, subtitles), both `FAL_MEDIA_ENABLED=true` and `FAL_MEDIA_BILLING_APPROVED=true` are required. These flags are intentionally not configured by this code change. Google video retains its separate `GOOGLE_VIDEO_ENABLED` and `GOOGLE_VIDEO_BILLING_APPROVED` gate. Health/config responses report approved capability separately from credentials. Do not set these flags until pricing, account ownership, and explicit operator approval are confirmed.
