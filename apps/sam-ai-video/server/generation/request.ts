@@ -6,7 +6,7 @@ export interface GenerationRequest {
   prompt: string;
   duration: (typeof ALLOWED_GENERATION_DURATIONS)[number];
   aspectRatio: (typeof ALLOWED_GENERATION_ASPECT_RATIOS)[number];
-  imageAssetId?: string;
+  imageAssetId?: string;\n  audioUrl?: string;
 }
 
 export type GenerationRequestError = "invalid_prompt" | "unsupported_generation_options";
@@ -25,7 +25,7 @@ export function parseGenerationRequest(input: unknown): GenerationRequestResult 
     return { ok: false, error: "invalid_prompt" };
   }
 
-  const imageAssetId = body.imageAssetId;
+  const imageAssetId = body.imageAssetId;\n  const audioUrl = body.audioUrl;\n  if (audioUrl !== undefined && (typeof audioUrl !== "string" || audioUrl.length > 2048 || !/^https:\/\/(?:[a-z0-9-]+\\.)*(?:fal\\.media|fal\\.ai|storage\\.googleapis\\.com)(?::\\d+)?\\//i.test(audioUrl))) return { ok: false, error: "unsupported_generation_options" };
   if (imageAssetId !== undefined && (typeof imageAssetId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(imageAssetId))) return { ok: false, error: "unsupported_generation_options" };
 
   const duration = body.duration ?? body.durationSeconds ?? 5;
@@ -45,7 +45,7 @@ export function parseGenerationRequest(input: unknown): GenerationRequestResult 
       prompt,
       duration: duration as GenerationRequest["duration"],
       aspectRatio: aspectRatio as GenerationRequest["aspectRatio"],
-      ...(typeof imageAssetId === "string" ? { imageAssetId } : {}),
+      ...(typeof imageAssetId === "string" ? { imageAssetId } : {}),\n      ...(typeof audioUrl === "string" ? { audioUrl } : {}),
     },
   };
 }
