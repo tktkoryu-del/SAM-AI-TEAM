@@ -64,9 +64,11 @@
       if(durationSelect && config.videoProvider==="kie" && config.kieVideo?.freeTrialOnly){
         durationSelect.innerHTML='<option value="5">5 ثوانٍ — تجربة مجانية</option>';
         durationSelect.value="5";
+        durationSelect.dataset.samTrialLocked="true";
         durationSelect.disabled=true;
       } else if(durationSelect && durationSelect.dataset.samTrialLocked==="true"){
         durationSelect.disabled=false;
+        durationSelect.dataset.samTrialLocked="false";
       }
       status.textContent=configured?t.providerReady:t.providerMissing;
       const veoStatus=$("samVeoReadiness"); if(veoStatus)veoStatus.textContent=configured?"خدمة الإنتاج جاهزة. ستظهر النتيجة في مكتبة مشاريعك.":"الخدمة غير مفعّلة حالياً؛ لم يتم إرسال طلب إنتاج أو تشغيل فوترة.";
