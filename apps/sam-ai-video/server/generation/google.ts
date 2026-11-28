@@ -81,14 +81,19 @@ async function readInteractionJson(response: Response): Promise<Record<string, u
   let total = 0;
   try {
     while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
+      let part: ReadableStreamReadResult<Uint8Array>;
+      try {
+        part = await reader.read();
+      } catch {
+        throw new Error("provider_temporary_unavailable");
+      }
+      if (part.done) break;
+      total += part.value.byteLength;
       if (total > MAX_INTERACTION_RESPONSE_BYTES) {
-        await reader.cancel();
+        void reader.cancel().catch(() => undefined);
         throw new Error("provider_video_too_large");
       }
-      chunks.push(value);
+      chunks.push(part.value);
     }
   } finally {
     reader.releaseLock();
