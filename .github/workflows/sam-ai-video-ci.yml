@@ -2,7 +2,7 @@ name: SAM AI VIDEO CI
 
 on:
   push:
-    branches: [feat/sam-ai-video-mvp]
+    branches: [feat/sam-ai-video-mvp, feat/google-video-provider-disabled]
     paths:
       - "apps/sam-ai-video/**"
       - ".github/workflows/sam-ai-video-ci.yml"
@@ -23,6 +23,12 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Check production dependency audit
+        run: npm audit --omit=dev
+      - name: Report dependency audit findings
+        run: |
+          npm audit --json > /tmp/npm-audit.json || true
+          node -e 'const a=require("/tmp/npm-audit.json"); for (const [name,v] of Object.entries(a.vulnerabilities||{})) console.log(JSON.stringify({name,severity:v.severity,direct:v.isDirect,fixAvailable:v.fixAvailable,range:v.range}))'
       - name: TypeScript check
         run: npm run typecheck
       - name: Unit tests
