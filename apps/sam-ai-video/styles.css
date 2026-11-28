@@ -335,7 +335,7 @@ textarea:focus{border-color:#a99cff9c;box-shadow:0 0 0 4px #a99cff12,inset 0 2px
 .reference-ui .ref-options{grid-template-columns:repeat(2,minmax(0,1fr));max-width:680px}
 .reference-ui .ref-option:has(select:disabled){display:none!important}
 .reference-ui .ref-switches{display:none!important}
-.reference-ui #aiMediaPanel{display:none!important}
+.reference-ui #aiMediaPanel[hidden]{display:none!important}.reference-ui #aiMediaPanel:not([hidden]){display:block!important}
 .reference-ui .ref-tools{display:none!important}
 .reference-ui #providerUnavailableNotice{display:block;margin-top:16px;padding:15px 18px;border:1px solid #e3b35a44;border-radius:13px;background:#e3b35a0c;color:#e9d7b4;text-align:right;line-height:1.9;font-size:12px}
 .reference-ui #providerUnavailableNotice[hidden]{display:none!important}
