@@ -8,6 +8,7 @@ on:
   push:
     branches:
       - feat/sam-ai-video-mvp
+      - feat/google-video-provider-disabled
     paths:
       - "apps/sam-ai-video/**"
       - ".github/workflows/sam-ai-video-checks.yml"
