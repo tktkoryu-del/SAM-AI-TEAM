@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { getPool } from "../server/db";
 import { falMediaApproved, videoGenerationApproved } from "../server/generation/approval";
+import { googleVideoReadiness } from "../server/generation/google";
 
 export default async function handler(_req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store");
@@ -8,12 +9,16 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
   const databaseConfigured = Boolean(process.env.DATABASE_URL);
   const authenticationConfigured = (process.env.AUTH_MODE === "local" && Boolean(process.env.AUTH_JWT_SECRET && process.env.AUTH_JWT_SECRET.length >= 48)) || Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY && process.env.SUPABASE_SERVICE_ROLE_KEY);
   const storageConfigured = (process.env.OBJECT_STORAGE_MODE === "database" && databaseConfigured) || Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.OBJECT_STORAGE_BUCKET);
+  const selectedProvider = process.env.VIDEO_PROVIDER || "agnes";
   const falCredentialsConfigured = Boolean(process.env.FAL_KEY);
   const falMediaEnabled = falCredentialsConfigured && falMediaApproved();
-  const falVideoConfigured = process.env.VIDEO_PROVIDER === "fal" && falCredentialsConfigured;
-  const agnesConfigured = process.env.VIDEO_PROVIDER === "agnes" && Boolean(process.env.AGNES_API_KEY);
-  const videoProviderCredentialsConfigured = falVideoConfigured || agnesConfigured;
-  const videoProviderConfigured = videoProviderCredentialsConfigured && videoGenerationApproved();
+  const falVideoConfigured = selectedProvider === "fal" && falCredentialsConfigured;
+  const agnesConfigured = selectedProvider === "agnes" && Boolean(process.env.AGNES_API_KEY);
+  const google = googleVideoReadiness();
+  const googleConfigured = selectedProvider === "google" && google.configured;
+  const googleEnabled = selectedProvider === "google" && google.enabled;
+  const videoProviderCredentialsConfigured = falVideoConfigured || agnesConfigured || googleConfigured;
+  const videoProviderConfigured = googleEnabled || (videoProviderCredentialsConfigured && videoGenerationApproved());
   const iyzicoConfigured = Boolean(process.env.IYZI_API_KEY && process.env.IYZI_SECRET_KEY && process.env.IYZI_BASE_URL);
   let databaseConnected = false;
   if (databaseConfigured) {
@@ -26,7 +31,7 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
     readiness: {
       databaseConfigured, databaseConnected, authenticationConfigured, storageConfigured,
       videoProviderConfigured, videoProviderCredentialsConfigured,
-      videoGenerationApproved: videoGenerationApproved(),
+      videoGenerationApproved: videoGenerationApproved(), googleEnabled,
       falMediaEnabled, falCredentialsConfigured, agnesConfigured,
       paymentCredentialsConfigured: iyzicoConfigured,
       paymentsConfigured: false
