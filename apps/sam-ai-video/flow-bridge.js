@@ -111,10 +111,18 @@
       }
     });
     byId("openGoogleFlow")?.addEventListener("click", () => {
+      const status = byId("flowBridgeStatus");
+      let prompt;
+      try { prompt = buildPrompt(); }
+      catch (error) { if (status) status.textContent = error.message; return; }
       const tab = window.open(FLOW_URL, "_blank");
       if (tab) tab.opener = null;
-      const status = byId("flowBridgeStatus");
-      if (status) status.textContent = tab ? "فتحنا Google Flow في تبويب جديد. سجّل الدخول بنفسك ثم الصق الوصف الذي جهزته من SAM." : "المتصفح منع فتح التبويب. اسمح بالنوافذ المنبثقة لهذا الموقع ثم اضغط مرة أخرى.";
+      if (!tab) { if (status) status.textContent = "المتصفح منع فتح التبويب. اسمح بالنوافذ المنبثقة لهذا الموقع ثم اضغط مرة أخرى."; return; }
+      copyText(prompt).then(() => {
+        if (status) status.textContent = "تم فتح Google Flow ونسخ وصف المشهد. سجّل الدخول بنفسك ثم الصق الوصف في خانة الإنشاء؛ لا تتم مشاركة جلسة Google مع SAM.";
+      }).catch(error => {
+        if (status) status.textContent = (error.message || "تعذر نسخ الوصف.") + " بقي Google Flow مفتوحاً؛ استخدم زر تجهيز ونسخ الوصف.";
+      });
     });
   });
 })();
