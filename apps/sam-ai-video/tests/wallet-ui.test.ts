@@ -7,6 +7,7 @@ const root = resolve(process.cwd());
 describe("public landing page claims and onboarding", () => {
   const home = readFileSync(resolve(root, "index.html"), "utf8");
   const portal = readFileSync(resolve(root, "portal.js"), "utf8");
+  const authClient = readFileSync(resolve(root, "auth-client.js"), "utf8");
 
   it("labels 100K as a community ambition, not a verified user count", () => {
     expect(home).toContain("هدف SAM الطموح");
@@ -26,6 +27,12 @@ describe("public landing page claims and onboarding", () => {
     expect(home).toContain("أنشئ حسابك");
     expect(home).toContain("اكتب وصفاً واضحاً");
     expect(home).toContain("أنشئ واحفظ");
+  });
+
+  it("keeps Google OAuth wired to Supabase instead of hiding the sign-in button", () => {
+    expect(authClient).toContain("signInWithOAuth");
+    expect(authClient).toContain('provider:"google"');
+    expect(authClient).not.toContain('google.remove()');
   });
 
   it("explains the one-time 50-credit welcome grant consistently with the backend", () => {
