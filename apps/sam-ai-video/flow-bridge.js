@@ -106,7 +106,7 @@
         importButton.disabled = false;
       }
     });
-\n    byId("openGoogleFlow")?.addEventListener("click", () => {
+    byId("openGoogleFlow")?.addEventListener("click", () => {
       const tab = window.open(FLOW_URL, "_blank");
       if (tab) tab.opener = null;
       const status = byId("flowBridgeStatus");
