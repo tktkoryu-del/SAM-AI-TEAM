@@ -1,6 +1,10 @@
-# Google Gemini Omni video provider (disabled by default)
+# Google Cloud Gemini video provider (disabled by default)
 
-SAM AI VIDEO connects to Gemini Omni 1.2 Flash through the Google Cloud Gemini Enterprise Agent Platform Interactions API. Customers stay inside SAM; the server submits the job, polls its interaction, and stores the resulting MP4 as a private SAM asset.
+> **Important: this is NOT Google Flow integration.** Google Flow is a separate creator-facing web app and Google does not publish an official public Flow API or API key. This adapter calls the Google Cloud Gemini Enterprise Agent Platform Interactions API; it does not use Flow credits, sign in to Flow, or operate the Flow website. Do not label this as a Google Flow connection.
+
+SAM AI VIDEO contains a server-side adapter prototype for Gemini video through the Google Cloud Gemini Enterprise Agent Platform Interactions API. It is a separate, potentially billable API path. Customers stay inside SAM; the server submits the job, polls its interaction, and stores the resulting MP4 as a private SAM asset.
+
+For the official Flow access requirements and supported plans, see https://support.google.com/flow/answer/16353333. For Flow data and usage, see https://support.google.com/labs/answer/17025472. Until Google publishes a supported Flow API, a direct automated Flow integration cannot be implemented safely as a supported server-to-server connector. The safe free workflow is to open Flow in the user's own signed-in browser and import the finished output into SAM; this is a manual handoff, not an API integration.
 
 ## Pricing and free tier
 
