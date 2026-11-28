@@ -4,6 +4,8 @@ import { requireUser } from "../../server/auth/require-user";
 import { getPool } from "../../server/db";
 import { settleGeneration } from "../../server/billing/service";
 import { downloadAgnesVideo,pollAgnesVideo } from "../../server/generation/agnes";
+import { downloadFalVideo,pollFalVideo,type FalTaskRef } from "../../server/generation/fal";
+import { downloadGoogleVideo,pollGoogleVideo } from "../../server/generation/google";
 
 export default async function handler(req:VercelRequest,res:VercelResponse){
  res.setHeader("Cache-Control","no-store");
@@ -17,30 +19,40 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
   const result=await pool.query("SELECT id,status,provider,provider_task_id,output_asset_id,failure_code,reserved_credits,actual_credits FROM generation_jobs WHERE id=$1 AND user_id=$2",[id,user.id]);
   const job=result.rows[0];if(!job)return res.status(404).json({error:"job_not_found"});
 
+  // Existing in-flight provider tasks may be polled to completion. New paid
+  // Fal/Google jobs are blocked at submission; polling never starts a new job.
   if(job.status==="running"&&job.provider_task_id){
-   if(job.provider!=="agnes"){
-    await settleGeneration({jobId:id,userId:user.id,outcome:"failed",idempotencyKey:"paid-provider-disabled:"+id,failureCode:"PAID_GENERATION_DISABLED"});
-   }else{
-    try{
-     const task=await pollAgnesVideo(String(job.provider_task_id));
-     if(task.status==="failed"){
-      await settleGeneration({jobId:id,userId:user.id,outcome:"failed",idempotencyKey:"provider-failed:"+id,failureCode:task.error||"provider_generation_failed"});
-     }else if(task.status==="succeeded"&&!task.videoUrl){
-      await settleGeneration({jobId:id,userId:user.id,outcome:"failed",idempotencyKey:"provider-output-missing:"+id,failureCode:"provider_output_missing"});
-     }else if(task.status==="succeeded"&&task.videoUrl){
-      const output=await downloadAgnesVideo(String(task.videoUrl));
-      const assetId=randomUUID(),sha=createHash("sha256").update(output.bytes).digest("hex");
-      await settleGeneration({
-       jobId:id,userId:user.id,outcome:"succeeded",actualCredits:BigInt(job.reserved_credits??"0"),
-       idempotencyKey:"provider-succeeded:"+id,
-       outputAsset:{id:assetId,storageKey:"db/"+user.id+"/"+assetId,mimeType:output.mime,byteSize:output.bytes.length,sha256:sha,contentBytes:output.bytes},
-      });
-     }
-    }catch(error){
-     const code=error instanceof Error?error.message:"provider_poll_failed";
-     if(!["provider_rate_limited","provider_poll_failed","provider_temporary_unavailable"].includes(code)){
-      await settleGeneration({jobId:id,userId:user.id,outcome:"failed",idempotencyKey:"provider-error:"+id,failureCode:code});
-     }
+   try{
+    let task:{status:"queued"|"running"|"succeeded"|"failed";progress:number|null;videoUrl?:string;inlineData?:string;error?:string};
+    if(job.provider==="agnes")task=await pollAgnesVideo(String(job.provider_task_id));
+    else if(job.provider==="fal"){
+     if(!process.env.FAL_KEY)throw new Error("VIDEO_PROVIDER_NOT_CONFIGURED");
+     const ref=JSON.parse(String(job.provider_task_id)) as FalTaskRef;
+     task=await pollFalVideo(ref);
+    }else if(job.provider==="google")task=await pollGoogleVideo(String(job.provider_task_id));
+    else throw new Error("unknown_video_provider");
+
+    if(task.status==="failed"){
+     await settleGeneration({jobId:id,userId:user.id,outcome:"failed",idempotencyKey:"provider-failed:"+id,failureCode:task.error||"provider_generation_failed"});
+    }else if(task.status==="succeeded"&&!task.videoUrl&&!task.inlineData){
+     await settleGeneration({jobId:id,userId:user.id,outcome:"failed",idempotencyKey:"provider-output-missing:"+id,failureCode:"provider_output_missing"});
+    }else if(task.status==="succeeded"&&(task.videoUrl||task.inlineData)){
+     const output=job.provider==="google"
+      ?await downloadGoogleVideo(String(task.inlineData))
+      :job.provider==="fal"
+       ?await downloadFalVideo(String(task.videoUrl))
+       :await downloadAgnesVideo(String(task.videoUrl));
+     const assetId=randomUUID(),sha=createHash("sha256").update(output.bytes).digest("hex");
+     await settleGeneration({
+      jobId:id,userId:user.id,outcome:"succeeded",actualCredits:BigInt(job.reserved_credits??"0"),
+      idempotencyKey:"provider-succeeded:"+id,
+      outputAsset:{id:assetId,storageKey:"db/"+user.id+"/"+assetId,mimeType:output.mime,byteSize:output.bytes.length,sha256:sha,contentBytes:output.bytes},
+     });
+    }
+   }catch(error){
+    const code=error instanceof Error?error.message:"provider_poll_failed";
+    if(!["provider_rate_limited","provider_poll_failed","provider_temporary_unavailable"].includes(code)){
+     await settleGeneration({jobId:id,userId:user.id,outcome:"failed",idempotencyKey:"provider-error:"+id,failureCode:code});
     }
    }
   }
