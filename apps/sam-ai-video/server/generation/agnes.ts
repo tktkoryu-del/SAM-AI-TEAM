@@ -10,14 +10,23 @@ function headers(){return {Authorization:"Bearer "+apiKey(),"Content-Type":"appl
 export async function submitAgnesVideo(input:{prompt:string;duration:number;aspectRatio:string;firstFrameDataUrl?:string}):Promise<string>{
  if(!videoGenerationApproved())throw new Error("VIDEO_GENERATION_REQUIRES_FINAL_APPROVAL");
  if(input.duration<4||input.duration>12)throw new Error("duration_not_supported");
- let response:Response;
- try{
-  response=await fetch(BASE+"/v1/videos",{method:"POST",headers:headers(),body:JSON.stringify({model:MODEL,prompt:input.prompt,mode:input.firstFrameDataUrl?"keyframe":"text",...(input.firstFrameDataUrl?{first_frame:input.firstFrameDataUrl}:{}),seconds:String(input.duration),size:"720P",aspect_ratio:input.aspectRatio}),signal:AbortSignal.timeout(30_000)});
- }catch{
-  // The provider may have accepted the request before the connection timed out.
-  // The caller must preserve the reservation and reconcile instead of refunding.
-  throw new Error("provider_submission_outcome_unknown");
+ let response:Response|undefined;
+ const payload=JSON.stringify({model:MODEL,prompt:input.prompt,mode:input.firstFrameDataUrl?"keyframe":"text",...(input.firstFrameDataUrl?{first_frame:input.firstFrameDataUrl}:{}),seconds:String(input.duration),size:"720P",aspect_ratio:input.aspectRatio});
+ // Agnes may temporarily return 503 while its generation queue is saturated.
+ // Retry only explicit 503 responses (which indicate no task was accepted); never
+ // retry network timeouts because acceptance would be ambiguous and could duplicate a job.
+ for(let attempt=0;attempt<3;attempt++){
+  try{
+   response=await fetch(BASE+"/v1/videos",{method:"POST",headers:headers(),body:payload,signal:AbortSignal.timeout(30_000)});
+  }catch{
+   // The provider may have accepted the request before the connection timed out.
+   // The caller must preserve the reservation and reconcile instead of refunding.
+   throw new Error("provider_submission_outcome_unknown");
+  }
+  if(response.status!==503)break;
+  if(attempt<2)await new Promise(resolve=>setTimeout(resolve,[4000,10000][attempt]));
  }
+ if(!response)throw new Error("provider_submit_failed");
  if(!response.ok){if(response.status===429)throw new Error("provider_rate_limited");if(response.status===503)throw new Error("provider_queue_full");throw new Error("provider_submit_failed");}
  const body=await response.json() as Record<string,unknown>;
  const id=typeof body.video_id==="string"?body.video_id:typeof body.task_id==="string"?body.task_id:typeof body.id==="string"?body.id:"";
