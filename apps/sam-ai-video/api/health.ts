@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { getPool } from "../server/db";
 import { falMediaApproved, videoGenerationApproved } from "../server/generation/approval";
 import { googleVideoReadiness } from "../server/generation/google";
+import { kieVideoReadiness } from "../server/generation/kie";
 
 export default async function handler(_req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store");
@@ -15,10 +16,13 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
   const falVideoConfigured = selectedProvider === "fal" && falCredentialsConfigured;
   const agnesConfigured = selectedProvider === "agnes" && Boolean(process.env.AGNES_API_KEY);
   const google = googleVideoReadiness();
+  const kie = kieVideoReadiness();
   const googleConfigured = selectedProvider === "google" && google.configured;
   const googleEnabled = selectedProvider === "google" && google.enabled;
-  const videoProviderCredentialsConfigured = falVideoConfigured || agnesConfigured || googleConfigured;
-  const videoProviderConfigured = googleEnabled || (videoProviderCredentialsConfigured && videoGenerationApproved());
+  const kieConfigured = selectedProvider === "kie" && kie.configured;
+  const kieEnabled = selectedProvider === "kie" && kie.enabled;
+  const videoProviderCredentialsConfigured = falVideoConfigured || agnesConfigured || googleConfigured || kieConfigured;
+  const videoProviderConfigured = googleEnabled || kieEnabled && kieConfigured || (videoProviderCredentialsConfigured && videoGenerationApproved());
   const iyzicoConfigured = Boolean(process.env.IYZI_API_KEY && process.env.IYZI_SECRET_KEY && process.env.IYZI_BASE_URL);
   let databaseConnected = false;
   if (databaseConfigured) {
@@ -31,7 +35,7 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
     readiness: {
       databaseConfigured, databaseConnected, authenticationConfigured, storageConfigured,
       videoProviderConfigured, videoProviderCredentialsConfigured,
-      videoGenerationApproved: videoGenerationApproved(), googleEnabled,
+      videoGenerationApproved: videoGenerationApproved(), googleEnabled, kieConfigured, kieEnabled,
       falMediaEnabled, falCredentialsConfigured, agnesConfigured,
       paymentCredentialsConfigured: iyzicoConfigured,
       paymentsConfigured: false
@@ -42,12 +46,13 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
       videoGeneration: videoProviderConfigured,
       payments: false,
       mediaPipelineConfigured: falMediaEnabled,
+      kieVideoGeneration: videoProviderConfigured && selectedProvider === "kie",
       arabicTts: falMediaEnabled,
       lipSync: falMediaEnabled,
       musicGeneration: falMediaEnabled,
       subtitleRendering: falMediaEnabled,
       cloudProjects: databaseConnected && authenticationConfigured
     },
-    note: "External video and media generation require separate explicit enablement and billing approval flags in addition to server credentials. Readiness does not prove a live generation. Payment operations remain disabled."
+    note: "External video and media generation require valid server credentials and explicit enablement. KIE video is independently enabled by KIE_VIDEO_ENABLED. Readiness does not prove a live generation. Payment operations remain disabled."
   });
 }
