@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { requireUser } from "../../server/auth/require-user";
 import { getPool } from "../../server/db";
 import { MAX_GENERATION_PROMPT_LENGTH,parseGenerationRequest } from "../../server/generation/request";
-import { AGNES_MODEL,submitAgnesVideo } from "../../server/generation/agnes";
+import { AGNES_MODEL,submitAgnesVideo } from "../../server/generation/agnes";\nimport { KIE_VIDEO_MODEL,kieVideoReadiness,submitKieVideo } from "../../server/generation/kie";
 import { GOOGLE_VIDEO_MODEL,googleVideoReadiness,submitGoogleVideo } from "../../server/generation/google";
 import { videoGenerationApproved } from "../../server/generation/approval";
 import { reserveGeneration,settleGeneration } from "../../server/billing/service";
@@ -25,17 +25,17 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
   if(!idempotencyKey||idempotencyKey.length>128)return res.status(400).json({error:"invalid_idempotency_key"});
 
   const provider=process.env.VIDEO_PROVIDER||"agnes";
-  const useAgnes=provider==="agnes"&&Boolean(process.env.AGNES_API_KEY);
+  const useAgnes=provider==="agnes"&&Boolean(process.env.AGNES_API_KEY);\n  const kieReadiness=kieVideoReadiness();\n  const useKie=provider==="kie"&&kieReadiness.enabled;
   const googleReadiness=googleVideoReadiness();
   const useGoogle=provider==="google"&&googleReadiness.enabled;
-  if(provider==="google"&&(!useGoogle||!videoGenerationApproved()))return res.status(503).json({error:"VIDEO_GENERATION_REQUIRES_FINAL_APPROVAL",message:"توليد الفيديو السحابي غير مفعّل بعد. لم يتم إرسال طلب أو حجز نقاط."});
+  if(provider==="kie"&&(!useKie||!videoGenerationApproved()))return res.status(503).json({error:"VIDEO_GENERATION_REQUIRES_FINAL_APPROVAL",message:"خدمة الفيديو غير مفعّلة بعد. لم يتم إرسال طلب أو حجز نقاط."});\n  if(provider==="google"&&(!useGoogle||!videoGenerationApproved()))return res.status(503).json({error:"VIDEO_GENERATION_REQUIRES_FINAL_APPROVAL",message:"توليد الفيديو السحابي غير مفعّل بعد. لم يتم إرسال طلب أو حجز نقاط."});
   if(provider==="google"&&(![4,6,8].includes(parsed.value.duration)||!["16:9","9:16"].includes(parsed.value.aspectRatio)))return res.status(422).json({error:"unsupported_generation_options",message:"محرك الفيديو يدعم 4 أو 6 أو 8 ثوانٍ ونسبة 16:9 أو 9:16."});
-  if(!useAgnes&&!useGoogle)return res.status(503).json({error:"generation_provider_not_configured",message:"محرك الفيديو غير مهيأ على الخادم."});
+  if(!useAgnes&&!useGoogle&&!useKie)return res.status(503).json({error:"generation_provider_not_configured",message:"محرك الفيديو غير مهيأ على الخادم."});
   let reservedCredits:bigint;
   try{reservedCredits=generationReservationForProvider(provider,parsed.value.duration);}
   catch{return res.status(503).json({error:"PAID_GENERATION_DISABLED",message:"التوليد المدفوع غير معتمد. لم يتم إرسال طلب أو حجز نقاط."});}
   if(!videoGenerationApproved())return res.status(503).json({error:"VIDEO_GENERATION_REQUIRES_FINAL_APPROVAL",message:"التوليد متوقف حتى اعتماد إعدادات التشغيل؛ لم يتم إرسال طلب أو حجز نقاط."});
-  if(parsed.value.duration>12)return res.status(422).json({error:"duration_not_supported",message:"محرك Agnes يدعم حتى 12 ثانية للمقطع الواحد."});
+  if(provider==="agnes"&&parsed.value.duration>12)return res.status(422).json({error:"duration_not_supported",message:"محرك Agnes يدعم حتى 12 ثانية للمقطع الواحد."});
 
   let firstFrameDataUrl:string|undefined;
   if(parsed.value.imageAssetId){
@@ -60,17 +60,17 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
   const id=String(job.id);
   let acceptedProviderTaskId:string|undefined;
   try{
-   await getPool().query("UPDATE generation_jobs SET provider=$1,model=$2 WHERE id=$3 AND user_id=$4",[provider,useGoogle?GOOGLE_VIDEO_MODEL:AGNES_MODEL,id,user.id]);
+   await getPool().query("UPDATE generation_jobs SET provider=$1,model=$2 WHERE id=$3 AND user_id=$4",[provider,useGoogle?GOOGLE_VIDEO_MODEL:useKie?KIE_VIDEO_MODEL:AGNES_MODEL,id,user.id]);
    const rate=await getPool().query("SELECT count(*)::int AS count FROM generation_jobs WHERE user_id=$1 AND created_at > now() - interval '1 minute'",[user.id]);
    if(Number(rate.rows[0]?.count||0)>10){
     await settleGeneration({jobId:id,userId:user.id,outcome:"failed",idempotencyKey:"rate-limit:"+id,failureCode:"provider_rate_limited"});
     return res.status(429).json({error:"provider_rate_limited",message:"تم الوصول إلى حد الطلبات المؤقت. انتظر دقيقة ثم حاول مجدداً.",creditsCharged:0});
    }
-   const task=useGoogle?await submitGoogleVideo(parsed.value):await submitAgnesVideo({...parsed.value,firstFrameDataUrl});
+   const task=useGoogle?await submitGoogleVideo(parsed.value):useKie?await submitKieVideo(parsed.value):await submitAgnesVideo({...parsed.value,firstFrameDataUrl});
    acceptedProviderTaskId=task;
    const persisted=await getPool().query("UPDATE generation_jobs SET provider_task_id=$1,status='running' WHERE id=$2 AND user_id=$3 AND status='queued'",[task,id,user.id]);
    if(persisted.rowCount!==1)throw new Error("provider_task_persistence_conflict");
-   return res.status(202).json({job:{id,status:"running"},creditsCharged:0,reservedCredits:reservedCredits.toString(),rateCardVersion:"agnes-free-v1"});
+   return res.status(202).json({job:{id,status:"running"},creditsCharged:0,reservedCredits:reservedCredits.toString(),rateCardVersion:provider==="kie"?"kie-seedance-mini-v1":"agnes-free-v1"});
   }catch(error){
    const code=error instanceof Error?error.message:"provider_submit_failed";
    // Once the provider has accepted a task, never refund it as a failed
