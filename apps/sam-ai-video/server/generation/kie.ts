@@ -29,16 +29,19 @@ export interface KieTask {
 
 export function kieVideoReadiness(env: NodeJS.ProcessEnv = process.env) {
   const configured = Boolean(env.KIE_API_KEY);
-  const enabled = configured &&
-    env.KIE_VIDEO_ENABLED === "true" &&
+  const freeTrialOnly = env.KIE_FREE_TRIAL_ONLY === "true";
+  const paidApproved = env.KIE_VIDEO_ENABLED === "true" &&
     env.KIE_VIDEO_BILLING_APPROVED === "true" &&
     env.VIDEO_GENERATION_ENABLED === "true" &&
     env.VIDEO_GENERATION_BILLING_APPROVED === "true";
-  return { configured, enabled, model: MODEL };
+  const enabled = configured && (freeTrialOnly || paidApproved);
+  return { configured, enabled, freeTrialOnly, model: MODEL };
 }
 
 export async function submitKieVideo(input: { prompt: string; duration: number; aspectRatio: string }): Promise<string> {
-  if (!videoGenerationApproved() || !kieVideoReadiness().enabled) throw new Error("VIDEO_GENERATION_REQUIRES_FINAL_APPROVAL");
+  const readiness = kieVideoReadiness();
+  if (!readiness.enabled || (!readiness.freeTrialOnly && !videoGenerationApproved())) throw new Error("VIDEO_GENERATION_REQUIRES_FINAL_APPROVAL");
+  if (readiness.freeTrialOnly && input.duration !== 5) throw new Error("free_trial_duration_limited");
   if (![4, 5, 6, 8, 10].includes(input.duration)) throw new Error("duration_not_supported");
   if (!["16:9", "9:16", "1:1"].includes(input.aspectRatio)) throw new Error("aspect_ratio_not_supported");
 
@@ -49,7 +52,7 @@ export async function submitKieVideo(input: { prompt: string; duration: number; 
       model: MODEL,
       input: {
         prompt: input.prompt,
-        resolution: process.env.KIE_VIDEO_RESOLUTION === "720p" ? "720p" : "480p",
+        resolution: readiness.freeTrialOnly ? "480p" : process.env.KIE_VIDEO_RESOLUTION === "720p" ? "720p" : "480p",
         aspect_ratio: input.aspectRatio,
         duration: input.duration,
         generate_audio: true,
