@@ -224,7 +224,8 @@
         provider_billing_blocked:"رصيد مزوّد الفيديو غير كافٍ. لم يتم إنشاء الفيديو.",
         insufficient_credits:"رصيد حسابك غير كافٍ.",
         generation_timeout:"تأخر إنشاء الفيديو أكثر من المعتاد. افتح صفحة المشاريع وتحقق من حالة الطلب قبل إعادة المحاولة.",
-        GOOGLE_VIDEO_REQUIRES_FINAL_APPROVAL:"توليد الفيديو عبر Google لم يُفعّل بعد؛ لم يتم إرسال الطلب أو خصم أي رصيد.",
+        VIDEO_GENERATION_REQUIRES_FINAL_APPROVAL:"توليد الفيديو متوقف حتى اعتماد التشغيل والتكلفة؛ لم يتم إرسال الطلب أو خصم أي رصيد.",
+        GOOGLE_VIDEO_REQUIRES_FINAL_APPROVAL:"توليد الفيديو غير مفعّل بعد؛ لم يتم إرسال الطلب أو خصم أي رصيد.",
         GOOGLE_VIDEO_NOT_CONFIGURED:"محرك الفيديو غير مهيأ بعد على الخادم؛ لم يتم إرسال الطلب أو خصم أي رصيد.",
         GOOGLE_AUTH_OR_PERMISSION_FAILED:"تعذر التحقق من صلاحية محرك الفيديو على الخادم؛ لم يتم إنشاء الفيديو.",
         GOOGLE_VIDEO_OUTPUT_MISSING:"لم يرجع محرك الفيديو ملفاً قابلاً للحفظ.",
@@ -323,7 +324,7 @@
       if(mediaStatus)mediaStatus.replaceChildren(document.createTextNode("اكتمل "+label+" بنجاح. "),link);
     }catch(error){
       const code=error instanceof Error?error.message:"media_generation_failed";
-      const messages={VIDEO_PROVIDER_NOT_CONFIGURED:"خدمة الإنتاج غير مهيأة على الخادم بعد.",provider_auth_failed:"تعذر التحقق من إعدادات خدمة الإنتاج.",provider_billing_blocked:"رصيد خدمة الإنتاج غير كافٍ. لم يُنشأ الملف.",provider_generation_failed:"فشل المزوّد في إنشاء الملف.",media_output_missing:"لم يرجع المزوّد رابط ملف صالحاً.",media_generation_timeout:"انتهت مهلة الانتظار؛ افحص حالة المهمة قبل إعادة المحاولة."};
+      const messages={MEDIA_GENERATION_REQUIRES_FINAL_APPROVAL:"هذه الأداة متوقفة حتى اعتماد التشغيل والتكلفة؛ لم يتم إرسال الطلب أو خصم أي رصيد.",VIDEO_PROVIDER_NOT_CONFIGURED:"خدمة الإنتاج غير مهيأة على الخادم بعد.",provider_auth_failed:"تعذر التحقق من إعدادات خدمة الإنتاج.",provider_billing_blocked:"رصيد خدمة الإنتاج غير كافٍ. لم يُنشأ الملف.",provider_generation_failed:"فشل المزوّد في إنشاء الملف.",media_output_missing:"لم يرجع المزوّد رابط ملف صالحاً.",media_generation_timeout:"انتهت مهلة الانتظار؛ افحص حالة المهمة قبل إعادة المحاولة."};
       if(mediaStatus)mediaStatus.textContent=messages[code]||("تعذر تنفيذ "+label+": "+code);
     }finally{buttons.forEach(b=>b.disabled=false);}
   }
