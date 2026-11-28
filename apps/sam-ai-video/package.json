@@ -5,7 +5,8 @@
   "scripts": {
     "start": "tsx server/index.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:db": "vitest run tests/database-wallet.integration.test.ts"
   },
   "devDependencies": {
     "@types/express": "^5.0.3",
