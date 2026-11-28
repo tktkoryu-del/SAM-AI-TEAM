@@ -27,7 +27,8 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
      const ref=JSON.parse(String(job.provider_task_id)) as FalTaskRef;
      task=await pollFalVideo(ref);
     } else if(job.provider==="google")task=await pollGoogleVideo(String(job.provider_task_id));
-    else if(job.provider==="kie")task=await pollKieVideo(String(job.provider_task_id));\n    else if(job.provider==="heygen")task=await pollHeygenVideo(String(job.provider_task_id));
+    else if(job.provider==="kie")task=await pollKieVideo(String(job.provider_task_id));
+    else if(job.provider==="heygen")task=await pollHeygenVideo(String(job.provider_task_id));
     else throw new Error("unknown_video_provider");
     if(task.status==="failed")await pool.query("UPDATE generation_jobs SET status='failed',failure_code=$1,completed_at=now() WHERE id=$2 AND user_id=$3 AND status='running'",[task.error||"provider_generation_failed",id,user.id]);
     else if(task.status==="succeeded"&&!task.videoUrl&&!task.inlineData)await pool.query("UPDATE generation_jobs SET status='failed',failure_code='provider_output_missing',completed_at=now() WHERE id=$1 AND user_id=$2 AND status='running'",[id,user.id]);
