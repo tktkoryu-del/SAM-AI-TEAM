@@ -28,11 +28,10 @@ export async function withTransaction<T>(work: (client: PoolClient) => Promise<T
     await client.query("COMMIT");
     return result;
   } catch (error) {
-    // Preserve the original failure if BEGIN failed or ROLLBACK itself errors.
     try {
       await client.query("ROLLBACK");
     } catch {
-      // The connection is still released in finally; the original error is more useful.
+      // Preserve the original error; the connection is still released below.
     }
     throw error;
   } finally {
@@ -47,6 +46,8 @@ export interface AppUserRow {
   status: "active" | "suspended" | "deleted";
 }
 
+const WELCOME_CREDITS = 50;
+
 export async function resolveAppUser(subject: string, email: string): Promise<AppUserRow> {
   return withTransaction(async client => {
     const result = await client.query<AppUserRow>(
@@ -58,10 +59,27 @@ export async function resolveAppUser(subject: string, email: string): Promise<Ap
     );
     const user = result.rows[0];
     if (!user) throw new Error("USER_RESOLUTION_FAILED");
+
     await client.query(
       "INSERT INTO wallets (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING",
       [user.id],
     );
+
+    // One-time welcome grant. The unique ledger key makes this safe across
+    // repeated authenticated requests and concurrent first-login requests.
+    const grant = await client.query(
+      `INSERT INTO credit_ledger (user_id, entry_type, amount, idempotency_key, note)
+       VALUES ($1, 'grant', $2, $3, 'SAM welcome credits')
+       ON CONFLICT (idempotency_key) DO NOTHING
+       RETURNING id`,
+      [user.id, WELCOME_CREDITS, "welcome:" + user.id],
+    );
+    if (grant.rowCount) {
+      await client.query(
+        "UPDATE wallets SET available_credits = available_credits + $2, updated_at = now() WHERE user_id = $1",
+        [user.id, WELCOME_CREDITS],
+      );
+    }
     return user;
   });
 }
