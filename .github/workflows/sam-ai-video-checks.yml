@@ -1,6 +1,7 @@
 name: SAM AI VIDEO backend checks
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - "apps/sam-ai-video/**"
@@ -9,6 +10,7 @@ on:
     branches:
       - feat/sam-ai-video-mvp
       - feat/google-video-provider-disabled
+      - dev/sam-ai-video-staging
     paths:
       - "apps/sam-ai-video/**"
       - ".github/workflows/sam-ai-video-checks.yml"
