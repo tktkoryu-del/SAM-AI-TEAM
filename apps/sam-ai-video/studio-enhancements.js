@@ -212,5 +212,41 @@
     }finally{saveButton.disabled=false;saveButton.textContent=original;}
   });
 
+
+  // Authenticated fal media tasks: Arabic TTS, music, lipsync and burned-in subtitles.
+  const mediaStatus=$("mediaJobStatus");
+  async function runMediaTask(kind,input,label){
+    const token=await window.SAMAuth?.getAccessToken?.();
+    if(!token){if(mediaStatus)mediaStatus.textContent="سجّل الدخول أولاً لاستخدام أدوات الإنتاج.";return;}
+    const buttons=["generateAiAudioBtn","generateAiMusicBtn","generateLipSyncBtn","generateSubtitlesBtn"].map($).filter(Boolean);
+    buttons.forEach(b=>b.disabled=true);
+    if(mediaStatus)mediaStatus.textContent="جارٍ إرسال طلب "+label+"…";
+    try{
+      const submitted=await window.SAMAuth.api("/api/media",token,{method:"POST",body:JSON.stringify({kind,input})});
+      const id=submitted.job?.id;if(!id)throw new Error("invalid_media_job");
+      let job=null;
+      for(let attempt=0;attempt<180;attempt++){
+        await new Promise(resolve=>setTimeout(resolve,4000));
+        const state=await window.SAMAuth.api("/api/media?id="+encodeURIComponent(id),token);
+        job=state.job;
+        if(job?.status==="succeeded")break;
+        if(job?.status==="failed")throw new Error(job.failure_code||"media_generation_failed");
+        if(mediaStatus)mediaStatus.textContent="قيد التنفيذ: "+label+" · "+(attempt+1)+"/180";
+      }
+      if(job?.status!=="succeeded")throw new Error("media_generation_timeout");
+      const result=typeof job.result==="string"?JSON.parse(job.result):job.result;
+      if(!result?.url)throw new Error("media_output_missing");
+      const link=document.createElement("a");link.href=result.url;link.target="_blank";link.rel="noopener";link.textContent=label+" — فتح/تنزيل الملف";link.className="ref-primary";link.style.cssText="display:inline-flex;margin:10px;padding:10px 16px;border-radius:10px";
+      if(mediaStatus)mediaStatus.replaceChildren(document.createTextNode("اكتمل "+label+" بنجاح. "),link);
+    }catch(error){
+      const code=error instanceof Error?error.message:"media_generation_failed";
+      const messages={VIDEO_PROVIDER_NOT_CONFIGURED:"لم تتم إضافة FAL_KEY إلى خادم Render بعد.",provider_auth_failed:"مفتاح FAL_KEY غير صالح.",provider_billing_blocked:"رصيد مزوّد الفيديو غير كافٍ. لم يُنشأ الملف.",provider_generation_failed:"فشل المزوّد في إنشاء الملف.",media_output_missing:"لم يرجع المزوّد رابط ملف صالحاً.",media_generation_timeout:"انتهت مهلة الانتظار؛ افحص حالة المهمة قبل إعادة المحاولة."};
+      if(mediaStatus)mediaStatus.textContent=messages[code]||("تعذر تنفيذ "+label+": "+code);
+    }finally{buttons.forEach(b=>b.disabled=false);}
+  }
+  $("generateAiAudioBtn")?.addEventListener("click",()=>{const text=$("voiceText")?.value?.trim()||$("prompt")?.value?.trim()||"";if(!text){if(mediaStatus)mediaStatus.textContent="اكتب النص العربي أولاً.";return;}runMediaTask("tts",{text},"الصوت العربي");});
+  $("generateAiMusicBtn")?.addEventListener("click",()=>{const prompt=$("musicPrompt")?.value?.trim()||"";if(!prompt){if(mediaStatus)mediaStatus.textContent="اكتب وصف الموسيقى أولاً.";return;}runMediaTask("music",{prompt,duration:30},"الموسيقى");});
+  $("generateLipSyncBtn")?.addEventListener("click",()=>{const videoUrl=$("mediaVideoUrl")?.value?.trim()||"",audioUrl=$("mediaAudioUrl")?.value?.trim()||"";if(!videoUrl||!audioUrl){if(mediaStatus)mediaStatus.textContent="أدخل رابط الفيديو ورابط الصوت العامين أولاً.";return;}runMediaTask("lipsync",{videoUrl,audioUrl},"مزامنة الشفاه");});
+  $("generateSubtitlesBtn")?.addEventListener("click",()=>{const videoUrl=$("mediaVideoUrl")?.value?.trim()||"";if(!videoUrl){if(mediaStatus)mediaStatus.textContent="أدخل رابط فيديو عام HTTPS أولاً.";return;}runMediaTask("subtitles",{videoUrl},"الترجمة العربية");});
   document.addEventListener("DOMContentLoaded",loadAccountWidgets);
 })();
