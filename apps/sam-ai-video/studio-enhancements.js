@@ -102,65 +102,48 @@
   });
   $("stopArabicBtn")?.addEventListener("click",()=>window.speechSynthesis?.cancel());
 
-  // Free desktop fallback: capture this tab's spoken audio and export it as WebM.
-  // Browser support varies; this does not call a paid provider or pretend to be neural studio TTS.
-  let speechCaptureStream=null, speechRecorder=null, speechChunks=[];
+  // Free neural Arabic TTS in the browser (Nabra-7M-Distill, WebGPU/WASM).
+  // The first run downloads and caches the model (~16 MB fp16); no API key or server credits.
+  let nabraTtsPromise=null, lastArabicAudioUrl=null;
   const recordArabicButton=$("recordArabicBtn");
   recordArabicButton?.addEventListener("click",async()=>{
     const text=$("voiceText")?.value?.trim()||$("prompt")?.value?.trim()||"";
     const status=$("voiceStatus");
     if(!text){if(status)status.textContent="اكتب النص العربي أولاً.";return;}
-    if(!navigator.mediaDevices?.getDisplayMedia||!window.MediaRecorder){
-      if(status)status.textContent="التسجيل غير مدعوم هنا. افتح الاستوديو على Chrome في الكمبيوتر واستخدم مشاركة صوت علامة التبويب.";
-      return;
-    }
-    if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){
-      if(status)status.textContent="النطق غير مدعوم في هذا المتصفح.";
-      return;
-    }
+    if(text.length>4000){if(status)status.textContent="قسّم النص إلى مقاطع أقصر (حتى 4000 حرف).";return;}
     try{
       recordArabicButton.disabled=true;
-      if(status)status.textContent="اختر علامة تبويب الاستوديو من نافذة المشاركة، وفعّل مشاركة صوت علامة التبويب.";
-      speechCaptureStream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:true});
-      const audioTracks=speechCaptureStream.getAudioTracks();
-      if(!audioTracks.length)throw new Error("tab_audio_not_shared");
-      speechCaptureStream.getVideoTracks().forEach(track=>track.stop());
-      const audioOnly=new MediaStream(audioTracks);
-      const mimeType=MediaRecorder.isTypeSupported("audio/webm;codecs=opus")?"audio/webm;codecs=opus":"audio/webm";
-      speechChunks=[];
-      speechRecorder=new MediaRecorder(audioOnly,{mimeType});
-      speechRecorder.ondataavailable=event=>{if(event.data?.size)speechChunks.push(event.data);};
-      speechRecorder.onstop=()=>{
-        const blob=new Blob(speechChunks,{type:"audio/webm"});
-        if(blob.size){
-          const url=URL.createObjectURL(blob),link=document.createElement("a");
-          link.href=url;link.download="SAM-Arabic-Voice.webm";link.textContent="تنزيل الصوت العربي المسجّل";
-          link.className="ref-primary";link.style.cssText="display:inline-flex;margin:10px;padding:10px 16px;border-radius:10px";
-          if(status)status.replaceChildren(document.createTextNode("اكتمل التسجيل المحلي. "),link);
-        }else if(status)status.textContent="لم يصل صوت إلى التسجيل. تأكد من تفعيل مشاركة صوت علامة التبويب.";
-        audioOnly.getTracks().forEach(track=>track.stop());
-        speechCaptureStream=null;recordArabicButton.disabled=false;
-      };
-      speechCaptureStream.getVideoTracks().forEach(track=>track.addEventListener("ended",()=>{if(speechRecorder?.state==="recording")speechRecorder.stop();},{once:true}));
-      speechRecorder.start(250);
-      const voices=window.speechSynthesis.getVoices().filter(v=>/^ar([_-]|$)/i.test(v.lang));
-      const selected=Number($("arabicVoice")?.value),utterance=new SpeechSynthesisUtterance(text);
-      utterance.lang="ar";if(Number.isInteger(selected)&&voices[selected])utterance.voice=voices[selected];
-      utterance.rate=0.94;utterance.pitch=1;
-      utterance.onstart=()=>{if(status)status.textContent="جارٍ تسجيل صوت علامة التبويب… اترك المشاركة مفتوحة حتى ينتهي الكلام.";};
-      utterance.onend=()=>{setTimeout(()=>{if(speechRecorder?.state==="recording")speechRecorder.stop();},700);};
-      utterance.onerror=()=>{if(speechRecorder?.state==="recording")speechRecorder.stop();if(status)status.textContent="تعذر نطق النص. جرّب اختيار صوت عربي من القائمة."};
-      window.speechSynthesis.cancel();window.speechSynthesis.speak(utterance);
+      if(status)status.textContent="جارٍ تحميل محرك الصوت العربي العصبي لأول مرة… قد يستغرق ذلك قليلاً.";
+      if(!nabraTtsPromise){
+        nabraTtsPromise=import("https://cdn.jsdelivr.net/npm/nabra-tts@0/+esm")
+          .then(({NabraTTS})=>NabraTTS.load({dtype:"fp16",device:"auto",onProgress:(p)=>{
+            if(status&&p.total)status.textContent="تحميل نموذج الصوت العربي: "+Math.round(p.loaded/p.total*100)+"%";
+          }}))
+          .catch(error=>{nabraTtsPromise=null;throw error;});
+      }
+      const tts=await nabraTtsPromise;
+      if(status)status.textContent="جارٍ إنشاء الصوت العربي…";
+      const generated=await tts.generate(text);
+      const blob=tts.toWav(generated.audio);
+      if(!(blob instanceof Blob)||blob.size<1000)throw new Error("empty_audio");
+      if(lastArabicAudioUrl)URL.revokeObjectURL(lastArabicAudioUrl);
+      lastArabicAudioUrl=URL.createObjectURL(blob);
+      const audio=document.createElement("audio");
+      audio.controls=true;audio.preload="metadata";audio.src=lastArabicAudioUrl;
+      audio.style.cssText="display:block;width:100%;margin:12px 0";
+      const download=document.createElement("a");
+      download.href=lastArabicAudioUrl;download.download="SAM-Arabic-Neural-Voice.wav";
+      download.textContent="تنزيل ملف الصوت WAV";
+      download.className="ref-primary";download.style.cssText="display:inline-flex;margin:8px 0;padding:10px 16px;border-radius:10px";
+      if(status){
+        status.textContent="تم إنشاء صوت عربي عصبي محلياً بنجاح. يمكنك الاستماع والتنزيل:";
+        status.append(document.createElement("br"),audio,download);
+      }
+      audio.play().catch(()=>{});
     }catch(error){
-      speechCaptureStream?.getTracks().forEach(track=>track.stop());speechCaptureStream=null;
-      recordArabicButton.disabled=false;
-      if(status)status.textContent=error?.message==="tab_audio_not_shared"?"لم يتم اختيار مشاركة صوت علامة التبويب. أعد المحاولة وفعّل خيار مشاركة الصوت.":"أُلغي التسجيل أو لم يسمح المتصفح بالتقاط صوت علامة التبويب. استخدم Chrome على الكمبيوتر.";
-    }
-  });
-  $("stopArabicBtn")?.addEventListener("click",()=>{
-    window.speechSynthesis?.cancel();
-    if(speechRecorder?.state==="recording")speechRecorder.stop();
-    speechCaptureStream?.getTracks().forEach(track=>track.stop());
+      if(status)status.textContent="تعذر إنشاء الصوت: "+(error?.message||"تحقق من اتصال الإنترنت ثم أعد المحاولة.");
+      console.error("Nabra Arabic TTS:",error);
+    }finally{recordArabicButton.disabled=false;}
   });
 
   // Replace prototype balance and sample projects with authenticated account data only.
