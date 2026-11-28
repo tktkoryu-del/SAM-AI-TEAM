@@ -1,39 +1,52 @@
-# Google Cloud Gemini video provider (disabled by default)
+# Google Veo 3.1 provider for SAM AI VIDEO
 
-> **Important: this is NOT Google Flow integration.** Google Flow is a separate creator-facing web app and Google does not publish an official public Flow API or API key. This adapter calls the Google Cloud Gemini Enterprise Agent Platform Interactions API; it does not use Flow credits, sign in to Flow, or operate the Flow website. Do not label this as a Google Flow connection.
+This adapter uses the official Google Cloud Vertex AI Veo 3.1 API. It is not a Google Flow integration and does not use Flow credits. Customers use the SAM interface only: SAM submits the job server-side, polls the operation, receives the MP4 bytes, and stores the result as a private SAM asset.
 
-SAM AI VIDEO contains a server-side adapter prototype for Gemini video through the Google Cloud Gemini Enterprise Agent Platform Interactions API. It is a separate, potentially billable API path. Customers stay inside SAM; the server submits the job, polls its interaction, and stores the resulting MP4 as a private SAM asset.
+## Supported API
 
-For the official Flow access requirements and supported plans, see https://support.google.com/flow/answer/16353333. For Flow data and usage, see https://support.google.com/labs/answer/17025472. Until Google publishes a supported Flow API, a direct automated Flow integration cannot be implemented safely as a supported server-to-server connector. The safe free workflow is to open Flow in the user's own signed-in browser and import the finished output into SAM; this is a manual handoff, not an API integration.
+- Model IDs: `veo-3.1-generate-001` (default) or `veo-3.1-fast-generate-001`.
+- Region: `us-central1`.
+- REST submit: `POST /v1/projects/{project}/locations/us-central1/publishers/google/models/{model}:predictLongRunning`.
+- REST poll: `POST /v1/projects/{project}/locations/us-central1/publishers/google/models/{model}:fetchPredictOperation`.
+- Duration: 4, 6, or 8 seconds.
+- Aspect ratios: 16:9 or 9:16.
+- Resolution: 720p for this initial integration.
+- Output: inline Base64 MP4 (no Cloud Storage bucket required by this implementation).
 
-## Pricing and free tier
+Official Google guide: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/video/generate-videos-from-text
 
-Do not promise free video generations for each new Google account. Google Cloud video generation requires a Google Cloud project and Agent Platform API; new-account trial credits may be available to eligible accounts but do not guarantee free video generation. Review current pricing and trial eligibility before enabling paid generation:
-- https://cloud.google.com/gemini-enterprise-agent-platform/pricing
-- https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/video/generate-videos-from-text
+## Required setup (owner action)
 
-## Server secrets and settings
+1. Select or create a Google Cloud project.
+2. Enable the Vertex AI / Agent Platform API.
+3. Ensure the project has an active billing account and check the current Veo rate before authorizing production.
+4. Create a service account with the minimum Vertex AI permissions required to invoke the Veo model.
+5. Store the service-account JSON as a Render secret; never put it in the browser or source control.
+
+## Render environment variables
+
+The following configuration is intentionally NOT activated by this code change:
 
 - `GOOGLE_CLOUD_PROJECT`: Google Cloud project ID.
-- `GOOGLE_APPLICATION_CREDENTIALS_JSON`: service-account JSON stored as a Render secret. Never expose it in browser code or chat.
-- Alternatively, `GOOGLE_APPLICATION_CREDENTIALS`: path to a service-account JSON file available to the server.
-- `GOOGLE_VIDEO_MODEL`: optional; defaults to `gemini-omni-1.2-flash`.
-- `GOOGLE_VIDEO_LOCATION`: optional; defaults to `global`.
-- `VIDEO_PROVIDER=google`: selects this provider but does not authorize generation.
-- `GOOGLE_VIDEO_ENABLED=true` AND `GOOGLE_VIDEO_BILLING_APPROVED=true`: both are required, and remain unset/false until the project owner explicitly approves paid generation.
+- `GOOGLE_APPLICATION_CREDENTIALS_JSON`: service-account JSON stored as a secret.
+- `GOOGLE_VIDEO_LOCATION=us-central1`.
+- `GOOGLE_VIDEO_MODEL=veo-3.1-generate-001` (optional).
+- `GOOGLE_VIDEO_CREDITS_PER_SECOND`: owner-approved SAM credit reservation rate; must be a positive integer.
+- `VIDEO_PROVIDER=google`: select Veo for new generation jobs.
+- `GOOGLE_VIDEO_ENABLED=true` and `GOOGLE_VIDEO_BILLING_APPROVED=true`: explicit provider-level billing approval.
+- `VIDEO_GENERATION_ENABLED=true` and `VIDEO_GENERATION_BILLING_APPROVED=true`: existing global generation approval gates.
 
-The service account needs permission to invoke the Agent Platform model and the Agent Platform API must be enabled for the project.
+All approval flags must remain false/unset until the owner explicitly authorizes billable generation and approves the SAM credit rate. Without those flags and the rate card, the API rejects the request before creating a job, reserving credits, or contacting Google.
 
-## API behavior
+## Security and billing controls
 
-- The server obtains an OAuth access token using Application Default Credentials and the cloud-platform scope.
-- POSTs to `https://aiplatform.googleapis.com/v1beta1/projects/{project}/locations/{location}/interactions` with `background=true`, `store=true`, and inline video delivery.
-- Polls the interaction endpoint until its status is completed or failed.
-- On completion, decodes the returned MP4 bytes and stores them in the user's private SAM asset storage.
-- The browser receives only the SAM job status and private SAM download URL; it does not receive Google credentials or provider URLs.
+- Credentials are server-side only and OAuth tokens are never sent to the browser.
+- The operation name is validated against the configured project, region, and model before polling.
+- The API stores the returned MP4 in the user's private SAM asset store; the browser sees only the SAM job and asset endpoints.
+- A provider failure settles the SAM job as failed and releases reserved SAM credits through the existing idempotent settlement service.
+- The Google integration tests mock OAuth and HTTP responses. They do not call Google and do not incur charges.
+- A real video generation test is deliberately not performed until the owner separately approves billable use.
 
-Inline delivery avoids requiring a separate Google Cloud Storage bucket. The current server storage limit is 100 MiB per video. Video bytes are stored in the private Postgres asset row; this is a bounded MVP storage path, not an external object-storage integration, and database capacity/backup costs must be reviewed before production use.
+## Current rollout state
 
-## Safety state
-
-The provider is disabled by default. No Render environment variables were changed, no Google API request was sent, no video was generated, and no billing was enabled during this code update. Automated typecheck, unit tests, and browser JavaScript syntax checks are run by GitHub Actions. A live Google integration test remains pending and requires explicit owner approval for billable API use.
+Code integration and mocked tests can be deployed to staging with the provider disabled. No Google credentials are created, no Render secrets or billing flags are changed, no API request is sent to Google, and no paid generation is enabled by this integration change.
