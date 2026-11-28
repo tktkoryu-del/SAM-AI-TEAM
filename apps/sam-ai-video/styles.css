@@ -397,3 +397,146 @@ textarea:focus{border-color:#a99cff9c;box-shadow:0 0 0 4px #a99cff12,inset 0 2px
 .reference-ui #imagePreview:not([hidden]){display:flex!important}
 .reference-ui #assetUploadStatus{color:#aeb9d2;font-size:11px;line-height:1.7;margin:9px 0 0}
 .reference-ui #uploadAssetBtn:disabled{opacity:.55;cursor:not-allowed}
+
+
+/* SAM AI VIDEO — cohesive responsive studio UI polish */
+.reference-ui{
+  --sam-surface:#111a2d;--sam-surface-2:#0c1425;--sam-border:rgba(169,156,255,.18);
+  background:
+    radial-gradient(ellipse at 82% 0%,rgba(113,91,220,.13),transparent 34rem),
+    radial-gradient(ellipse at 12% 38%,rgba(40,172,174,.07),transparent 30rem),
+    #080d19;
+}
+.reference-ui .ref-topbar{
+  height:72px;padding:0 26px;background:rgba(8,13,25,.88);
+  border-bottom:1px solid rgba(255,255,255,.08);backdrop-filter:blur(18px);
+}
+.reference-ui .ref-brand{width:auto;flex:0 0 auto;gap:12px}
+.reference-ui .ref-logo{width:40px;height:40px;border-radius:13px;background:linear-gradient(145deg,#9e8dff,#6254ce);color:#fff;box-shadow:0 8px 28px #7664ed55}
+.reference-ui .ref-brand-text{font-size:18px;letter-spacing:.6px}
+.reference-ui .ref-brand-text small{color:#9ca8c4;letter-spacing:2px}
+.reference-ui .ref-top-actions{gap:12px}
+.reference-ui .ref-icon-btn,.reference-ui .ref-language,.reference-ui .ref-user{
+  min-height:40px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:#ffffff08;color:#dce3f5;padding:8px 12px
+}
+.reference-ui .ref-user{display:flex;align-items:center;gap:9px}
+.reference-ui .ref-user-avatar{background:linear-gradient(145deg,#8f7cff,#4e9cbd);color:white}
+.reference-ui .ref-sidebar{
+  top:88px;bottom:16px;left:16px;width:224px;padding:18px 13px;
+  border:1px solid rgba(255,255,255,.08);border-radius:18px;
+  background:linear-gradient(180deg,rgba(17,25,43,.97),rgba(10,16,29,.97));
+  box-shadow:0 18px 55px #0004;backdrop-filter:blur(18px)
+}
+.reference-ui .ref-side-heading{padding:9px 12px 19px;border-bottom:1px solid rgba(255,255,255,.07)}
+.reference-ui .ref-side-heading strong{font:800 14px 'DM Sans',var(--font);letter-spacing:1.1px;color:#e8e5ff}
+.reference-ui .ref-side-heading span{display:block;margin-top:6px;color:#8996b2;font-size:10px;line-height:1.7}
+.reference-ui .ref-side-nav{display:grid;gap:6px;margin-top:16px}
+.reference-ui .ref-side-nav a,.reference-ui .ref-side-nav a:not(.selected){
+  display:flex;align-items:center;gap:11px;min-height:44px;padding:9px 12px;
+  border:1px solid transparent;border-radius:11px;color:#aeb9d0;font-size:12px;transition:.18s
+}
+.reference-ui .ref-side-nav a span{width:20px;text-align:center;color:#9e91ff;font-size:16px}
+.reference-ui .ref-side-nav a:hover{background:#ffffff08;border-color:#ffffff0c;color:#fff}
+.reference-ui .ref-side-nav a.selected{background:linear-gradient(100deg,#8d7aff27,#8d7aff0b);border-color:#a99cff38;color:#f4f1ff;box-shadow:inset 3px 0 #9e8cff}
+.reference-ui .ref-logout{margin:18px 8px 0;padding:11px 9px;border-top:1px solid #ffffff0c;color:#9ba7c0;font-size:11px}
+.reference-ui .ref-social{margin:18px 8px 0;color:#7f8ba5;font-size:10px}
+.reference-ui .ref-social a{width:29px;height:29px;border:1px solid #ffffff12;border-radius:9px;background:#ffffff08}
+.reference-ui .ref-main{
+  width:min(100% - 290px,1240px);max-width:1240px;margin:0 34px 0 258px;
+  padding:30px 0 60px;display:flex;flex-direction:column;gap:18px
+}
+.reference-ui .ref-hero{
+  position:relative;overflow:hidden;min-height:220px;padding:30px 34px;
+  border:1px solid rgba(169,156,255,.22);border-radius:22px;
+  background:linear-gradient(115deg,rgba(29,34,65,.96),rgba(13,25,43,.97) 58%,rgba(16,46,57,.9));
+  box-shadow:0 20px 55px #0003
+}
+.reference-ui .ref-hero:after{content:"";position:absolute;width:340px;height:340px;left:-110px;top:-190px;border-radius:50%;background:#8d7aff1c;filter:blur(5px);pointer-events:none}
+.reference-ui .ref-hero-copy{position:relative;z-index:1;max-width:760px}
+.reference-ui .ref-hero-copy h1{margin:0 0 12px;font-size:clamp(25px,2.3vw,34px);line-height:1.45;color:#f3f1ff}
+.reference-ui .ref-hero-copy>p{margin:0;color:#b1bdd3;font-size:13px;line-height:2}
+.reference-ui .ref-pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:17px}
+.reference-ui .ref-pills span{border:1px solid #ffffff16;border-radius:99px;background:#080e1b88;padding:7px 11px;color:#cbd4e9;font-size:10px}
+.reference-ui .ref-studio{
+  margin:0;padding:24px;border:1px solid rgba(169,156,255,.17);border-radius:20px;
+  background:linear-gradient(155deg,rgba(17,25,43,.98),rgba(11,18,32,.98));
+  box-shadow:0 18px 50px #0003
+}
+.reference-ui .ref-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;padding-bottom:17px;margin-bottom:20px;border-bottom:1px solid #ffffff0d}
+.reference-ui .ref-tabs button{min-width:0;min-height:46px;border:1px solid #ffffff12;border-radius:12px;background:#ffffff06;color:#aebbd3;font:600 12px var(--font);transition:.18s}
+.reference-ui .ref-tabs button:hover{border-color:#a99cff55;color:#fff}
+.reference-ui .ref-tabs button.chosen{background:linear-gradient(110deg,#9381ff2a,#6a5bd51c);border-color:#a99cff6b;color:#f0edff;box-shadow:inset 0 0 0 1px #a99cff16}
+.reference-ui .ref-prompt-label{display:block;margin:0 0 10px;color:#e4e8f5;font-size:13px;font-weight:700}
+.reference-ui .ref-prompt-wrap{height:auto;min-height:150px;border:1px solid #ffffff16;border-radius:14px;background:#080f1e}
+.reference-ui .ref-prompt-wrap textarea{display:block;width:100%;min-height:150px;padding:16px 18px 34px;border:0;background:transparent;color:#f4f6ff;font:13px/2 var(--font)}
+.reference-ui .ref-prompt-wrap textarea:focus{outline:0;box-shadow:inset 0 0 0 1px #a99cff88}
+.reference-ui #counter{bottom:10px;left:14px;color:#7887a4;font-size:10px}
+.reference-ui .ref-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:760px;margin:16px 0}
+.reference-ui .ref-option{min-width:0;min-height:76px;height:auto;border:1px solid #ffffff12;border-radius:13px;background:#ffffff05;padding:12px 14px}
+.reference-ui .ref-option>span{color:#b4a8ff}
+.reference-ui .ref-option>div{min-width:0;flex:1}
+.reference-ui .ref-option b{display:block;margin-bottom:7px;color:#b9c4db;font-size:11px}
+.reference-ui .ref-option select{width:100%;border:0;background:transparent;color:#f4f5ff;font:600 12px var(--font)}
+.reference-ui .ref-option select option{background:#111a2d;color:#fff}
+.reference-ui .ref-actions{display:flex;align-items:center;gap:10px;margin-top:19px}
+.reference-ui .ref-actions button{min-height:46px;padding:0 18px;border-radius:12px;font:700 12px var(--font);transition:transform .18s,border-color .18s,filter .18s}
+.reference-ui .ref-actions button:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.1)}
+.reference-ui .ref-actions button:disabled{opacity:.48;cursor:not-allowed}
+.reference-ui #generateBtn{min-width:230px;background:linear-gradient(110deg,#a294ff,#6c61df);color:#0b0d1b;box-shadow:0 10px 28px #7667e933}
+.reference-ui #saveProjectBtn{min-width:160px}
+.reference-ui .ref-secondary{border:1px solid #ffffff17;background:#ffffff08;color:#dbe3f5}
+.reference-ui .ref-upload{margin-top:20px;padding:17px;border:1px dashed #9b8cff55;border-radius:14px;background:#9585ff08}
+.reference-ui .ref-upload>label{padding:10px 14px;border:1px solid #a99cff35;border-radius:10px;background:#a99cff16;color:#e5e0ff;font-size:11px}
+.reference-ui .ref-upload input[type=file]{max-width:100%;margin-top:12px;color:#aab6cf;font-size:11px}
+.reference-ui .ref-result{margin-top:15px;padding:16px;border:1px solid #ffffff13;border-radius:14px;background:#080f1e;color:#d8e1f5;font-size:12px;line-height:1.9}
+.reference-ui #voicePanel,#voicePanel.ref-result{display:block}
+.reference-ui #voicePanel[hidden],.reference-ui #aiMediaPanel[hidden]{display:none!important}
+.reference-ui #voicePanel h3,.reference-ui #aiMediaPanel h3{margin:0 0 8px;color:#e9e7ff;font-size:14px}
+.reference-ui #voicePanel p,.reference-ui #aiMediaPanel p{color:#9eabc5;font-size:11px;line-height:1.9}
+.reference-ui #voicePanel textarea,.reference-ui #voicePanel input,.reference-ui #voicePanel select,.reference-ui #aiMediaPanel input{
+  min-height:44px;border:1px solid #ffffff16;border-radius:10px;background:#080f1e;color:#f4f6ff;padding:10px 12px
+}
+.reference-ui #providerUnavailableNotice{border-color:#e5b95b44;background:#d8a53b0b;color:#e7d5ae}
+.reference-ui #providerUnavailableNotice strong{display:block;margin-bottom:5px;color:#f2d59a}
+.reference-ui #previewResult video{max-height:65vh}
+.reference-ui :focus-visible{outline:2px solid #b0a4ff!important;outline-offset:3px}
+.reference-ui .toast{border:1px solid #a99cff40;border-radius:12px;background:#151d32;color:#f3f2ff;box-shadow:0 12px 38px #0007}
+@media(max-width:1180px){
+ .reference-ui .ref-main{width:auto;margin:0 18px 0 205px;padding-top:24px}
+ .reference-ui .ref-sidebar{left:12px;width:176px}
+}
+@media(max-width:760px){
+ .reference-ui .ref-topbar{height:62px;padding:0 12px}
+ .reference-ui .ref-brand{gap:8px}
+ .reference-ui .ref-logo{width:35px;height:35px}
+ .reference-ui .ref-brand-text{font-size:15px}
+ .reference-ui .ref-icon-btn{display:none}
+ .reference-ui .ref-language{min-height:34px;padding:6px 9px;font-size:10px}
+ .reference-ui .ref-main{width:auto;margin:0;padding:76px 12px calc(92px + env(safe-area-inset-bottom));gap:13px}
+ .reference-ui .ref-sidebar{left:0;right:0;bottom:0;top:auto;width:auto;height:70px;padding:5px 7px calc(5px + env(safe-area-inset-bottom));border:0;border-top:1px solid #ffffff12;border-radius:0;background:rgba(9,14,27,.97)}
+ .reference-ui .ref-side-nav{display:flex;justify-content:space-around;gap:3px;margin:0}
+ .reference-ui .ref-side-nav a,.reference-ui .ref-side-nav a:not(.selected){min-width:0;min-height:56px;flex:1;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:4px 2px;border-radius:10px;font-size:9px}
+ .reference-ui .ref-side-nav a span{font-size:16px}
+ .reference-ui .ref-hero{min-height:0;padding:20px 17px;border-radius:17px}
+ .reference-ui .ref-hero-copy h1{font-size:21px}
+ .reference-ui .ref-hero-copy>p{font-size:11px}
+ .reference-ui .ref-pills{gap:6px}
+ .reference-ui .ref-pills span{font-size:9px;padding:6px 8px}
+ .reference-ui .ref-studio{padding:13px;border-radius:17px}
+ .reference-ui .ref-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:15px;padding-bottom:14px}
+ .reference-ui .ref-tabs button{min-height:43px;font-size:10px}
+ .reference-ui .ref-prompt-wrap,.reference-ui .ref-prompt-wrap textarea{min-height:130px}
+ .reference-ui .ref-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .reference-ui .ref-option{min-height:70px;padding:9px}
+ .reference-ui .ref-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .reference-ui .ref-actions button{width:100%;min-height:44px;padding:8px;font-size:10px}
+ .reference-ui #generateBtn{grid-column:1/-1;min-width:0}
+ .reference-ui #saveProjectBtn{min-width:0}
+ .reference-ui .ref-upload{padding:12px}
+}
+@media(max-width:390px){
+ .reference-ui .ref-main{padding-left:8px;padding-right:8px}
+ .reference-ui .ref-options{grid-template-columns:1fr}
+ .reference-ui .ref-pills span{font-size:8px}
+ .reference-ui .ref-side-nav a,.reference-ui .ref-side-nav a:not(.selected){font-size:8px}
+}
