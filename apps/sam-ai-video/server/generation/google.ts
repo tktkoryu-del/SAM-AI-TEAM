@@ -25,11 +25,15 @@ function credentialsJson(): Record<string, unknown> | undefined {
 }
 
 function projectId(): string {
-  const credentials = credentialsJson();
-  const value = process.env.GOOGLE_CLOUD_PROJECT || credentials?.project_id;
-  return typeof value === "string" && /^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(value)
-    ? value
-    : "";
+  try {
+    const credentials = credentialsJson();
+    const value = process.env.GOOGLE_CLOUD_PROJECT || credentials?.project_id;
+    return typeof value === "string" && /^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(value)
+      ? value
+      : "";
+  } catch {
+    return "";
+  }
 }
 
 function isEnabled(): boolean {
@@ -84,6 +88,7 @@ async function googleFetch(path: string, init: RequestInit = {}): Promise<Respon
     if (response.status === 401 || response.status === 403) throw new Error("GOOGLE_AUTH_OR_PERMISSION_FAILED");
     if (response.status === 429) throw new Error("provider_rate_limited");
     if (response.status === 402) throw new Error("provider_billing_blocked");
+    if (response.status === 408 || response.status >= 500) throw new Error("provider_temporary_unavailable");
     throw new Error("GOOGLE_VIDEO_REQUEST_FAILED");
   }
   return response;
@@ -113,7 +118,7 @@ export async function submitGoogleVideo(input: {
       background: true,
       store: true,
       stream: false,
-      input: [{ type: "user_input", content: [{ type: "text", text: input.prompt }] }],
+      input: [{ type: "text", text: input.prompt }],
       response_format: [{
         type: "video",
         delivery: "inline",
