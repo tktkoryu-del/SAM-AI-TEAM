@@ -60,8 +60,10 @@
       if(!response.ok)throw new Error("config_unavailable");
       const config=await response.json(); const t=copy[language]||copy.ar;
       const configured=config.videoProviderConfigured===true;
-      status.textContent=configured?t.providerReady:t.providerMissing;
-      const providerMode=$( "videoProviderMode"); if(providerMode)providerMode.textContent=configured?"محرك الفيديو جاهز":"محرك الفيديو غير مهيأ";
+      const kieMissing=config.videoProvider==="kie" && config.kieConfigured!==true;
+      const kieDisabled=config.videoProvider==="kie" && config.kieConfigured===true && config.kieEnabled!==true;
+      status.textContent=configured?t.providerReady:kieMissing?"KIE: المفتاح غير موجود في إعدادات Render (KIE_API_KEY)":kieDisabled?"مفتاح KIE موجود لكن التشغيل متوقف (KIE_VIDEO_ENABLED)":"محرك الفيديو غير مهيأ";
+      const providerMode=$( "videoProviderMode"); if(providerMode)providerMode.textContent=configured?"KIE / "+(config.videoProviderModel||"جاهز"):kieMissing?"ينقص مفتاح KIE في Render":kieDisabled?"يلزم تفعيل KIE_VIDEO_ENABLED":"محرك الفيديو غير مهيأ";
       const heroCopy=document.querySelector(".ref-hero-copy > p"); if(heroCopy&&configured)heroCopy.textContent=t.sub;
       status.dataset.state=configured?"ready":"needs-key";
       status.title=configured?"Video generation is enabled on the server.":"Video generation has not been enabled on the server.";
@@ -188,7 +190,7 @@
     const token=await window.SAMAuth?.getAccessToken?.();
     if(!token){showGenerationMessage(language==="ar"?"يلزم تسجيل الدخول قبل إنشاء فيديو. افتح صفحة تسجيل الدخول ثم ارجع للاستوديو.":"Sign in before creating a video.");return;}
     const config=await fetch("/api/config",{cache:"no-store"}).then(r=>r.json()).catch(()=>({}));
-    if(config.videoProviderConfigured!==true){showGenerationMessage(language==="ar"?"محرك الفيديو غير مفعّل على الخادم. لم يتم إرسال طلب ولم يُخصم أي رصيد.":"The cloud video engine is not configured. No job was submitted and no credits were charged.");return;}
+    if(config.videoProviderConfigured!==true){const reason=config.videoProvider==="kie"&&config.kieConfigured!==true?"مفتاح KIE_API_KEY غير موجود في إعدادات خدمة Render. لم يتم إرسال طلب ولم يُخصم أي رصيد.":config.videoProvider==="kie"&&config.kieEnabled!==true?"مفتاح KIE موجود لكن KIE_VIDEO_ENABLED غير مفعّل. لم يتم إرسال طلب ولم يُخصم أي رصيد.":"محرك الفيديو غير مفعّل على الخادم. لم يتم إرسال طلب ولم يُخصم أي رصيد.";showGenerationMessage(language==="ar"?reason:"The cloud video engine is not configured. No job was submitted and no credits were charged.");return;}
     generationBusy=true;generateButton.disabled=true;const old=generateButton.textContent;generateButton.textContent=language==="ar"?"جارٍ إنشاء الفيديو…":"Creating video…";
     if(previewButton)previewButton.disabled=true;
     showGenerationMessage(language==="ar"?"جارٍ إنشاء الفيديو داخل SAM AI VIDEO…":"Creating your video inside SAM AI VIDEO…");
