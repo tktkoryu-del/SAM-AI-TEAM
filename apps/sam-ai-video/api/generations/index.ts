@@ -73,6 +73,9 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
    // submission merely because persisting the task ID failed. Retry persistence
    // once; if the database is still unavailable, leave the reservation intact
    // for reconciliation rather than risk a free running generation.
+   if(code==="provider_submission_outcome_unknown"){
+    return res.status(503).json({error:"provider_submission_outcome_unknown",job:{id,status:"queued"},creditsCharged:0,message:"انقطع الاتصال أثناء إرسال الطلب، وقد يكون مزود الفيديو قبله. تم إبقاء حجز النقاط كما هو لمنع الخصم المزدوج أو التوليد المجاني؛ يجب التحقق من حالة الطلب قبل إعادة المحاولة."});
+   }
    if(acceptedProviderTaskId){
     try{
      const persisted=await getPool().query("UPDATE generation_jobs SET provider_task_id=$1,status='running' WHERE id=$2 AND user_id=$3 AND status='queued'",[acceptedProviderTaskId,id,user.id]);
