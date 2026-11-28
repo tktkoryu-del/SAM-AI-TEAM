@@ -35,7 +35,10 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
     if(task.status==="failed"){
      await settleGeneration({jobId:id,userId:user.id,outcome:"failed",idempotencyKey:"provider-failed:"+id,failureCode:task.error||"provider_generation_failed"});
     }else if(task.status==="succeeded"&&!task.videoUrl&&!task.inlineData){
-     await settleGeneration({jobId:id,userId:user.id,outcome:"failed",idempotencyKey:"provider-output-missing:"+id,failureCode:"provider_output_missing"});
+     // A terminal provider status without a retrievable output is a delivery
+     // problem, not proof that generation failed. Keep the reservation so the
+     // output can be recovered or reconciled without charging/refunding early.
+     console.warn("Provider completed without a retrievable output", {jobId:id,provider:job.provider});
     }else if(task.status==="succeeded"&&(task.videoUrl||task.inlineData)){
      const output=job.provider==="google"
       ?await downloadGoogleVideo(String(task.inlineData))
