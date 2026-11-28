@@ -5,7 +5,8 @@ import { getPool } from "../../server/db";
 import { settleGeneration } from "../../server/billing/service";
 import { downloadAgnesVideo,pollAgnesVideo } from "../../server/generation/agnes";
 import { downloadFalVideo,pollFalVideo,type FalTaskRef } from "../../server/generation/fal";
-import { downloadGoogleVideo,pollGoogleVideo } from "../../server/generation/google";\nimport { downloadKieVideo,pollKieVideo } from "../../server/generation/kie";
+import { downloadGoogleVideo,pollGoogleVideo } from "../../server/generation/google";
+import { downloadKieVideo,pollKieVideo } from "../../server/generation/kie";
 
 export default async function handler(req:VercelRequest,res:VercelResponse){
  res.setHeader("Cache-Control","no-store");
@@ -29,7 +30,8 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
      if(!process.env.FAL_KEY)throw new Error("VIDEO_PROVIDER_NOT_CONFIGURED");
      const ref=JSON.parse(String(job.provider_task_id)) as FalTaskRef;
      task=await pollFalVideo(ref);
-    }else if(job.provider==="google")task=await pollGoogleVideo(String(job.provider_task_id));\n    else if(job.provider==="kie")task=await pollKieVideo(String(job.provider_task_id));
+    }else if(job.provider==="google")task=await pollGoogleVideo(String(job.provider_task_id));
+    else if(job.provider==="kie")task=await pollKieVideo(String(job.provider_task_id));
     else throw new Error("unknown_video_provider");
 
     if(task.status==="failed"){
@@ -44,7 +46,9 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
       ?await downloadGoogleVideo(String(task.inlineData))
       :job.provider==="fal"
        ?await downloadFalVideo(String(task.videoUrl))
-       :await downloadAgnesVideo(String(task.videoUrl));
+       :job.provider==="kie"
+        ?await downloadKieVideo(String(task.videoUrl))
+        :await downloadAgnesVideo(String(task.videoUrl));
      const assetId=randomUUID(),sha=createHash("sha256").update(output.bytes).digest("hex");
      await settleGeneration({
       jobId:id,userId:user.id,outcome:"succeeded",actualCredits:BigInt(job.reserved_credits??"0"),
