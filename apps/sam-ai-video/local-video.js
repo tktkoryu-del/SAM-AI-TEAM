@@ -2,7 +2,7 @@
   "use strict";
   const $ = id => document.getElementById(id);
   const wrap = (ctx, text, maxWidth) => {
-    const words = String(text || "").trim().split(/\\s+/);
+    const words = String(text || "").trim().split(/\s+/);
     const lines = []; let line = "";
     for (const word of words) {
       const test = line ? line + " " + word : word;
@@ -14,7 +14,7 @@
   };
   function loadReferenceImage(file) {
     if (!file) return Promise.resolve(null);
-    if (!/^image\\/(png|jpeg|webp)$/.test(file.type)) return Promise.reject(new Error("الصورة المرجعية يجب أن تكون PNG أو JPG أو WebP."));
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return Promise.reject(new Error("الصورة المرجعية يجب أن تكون PNG أو JPG أو WebP."));
     if (file.size > 12 * 1024 * 1024) return Promise.reject(new Error("حجم الصورة أكبر من 12 ميغابايت."));
     return new Promise((resolve, reject) => {
       const image = new Image();
