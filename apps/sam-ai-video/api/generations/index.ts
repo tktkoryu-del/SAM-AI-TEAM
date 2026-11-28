@@ -3,7 +3,8 @@ import { randomUUID } from "node:crypto";
 import { requireUser } from "../../server/auth/require-user";
 import { getPool } from "../../server/db";
 import { MAX_GENERATION_PROMPT_LENGTH,parseGenerationRequest } from "../../server/generation/request";
-import { AGNES_MODEL,submitAgnesVideo } from "../../server/generation/agnes";\nimport { KIE_VIDEO_MODEL,kieVideoReadiness,submitKieVideo } from "../../server/generation/kie";
+import { AGNES_MODEL,submitAgnesVideo } from "../../server/generation/agnes";
+import { KIE_VIDEO_MODEL,kieVideoReadiness,submitKieVideo } from "../../server/generation/kie";
 import { GOOGLE_VIDEO_MODEL,googleVideoReadiness,submitGoogleVideo } from "../../server/generation/google";
 import { videoGenerationApproved } from "../../server/generation/approval";
 import { reserveGeneration,settleGeneration } from "../../server/billing/service";
@@ -25,10 +26,13 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
   if(!idempotencyKey||idempotencyKey.length>128)return res.status(400).json({error:"invalid_idempotency_key"});
 
   const provider=process.env.VIDEO_PROVIDER||"agnes";
-  const useAgnes=provider==="agnes"&&Boolean(process.env.AGNES_API_KEY);\n  const kieReadiness=kieVideoReadiness();\n  const useKie=provider==="kie"&&kieReadiness.enabled;
+  const useAgnes=provider==="agnes"&&Boolean(process.env.AGNES_API_KEY);
+  const kieReadiness=kieVideoReadiness();
+  const useKie=provider==="kie"&&kieReadiness.enabled;
   const googleReadiness=googleVideoReadiness();
   const useGoogle=provider==="google"&&googleReadiness.enabled;
-  if(provider==="kie"&&(!useKie||!videoGenerationApproved()))return res.status(503).json({error:"VIDEO_GENERATION_REQUIRES_FINAL_APPROVAL",message:"خدمة الفيديو غير مفعّلة بعد. لم يتم إرسال طلب أو حجز نقاط."});\n  if(provider==="google"&&(!useGoogle||!videoGenerationApproved()))return res.status(503).json({error:"VIDEO_GENERATION_REQUIRES_FINAL_APPROVAL",message:"توليد الفيديو السحابي غير مفعّل بعد. لم يتم إرسال طلب أو حجز نقاط."});
+  if(provider==="kie"&&(!useKie||!videoGenerationApproved()))return res.status(503).json({error:"VIDEO_GENERATION_REQUIRES_FINAL_APPROVAL",message:"خدمة الفيديو غير مفعّلة بعد. لم يتم إرسال طلب أو حجز نقاط."});
+  if(provider==="google"&&(!useGoogle||!videoGenerationApproved()))return res.status(503).json({error:"VIDEO_GENERATION_REQUIRES_FINAL_APPROVAL",message:"توليد الفيديو السحابي غير مفعّل بعد. لم يتم إرسال طلب أو حجز نقاط."});
   if(provider==="google"&&(![4,6,8].includes(parsed.value.duration)||!["16:9","9:16"].includes(parsed.value.aspectRatio)))return res.status(422).json({error:"unsupported_generation_options",message:"محرك الفيديو يدعم 4 أو 6 أو 8 ثوانٍ ونسبة 16:9 أو 9:16."});
   if(!useAgnes&&!useGoogle&&!useKie)return res.status(503).json({error:"generation_provider_not_configured",message:"محرك الفيديو غير مهيأ على الخادم."});
   let reservedCredits:bigint;
