@@ -391,3 +391,9 @@ textarea:focus{border-color:#a99cff9c;box-shadow:0 0 0 4px #a99cff12,inset 0 2px
  .reference-ui .ref-prompt-wrap textarea{min-height:125px}
  .reference-ui .ref-upload input[type=file]{width:100%}
 }
+
+/* Keep hidden image previews hidden despite the visual layout rule above. */
+.reference-ui #imagePreview[hidden]{display:none!important}
+.reference-ui #imagePreview:not([hidden]){display:flex!important}
+.reference-ui #assetUploadStatus{color:#aeb9d2;font-size:11px;line-height:1.7;margin:9px 0 0}
+.reference-ui #uploadAssetBtn:disabled{opacity:.55;cursor:not-allowed}
