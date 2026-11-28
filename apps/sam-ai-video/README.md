@@ -62,14 +62,14 @@ The studio can save prompt drafts in browser localStorage. The projects page lis
 Manual browser test checklist: see `workspace-tests.md`.
 
 ## Verified limitations
-- The web interface is live. The backend includes an Agnes Video 2.5 Flash adapter for text-to-video and first-frame keyframe generation, asynchronous status polling, and private MP4 storage. Live health currently reports database, local authentication, and database-backed asset storage as configured; it reports the video provider as NOT configured until `VIDEO_PROVIDER=agnes` and `AGNES_API_KEY` are present. Arabic TTS, lip-sync, subtitle rendering, music mixing, and timeline editing are not connected.
-- PostgreSQL, local authentication, persistent projects, and database-backed private asset storage are confirmed configured on the live health endpoint. Supabase auth/storage remains optional. Live end-to-end upload and user-account integration tests have not yet been performed.
+- The repository contains the static web interface and an Agnes Video 2.5 Flash adapter for text-to-video and first-frame keyframe generation, asynchronous status polling, and private MP4 storage. Do not infer live deployment readiness from source code. The current Render web service is attached to `feat/sam-ai-video-mvp`, while this work is on `dev/sam-ai-video-staging`; the existing free PostgreSQL resource is in a different Render environment from that web service and is not connected to it. A current live health response and authenticated end-to-end smoke test have not been verified in this workflow. The video provider remains disabled until its server-side configuration and explicit approval gates are satisfied. Arabic TTS, lip-sync, subtitle rendering, music mixing, and timeline editing are not connected.
+- PostgreSQL migrations and wallet transaction behavior are tested in CI against an ephemeral PostgreSQL 16 database. This does not establish that the Render service has a persistent database connection. Local authentication and persistent project/asset flows require isolated staging smoke tests before they can be described as verified. Supabase auth/storage remains optional.
 - Payments, subscriptions, checkout, and payouts are not enabled. Transactional credit service primitives are present but are not exposed to clients and have not been integration-tested.
 - Social URLs already present on the landing page are retained as existing project configuration; other portal pages do not invent new social destinations.
-- No live browser/device QA or deployed preview has been performed in this repository workflow.
+- No live browser/device QA or isolated staging preview has been verified in this repository workflow.
 
 ## Security and release
-Keep all provider keys server-side. Add the Agnes key as a Render secret before enabling generation, then run a live end-to-end test. Payments remain disabled. Complete browser/device QA and security review before a wider public launch.
+Keep all provider keys server-side. First provision a dedicated non-production Render service and PostgreSQL database in the same Render environment, connect them using Render's private database connection, and verify health plus authenticated smoke tests. Do not attach the development branch to the existing production service. Keep all provider approval flags unset; payments remain disabled. Complete browser/device QA and security review before a wider public launch.
 
 
 ## Additional provider and billing work (2026-11)
