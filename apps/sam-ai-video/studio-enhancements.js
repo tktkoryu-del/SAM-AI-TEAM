@@ -227,10 +227,10 @@
         GOOGLE_VIDEO_REQUIRES_FINAL_APPROVAL:"توليد الفيديو عبر Google لم يُفعّل بعد؛ لم يتم إرسال الطلب أو خصم أي رصيد.",
         GOOGLE_VIDEO_NOT_CONFIGURED:"محرك الفيديو غير مهيأ بعد على الخادم؛ لم يتم إرسال الطلب أو خصم أي رصيد.",
         GOOGLE_AUTH_OR_PERMISSION_FAILED:"تعذر التحقق من صلاحية محرك الفيديو على الخادم؛ لم يتم إنشاء الفيديو.",
-        GOOGLE_VIDEO_OUTPUT_MISSING:"لم يرجع محرك الفيديو ملفاً قابلاً للحفظ."
+        GOOGLE_VIDEO_OUTPUT_MISSING:"لم يرجع محرك الفيديو ملفاً قابلاً للحفظ.",
         generation_failed:"فشل إنشاء الفيديو. لم يتم عرض ملف وهمي.",
         video_download_failed:"اكتمل التوليد لكن تعذر تنزيل الملف الخاص.",
-        generated_file_missing:"لم يرجع محرك الفيديو ملفاً قابلاً للتنزيل."
+        generated_file_missing:"لم يرجع محرك الفيديو ملفاً قابلاً للتنزيل.",
       };
       showGenerationMessage(messages[code]||(language==="ar"?"تعذر إنشاء الفيديو: "+code:"Video generation failed: "+code));
     }finally{generationBusy=false;generateButton.disabled=false;generateButton.textContent=old||copy[language].generate;}
