@@ -54,6 +54,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
   }
 
   const id=String(job.id);
+  let acceptedProviderTaskId:string|undefined;
   try{
    await getPool().query("UPDATE generation_jobs SET provider=$1,model=$2 WHERE id=$3 AND user_id=$4",[provider,AGNES_MODEL,id,user.id]);
    const rate=await getPool().query("SELECT count(*)::int AS count FROM generation_jobs WHERE user_id=$1 AND created_at > now() - interval '1 minute'",[user.id]);
@@ -62,10 +63,23 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
     return res.status(429).json({error:"provider_rate_limited",message:"تم الوصول إلى حد الطلبات المؤقت. انتظر دقيقة ثم حاول مجدداً.",creditsCharged:0});
    }
    const task=await submitAgnesVideo({...parsed.value,firstFrameDataUrl});
-   await getPool().query("UPDATE generation_jobs SET provider_task_id=$1,status='running' WHERE id=$2 AND user_id=$3 AND status='queued'",[task,id,user.id]);
+   acceptedProviderTaskId=task;
+   const persisted=await getPool().query("UPDATE generation_jobs SET provider_task_id=$1,status='running' WHERE id=$2 AND user_id=$3 AND status='queued'",[task,id,user.id]);
+   if(persisted.rowCount!==1)throw new Error("provider_task_persistence_conflict");
    return res.status(202).json({job:{id,status:"running"},creditsCharged:0,reservedCredits:reservedCredits.toString(),rateCardVersion:"agnes-free-v1"});
   }catch(error){
    const code=error instanceof Error?error.message:"provider_submit_failed";
+   // Once the provider has accepted a task, never refund it as a failed
+   // submission merely because persisting the task ID failed. Retry persistence
+   // once; if the database is still unavailable, leave the reservation intact
+   // for reconciliation rather than risk a free running generation.
+   if(acceptedProviderTaskId){
+    try{
+     const persisted=await getPool().query("UPDATE generation_jobs SET provider_task_id=$1,status='running' WHERE id=$2 AND user_id=$3 AND status='queued'",[acceptedProviderTaskId,id,user.id]);
+     if(persisted.rowCount===1)return res.status(202).json({job:{id,status:"running"},creditsCharged:0,reservedCredits:reservedCredits.toString(),submissionRecovered:true});
+    }catch{/* keep reservation for operator reconciliation */}
+    return res.status(503).json({error:"provider_submission_persistence_pending",job:{id,status:"queued"},creditsCharged:0,message:"قَبِل مزود الفيديو الطلب، لكن تعذر تأكيد حفظ رقم المهمة. لم يتم رد النقاط تلقائياً لتجنب تشغيل مجاني؛ يلزم استرداد حالة المهمة قبل إعادة المحاولة."});
+   }
    await settleGeneration({jobId:id,userId:user.id,outcome:"failed",idempotencyKey:"submission-failed:"+id,failureCode:code});
    const status=code==="provider_auth_failed"||code==="provider_billing_blocked"||code==="VIDEO_GENERATION_REQUIRES_FINAL_APPROVAL"?503:code==="duration_not_supported"||code==="aspect_ratio_not_supported"?422:code==="provider_rate_limited"?429:502;
    return res.status(status).json({error:code,creditsCharged:0});
