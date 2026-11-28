@@ -1,10 +1,19 @@
 /**
  * Server-owned SAM credit reservation policy.
- * Agnes is currently listed by the project as the free preview provider.
- * Paid providers intentionally remain unavailable until a separately
- * approved rate card and billing authorization exist.
+ * Paid Google Veo generation stays unavailable until the owner configures
+ * an explicit SAM credit rate and separately approves provider billing.
  */
-export function generationReservationForProvider(provider: string): bigint {
+export function generationReservationForProvider(provider: string, durationSeconds = 0): bigint {
   if (provider === "agnes") return 0n;
+  if (provider === "google") {
+    const rate = Number(process.env.GOOGLE_VIDEO_CREDITS_PER_SECOND || "");
+    const approved = process.env.GOOGLE_VIDEO_ENABLED === "true" &&
+      process.env.GOOGLE_VIDEO_BILLING_APPROVED === "true";
+    if (!approved || !Number.isSafeInteger(rate) || rate <= 0 ||
+        !Number.isSafeInteger(durationSeconds) || durationSeconds <= 0) {
+      throw new Error("PAID_GENERATION_DISABLED");
+    }
+    return BigInt(rate) * BigInt(durationSeconds);
+  }
   throw new Error("PAID_GENERATION_DISABLED");
 }
