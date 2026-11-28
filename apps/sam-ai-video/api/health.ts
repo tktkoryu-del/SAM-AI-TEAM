@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { getPool } from "../server/db";
 import { falMediaApproved, videoGenerationApproved } from "../server/generation/approval";
 import { googleVideoReadiness } from "../server/generation/google";
+import { kieVideoReadiness } from "../server/generation/kie";
 
 export default async function handler(_req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store");
@@ -15,7 +16,13 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
   const googleConfigured = selectedProvider === "google" && google.configured;
   const googleVideoApproved = selectedProvider === "google" && google.enabled &&
     videoGenerationApproved() && Number(process.env.GOOGLE_VIDEO_CREDITS_PER_SECOND) > 0;
-  const videoProviderConfigured = (agnesConfigured && videoGenerationApproved()) || googleVideoApproved;
+  const kie = kieVideoReadiness();
+  const kieSelected = selectedProvider === "kie";
+  const kieTrialEnabled = kieSelected && kie.enabled && kie.freeTrialOnly;
+  const kiePaidEnabled = kieSelected && kie.enabled && !kie.freeTrialOnly;
+  const kieConfigured = kieSelected && kie.configured;
+  const kieVideoEnabled = kieTrialEnabled || (kiePaidEnabled && videoGenerationApproved());
+  const videoProviderConfigured = (agnesConfigured && videoGenerationApproved()) || googleVideoApproved || kieVideoEnabled;
   const falCredentialsConfigured = Boolean(process.env.FAL_KEY);
   const falMediaEnabled = falCredentialsConfigured && falMediaApproved();
   const iyzicoConfigured = Boolean(process.env.IYZI_API_KEY && process.env.IYZI_SECRET_KEY && process.env.IYZI_BASE_URL);
@@ -29,9 +36,12 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
     ok: true, service: "sam-ai-video-api", ready,
     readiness: {
       databaseConfigured, databaseConnected, authenticationConfigured, storageConfigured,
-      videoProviderConfigured, videoProviderCredentialsConfigured: agnesConfigured || googleConfigured,
-      videoGenerationApproved: videoGenerationApproved(), paidVideoProvidersDisabled: !googleVideoApproved,
+      videoProviderConfigured,
+      videoProviderCredentialsConfigured: agnesConfigured || googleConfigured || kieConfigured,
+      videoGenerationApproved: videoGenerationApproved() || kieTrialEnabled,
+      paidVideoProvidersDisabled: !googleVideoApproved && !kiePaidEnabled,
       googleVeo: { configured: google.configured, enabled: googleVideoApproved, model: google.model, billingApprovalRequired: true },
+      kieSeedance: { configured: kie.configured, enabled: kieVideoEnabled, freeTrialOnly: kie.freeTrialOnly, model: kie.model, billingApprovalRequired: !kie.freeTrialOnly },
       falMediaEnabled, falCredentialsConfigured,
       paymentCredentialsConfigured: iyzicoConfigured, paymentsConfigured: false
     },
@@ -47,6 +57,6 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
       subtitleRendering: falMediaEnabled,
       cloudProjects: databaseConnected && authenticationConfigured
     },
-    note: "Google Veo is configured as an optional server-side provider but remains disabled until explicit billing approval and an approved SAM credit rate are configured. A ready status does not prove a live generation."
+    note: "KIE Seedance may run only in explicitly configured free-trial mode or after separate billing approval. Google Veo and all payment processing remain disabled without explicit approval. A ready status does not prove a live generation."
   });
 }
