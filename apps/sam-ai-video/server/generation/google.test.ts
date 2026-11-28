@@ -85,6 +85,25 @@ describe("Google Gemini Omni provider safety", () => {
     });
   });
 
+  it("rejects oversized interaction responses before parsing their JSON body", async () => {
+    vi.stubEnv("GOOGLE_VIDEO_ENABLED", "true");
+    vi.stubEnv("GOOGLE_VIDEO_BILLING_APPROVED", "true");
+    vi.stubEnv("GOOGLE_CLOUD_PROJECT", "sam-video-project");
+    vi.stubEnv("GOOGLE_APPLICATION_CREDENTIALS_JSON", JSON.stringify({
+      type: "service_account",
+      project_id: "sam-video-project",
+      client_email: "sam@example.iam.gserviceaccount.com",
+      private_key: "not-used-by-mocked-auth",
+    }));
+    const fetchMock = vi.fn().mockResolvedValue(new Response("{}", {
+      status: 200,
+      headers: { "content-length": String(151 * 1024 * 1024) },
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { pollGoogleVideo } = await import("./google");
+    await expect(pollGoogleVideo("interaction-123")).rejects.toThrow("provider_video_too_large");
+  });
+
   it("decodes inline MP4 output for private SAM storage", async () => {
     const encoded = Buffer.from("SAM-test-video-bytes").toString("base64");
     const result = await downloadGoogleVideo(encoded);
