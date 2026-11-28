@@ -45,8 +45,8 @@
 <main class="ref-main">
   <section class="ref-hero">
     <div class="ref-hero-visual" aria-hidden="true"><div class="ref-hero-person"><span></span></div><div class="ref-hero-camera">▰<small>SAM AI<br>VIDEO</small></div><div class="ref-hero-spark">✦</div></div>
-    <div class="ref-hero-copy"><h1>إنشاء فيديوهات احترافية بالذكاء الاصطناعي</h1><p>اكتب وصف المشهد، ثم أنشئ فيديو سحابياً عند تفعيل مزوّد الإنتاج</p>
-      <div class="ref-pills"><span id="videoProviderStatus" aria-live="polite">التحقق من محرك الفيديو…</span><span>الصوت العربي: توليد عصبي محلي مجاني (Nabra)</span><span>مزامنة الشفاه: غير مفعّلة</span><span>الترجمة: غير مفعّلة</span></div>
+    <div class="ref-hero-copy"><h1>استوديو SAM لإعداد مشاريع الفيديو والصوت</h1><p>جهّز فكرتك واحفظ مشروعك، وأنشئ صوتاً عربياً محلياً. توليد الفيديو السحابي غير متاح حالياً.</p>
+      <div class="ref-pills"><span id="videoProviderStatus" aria-live="polite">التحقق من محرك الفيديو…</span><span>الصوت العربي: توليد عصبي محلي مجاني (Nabra)</span><span>الفيديو السحابي: بانتظار إعداد المحرك</span></div>
     </div>
   </section>
 
@@ -75,10 +75,9 @@
     <div class="ref-options">
       <label class="ref-option"><span>▣</span><div><b>نسبة العرض</b><select id="aspectRatio"><option value="16:9">16:9 (يوتيوب)</option><option value="9:16">9:16 (عمودي)</option><option value="1:1">1:1 (مربع)</option></select></div><i>⌄</i></label>
       <label class="ref-option"><span>◷</span><div><b>مدة الفيديو</b><select id="durationSeconds"><option value="8">8 ثوانٍ</option><option value="5">5 ثوانٍ</option><option value="10">10 ثوانٍ</option></select></div><i>⌄</i></label>
-      <label class="ref-option"><span>♩</span><div><b>جودة الفيديو (قيد الربط)</b><select id="qualityPreset" disabled><option value="standard">قياسي</option><option value="high">مرتفع</option></select></div><i>⌄</i></label>
-      <label class="ref-option"><span>♙</span><div><b>الشخصية (قيد التطوير)</b><select disabled><option>مقدم عربي</option><option>شخصية واقعية</option></select></div><i>⌄</i></label>
+      
     </div>
-    <div class="ref-switches">
+    <div class="ref-switches" hidden>
       <label><input type="checkbox" id="enableCaptions" disabled><span class="ref-switch"></span> الترجمة داخل الفيديو (قيد الربط) <b>▣</b></label>
       <label><input type="checkbox" id="enableMusic" disabled><span class="ref-switch"></span> موسيقى خلفية (قيد الربط) <b>♫</b></label>
       <label><input type="checkbox" id="enableLipSync" disabled><span class="ref-switch"></span> مزامنة الشفاه (قيد الربط) <b>▧</b></label>
@@ -93,7 +92,7 @@
     <div class="ref-result" id="previewEmpty" hidden></div><div class="ref-result" id="previewResult" hidden role="status" aria-live="polite">لن تظهر معاينة قبل اكتمال إنشاء فيديو فعلي.</div>
   </section>
 
-  <section class="ref-tools">
+  <section class="ref-tools" hidden>
     <h2>أدوات الذكاء الاصطناعي <span>ϟ</span></h2>
     <div class="ref-tool-grid">
       <a href="./tools.html"><b>▣</b><strong>تحضير نص الفيديو</strong><small>اكتب وصف المشهد قبل تفعيل محرك الإنتاج</small></a>
