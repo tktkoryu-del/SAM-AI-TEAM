@@ -3,6 +3,7 @@ import { GoogleAuth } from "google-auth-library";
 const MODEL = process.env.GOOGLE_VIDEO_MODEL || "gemini-omni-1.2-flash";
 const LOCATION = process.env.GOOGLE_VIDEO_LOCATION || "global";
 const API_BASE = "https://aiplatform.googleapis.com/v1beta1";
+const MAX_INTERACTION_RESPONSE_BYTES = 150 * 1024 * 1024;
 
 export interface GoogleVideoTask {
   id: string;
@@ -90,6 +91,10 @@ async function googleFetch(path: string, init: RequestInit = {}): Promise<Respon
     if (response.status === 402) throw new Error("provider_billing_blocked");
     if (response.status === 408 || response.status >= 500) throw new Error("provider_temporary_unavailable");
     throw new Error("GOOGLE_VIDEO_REQUEST_FAILED");
+  }
+  const declaredLength = Number(response.headers.get("content-length"));
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_INTERACTION_RESPONSE_BYTES) {
+    throw new Error("provider_video_too_large");
   }
   return response;
 }
