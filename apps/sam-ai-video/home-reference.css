@@ -16,3 +16,19 @@
 .how-to-grid article>b{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:10px;background:#392b72;color:#d7caff;direction:ltr}
 .how-to-grid h3{margin:9px 0 5px;font-size:17px}.how-to-grid p{margin:0;color:var(--muted);font-size:13px;line-height:1.8}
 @media(max-width:760px){.community-strip{align-items:flex-start;flex-wrap:wrap;padding:15px}.community-count{font-size:38px}.community-copy{min-width:180px}.community-copy h2{font-size:18px}.community-tag{margin-right:auto}.showcase,.how-to{padding:13px}.showcase-heading{align-items:flex-start;flex-direction:column}.showcase-frame{aspect-ratio:16/9}.how-to-grid{grid-template-columns:1fr}}
+
+.prompt-guide{margin-top:16px;padding:clamp(16px,3vw,24px)}
+.prompt-guide-head>span{display:inline-block;padding:6px 11px;border-radius:99px;background:#9a78ff20;border:1px solid #9a78ff55;color:#d8caff;font-size:12px}
+.prompt-guide-head h2{font-size:clamp(21px,3vw,28px);margin:12px 0 5px}
+.prompt-guide-head p{margin:0;color:var(--muted);font-size:14px;line-height:1.8}
+.prompt-guide-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin:18px 0}
+.prompt-guide-grid article{padding:14px;border:1px solid #39365d;border-radius:14px;background:#0b1024}
+.prompt-guide-grid article>b{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#342b6c;color:#e0d7ff;direction:ltr}
+.prompt-guide-grid h3{font-size:15px;margin:9px 0 5px}
+.prompt-guide-grid p{margin:0;color:var(--muted);font-size:12px;line-height:1.8}
+.prompt-example{padding:16px;border:1px solid #4a70a455;border-radius:14px;background:linear-gradient(110deg,#101c35,#11142c)}
+.prompt-example strong{color:#a7eaff;font-size:14px}
+.prompt-example p{margin:8px 0 0;color:#e3e5f5;font-size:13px;line-height:2}
+.prompt-guide-cta{display:inline-flex;margin-top:15px;padding:10px 15px;border-radius:11px;background:linear-gradient(110deg,#b8adff,#69dcd5);color:#080b16;font-weight:800;font-size:13px}
+@media(max-width:900px){.prompt-guide-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.prompt-guide-grid{grid-template-columns:1fr}.prompt-example{padding:13px}}
