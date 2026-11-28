@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { googleVideoReadiness } from "../server/generation/google";
 import { kieVideoReadiness } from "../server/generation/kie";
 import { falMediaApproved, videoGenerationApproved } from "../server/generation/approval";
+import { heygenVideoReadiness } from "../server/generation/heygen";
 
 export default function handler(_req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store");
@@ -16,18 +17,21 @@ export default function handler(_req: VercelRequest, res: VercelResponse) {
   const falVideoConfigured = selectedProvider === "fal" && falConfigured;
   const google = googleVideoReadiness();
   const kie = kieVideoReadiness();
+  const heygen = heygenVideoReadiness();
   const googleReady = selectedProvider === "google" && google.enabled;
   const kieReady = selectedProvider === "kie" && kie.configured && kie.enabled;
-  const videoReady = (agnesConfigured || falVideoConfigured) && videoGenerationApproved() || googleReady || kieReady;
+  const videoReady = (agnesConfigured || falVideoConfigured) && videoGenerationApproved() || googleReady || kieReady || heygen.enabled;
   return res.status(200).json({
     authConfigured: localAuth || Boolean(url && anonKey),
     authMode: localAuth ? "local" : "supabase",
     videoProviderConfigured: videoReady,
-    videoProviderCredentialsConfigured: agnesConfigured || falVideoConfigured || (selectedProvider === "google" && google.configured) || (selectedProvider === "kie" && kie.configured),
+    videoProviderCredentialsConfigured: agnesConfigured || falVideoConfigured || (selectedProvider === "google" && google.configured) || (selectedProvider === "kie" && kie.configured) || (selectedProvider === "heygen" && heygen.configured),
     videoProvider: selectedProvider,
-    videoProviderModel: selectedProvider === "kie" ? kie.model : selectedProvider === "google" ? google.model : null,
+    videoProviderModel: selectedProvider === "kie" ? kie.model : selectedProvider === "google" ? google.model : selectedProvider === "heygen" ? heygen.model : null,
     kieConfigured: kie.configured,
     kieEnabled: kie.enabled,
+    heygenConfigured: heygen.configured,
+    heygenEnabled: heygen.enabled,
     mediaProviderConfigured: falMediaReady,
     mediaProviderCredentialsConfigured: falConfigured,
     paymentsConfigured: false,

@@ -3,6 +3,7 @@ import { getPool } from "../server/db";
 import { falMediaApproved, videoGenerationApproved } from "../server/generation/approval";
 import { googleVideoReadiness } from "../server/generation/google";
 import { kieVideoReadiness } from "../server/generation/kie";
+import { heygenVideoReadiness } from "../server/generation/heygen";
 
 export default async function handler(_req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store");
@@ -17,12 +18,15 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
   const agnesConfigured = selectedProvider === "agnes" && Boolean(process.env.AGNES_API_KEY);
   const google = googleVideoReadiness();
   const kie = kieVideoReadiness();
+  const heygen = heygenVideoReadiness();
   const googleConfigured = selectedProvider === "google" && google.configured;
   const googleEnabled = selectedProvider === "google" && google.enabled;
   const kieConfigured = selectedProvider === "kie" && kie.configured;
   const kieEnabled = selectedProvider === "kie" && kie.enabled;
-  const videoProviderCredentialsConfigured = falVideoConfigured || agnesConfigured || googleConfigured || kieConfigured;
-  const videoProviderConfigured = googleEnabled || kieEnabled && kieConfigured || (videoProviderCredentialsConfigured && videoGenerationApproved());
+  const heygenConfigured = selectedProvider === "heygen" && heygen.configured;
+  const heygenEnabled = selectedProvider === "heygen" && heygen.enabled;
+  const videoProviderCredentialsConfigured = falVideoConfigured || agnesConfigured || googleConfigured || kieConfigured || heygenConfigured;
+  const videoProviderConfigured = googleEnabled || kieEnabled && kieConfigured || heygenEnabled || (videoProviderCredentialsConfigured && videoGenerationApproved());
   const iyzicoConfigured = Boolean(process.env.IYZI_API_KEY && process.env.IYZI_SECRET_KEY && process.env.IYZI_BASE_URL);
   let databaseConnected = false;
   if (databaseConfigured) {
@@ -35,7 +39,7 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
     readiness: {
       databaseConfigured, databaseConnected, authenticationConfigured, storageConfigured,
       videoProviderConfigured, videoProviderCredentialsConfigured,
-      videoGenerationApproved: videoGenerationApproved(), googleEnabled, kieConfigured, kieEnabled,
+      videoGenerationApproved: videoGenerationApproved(), googleEnabled, kieConfigured, kieEnabled, heygenConfigured: heygen.configured, heygenEnabled,
       falMediaEnabled, falCredentialsConfigured, agnesConfigured,
       paymentCredentialsConfigured: iyzicoConfigured,
       paymentsConfigured: false
@@ -47,6 +51,7 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
       payments: false,
       mediaPipelineConfigured: falMediaEnabled,
       kieVideoGeneration: videoProviderConfigured && selectedProvider === "kie",
+      heygenVideoGeneration: videoProviderConfigured && selectedProvider === "heygen",
       arabicTts: falMediaEnabled,
       lipSync: falMediaEnabled,
       musicGeneration: falMediaEnabled,

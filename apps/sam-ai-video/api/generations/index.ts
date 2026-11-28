@@ -7,6 +7,7 @@ import { AGNES_MODEL,submitAgnesVideo } from "../../server/generation/agnes";
 import { FAL_VIDEO_MODEL,submitFalVideo } from "../../server/generation/fal";
 import { GOOGLE_VIDEO_MODEL,googleVideoReadiness,submitGoogleVideo } from "../../server/generation/google";
 import { KIE_VIDEO_MODEL, kieVideoReadiness, submitKieVideo } from "../../server/generation/kie";
+import { heygenVideoReadiness, submitHeygenVideo } from "../../server/generation/heygen";
 import { videoGenerationApproved } from "../../server/generation/approval";
 export default async function handler(req:VercelRequest,res:VercelResponse){
  res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");
@@ -24,6 +25,12 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
   const useAgnes=provider==="agnes"&&Boolean(process.env.AGNES_API_KEY);
   const useGoogle=provider==="google";
   const useKie=provider==="kie";
+  const useHeygen=provider==="heygen";
+  const heygen=heygenVideoReadiness();
+  if(useHeygen){
+   if(!heygen.configured)return res.status(503).json({error:"HEYGEN_NOT_CONFIGURED",message:"مفتاح HeyGen API غير مهيأ على الخادم.",creditsCharged:0});
+   if(!heygen.enabled)return res.status(503).json({error:"VIDEO_GENERATION_REQUIRES_FINAL_APPROVAL",message:"توليد الفيديو متوقف حتى اعتماد تشغيل المحرك وتكلفته.",creditsCharged:0});
+  }
   if(useKie){
    const readiness=kieVideoReadiness();
    if(!readiness.configured)return res.status(503).json({error:"KIE_NOT_CONFIGURED",message:"مفتاح KIE غير مهيأ على الخادم.",creditsCharged:0});
@@ -34,7 +41,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
    if(!readiness.configured)return res.status(503).json({error:"GOOGLE_VIDEO_NOT_CONFIGURED",message:"يلزم إعداد مشروع Google Cloud وبيانات الاعتماد على الخادم قبل التفعيل.",creditsCharged:0});
    if(!readiness.enabled)return res.status(503).json({error:"GOOGLE_VIDEO_REQUIRES_FINAL_APPROVAL",message:"توليد الفيديو عبر Google متوقف حتى موافقة صاحب المشروع على التكلفة.",creditsCharged:0});
   }
-  if(!useFal&&!useAgnes&&!useGoogle&&!useKie)return res.status(503).json({error:"generation_provider_not_configured",message:"محرك الفيديو غير مهيأ على الخادم."});
+  if(!useFal&&!useAgnes&&!useGoogle&&!useKie&&!useHeygen)return res.status(503).json({error:"generation_provider_not_configured",message:"محرك الفيديو غير مهيأ على الخادم."});
   if((useFal||useAgnes)&&!videoGenerationApproved())return res.status(503).json({error:"VIDEO_GENERATION_REQUIRES_FINAL_APPROVAL",message:"تشغيل التوليد الخارجي متوقف حتى اعتماد التكلفة والموافقة الصريحة.",creditsCharged:0});
   if(parsed.value.duration>12&&useAgnes)return res.status(422).json({error:"duration_not_supported",message:"محرك Agnes يدعم حتى 12 ثانية للمقطع الواحد."});
   const rate=await getPool().query("SELECT count(*)::int AS count FROM generation_jobs WHERE user_id=$1 AND created_at > now() - interval '1 minute'",[user.id]);
@@ -50,13 +57,15 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
   if(useFal&&firstFrameDataUrl)return res.status(422).json({error:"fal_reference_image_not_enabled",message:"مسار صورة إلى فيديو يحتاج رفعاً آمناً إلى مخزن مزوّد الفيديو؛ استخدم نصاً إلى فيديو حالياً."});
   if(useGoogle&&firstFrameDataUrl)return res.status(422).json({error:"google_reference_image_not_enabled",message:"مسار الصورة المرجعية إلى Google يحتاج تهيئة منفصلة؛ استخدم نصاً إلى فيديو حالياً."});
   if(useKie&&firstFrameDataUrl)return res.status(422).json({error:"kie_reference_image_not_enabled",message:"مسار KIE الحالي يدعم نصاً إلى فيديو؛ دعم الصورة المرجعية يحتاج مسار رفع مستقل."});
-  const id=randomUUID(),selectedProvider=useFal?"fal":useGoogle?"google":useKie?"kie":"agnes",model=useFal?FAL_VIDEO_MODEL:useGoogle?GOOGLE_VIDEO_MODEL:useKie?KIE_VIDEO_MODEL:AGNES_MODEL;
+  if(useHeygen&&firstFrameDataUrl)return res.status(422).json({error:"heygen_reference_image_not_enabled",message:"تم تجهيز مسار النص إلى فيديو. ربط الصور المرجعية يحتاج رفعاً آمناً إلى HeyGen أولاً."});
+  const id=randomUUID(),selectedProvider=useHeygen?"heygen":useFal?"fal":useGoogle?"google":useKie?"kie":"agnes",model=useHeygen?"heygen-video-1":useFal?FAL_VIDEO_MODEL:useGoogle?GOOGLE_VIDEO_MODEL:useKie?KIE_VIDEO_MODEL:AGNES_MODEL;
   await getPool().query("INSERT INTO generation_jobs(id,user_id,provider,model,prompt,duration_seconds,aspect_ratio,status) VALUES($1,$2,$3,$4,$5,$6,$7,'queued')",[id,user.id,selectedProvider,model,parsed.value.prompt,parsed.value.duration,parsed.value.aspectRatio]);
   try{
    let providerTask:string;
    if(useFal){const task=await submitFalVideo(parsed.value);providerTask=JSON.stringify(task);}
    else if(useGoogle)providerTask=await submitGoogleVideo(parsed.value);
    else if(useKie)providerTask=await submitKieVideo(parsed.value);
+   else if(useHeygen)providerTask=await submitHeygenVideo(parsed.value,id);
    else providerTask=await submitAgnesVideo({...parsed.value,firstFrameDataUrl});
    await getPool().query("UPDATE generation_jobs SET provider_task_id=$1,status='running' WHERE id=$2 AND user_id=$3",[providerTask,id,user.id]);
    return res.status(202).json({job:{id,status:"running"},creditsCharged:0});
