@@ -321,3 +321,47 @@ textarea:focus{border-color:#a99cff9c;box-shadow:0 0 0 4px #a99cff12,inset 0 2px
  .ref-switches{grid-template-columns:1fr}
  .ref-tool-grid{grid-template-columns:1fr 1fr}
 }
+
+
+/* 2026-11-28: remove duplicate navigation and unavailable prototype controls */
+.reference-ui .ref-topnav{display:none!important}
+.reference-ui .ref-main{max-width:1180px;margin-left:auto;margin-right:250px;padding-top:34px}
+.reference-ui .ref-sidebar{position:fixed;top:76px;bottom:0;overflow-y:auto}
+.reference-ui .ref-hero{min-height:190px;padding:30px 34px}
+.reference-ui .ref-hero-copy h1{font-size:clamp(25px,2.3vw,34px);max-width:720px}
+.reference-ui .ref-hero-copy>p{max-width:680px}
+.reference-ui .ref-studio{padding:22px}
+.reference-ui .ref-tabs button{min-height:46px}
+.reference-ui .ref-options{grid-template-columns:repeat(2,minmax(0,1fr));max-width:680px}
+.reference-ui .ref-option:has(select:disabled){display:none!important}
+.reference-ui .ref-switches{display:none!important}
+.reference-ui #aiMediaPanel{display:none!important}
+.reference-ui .ref-tools{display:none!important}
+.reference-ui #providerUnavailableNotice{display:block;margin-top:16px;padding:15px 18px;border:1px solid #e3b35a44;border-radius:13px;background:#e3b35a0c;color:#e9d7b4;text-align:right;line-height:1.9;font-size:12px}
+.reference-ui #providerUnavailableNotice[hidden]{display:none!important}
+.reference-ui #previewResult{margin-top:16px;padding:18px;background:#0b1221;border-color:var(--sam-line);color:#dce4f7;text-align:right;font-size:13px}
+.reference-ui .ref-actions{gap:10px}
+.reference-ui .ref-actions button{min-height:46px}
+.reference-ui #generateBtn{min-width:230px}
+.reference-ui #saveProjectBtn{min-width:160px}
+.reference-ui .ref-upload{margin-top:18px}
+.reference-ui .ref-pills span[data-state="needs-key"]{border-color:#e3b35a55;background:#e3b35a10;color:#f0d9a8}
+.reference-ui .ref-pills span[data-state="ready"]{border-color:#69d6ae55;background:#69d6ae10;color:#a8efd1}
+@media(max-width:1180px){
+ .reference-ui .ref-main{margin-right:14px;margin-left:190px;padding-top:28px}
+ .reference-ui .ref-sidebar{width:176px}
+}
+@media(max-width:760px){
+ .reference-ui .ref-main{margin:0;padding:78px 12px calc(88px + env(safe-area-inset-bottom))}
+ .reference-ui .ref-sidebar{top:auto;bottom:0;left:0;right:0;width:auto;height:68px;overflow:visible}
+ .reference-ui .ref-hero{padding:20px 17px;min-height:0}
+ .reference-ui .ref-studio{padding:13px}
+ .reference-ui .ref-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .reference-ui .ref-actions{display:grid;grid-template-columns:1fr 1fr}
+ .reference-ui #generateBtn{grid-column:1/-1;min-width:0}
+ .reference-ui #saveProjectBtn{min-width:0}
+}
+@media(max-width:420px){
+ .reference-ui .ref-options{grid-template-columns:1fr}
+ .reference-ui .ref-hero-copy h1{font-size:21px}
+}
