@@ -150,6 +150,19 @@ describe("Google Gemini Omni provider safety", () => {
     });
   });
 
+  it("classifies network failures while polling as retryable", async () => {
+    vi.stubEnv("GOOGLE_CLOUD_PROJECT", "sam-video-project");
+    vi.stubEnv("GOOGLE_APPLICATION_CREDENTIALS_JSON", JSON.stringify({
+      type: "service_account",
+      project_id: "sam-video-project",
+      client_email: "sam@example.iam.gserviceaccount.com",
+      private_key: "not-used-by-mocked-auth",
+    }));
+    const fetchMock = vi.fn().mockRejectedValue(new Error("network unavailable"));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(pollGoogleVideo("interaction-123")).rejects.toThrow("provider_temporary_unavailable");
+  });
+
   it("rejects oversized interaction responses before parsing their JSON body", async () => {
     vi.stubEnv("GOOGLE_VIDEO_ENABLED", "true");
     vi.stubEnv("GOOGLE_VIDEO_BILLING_APPROVED", "true");
