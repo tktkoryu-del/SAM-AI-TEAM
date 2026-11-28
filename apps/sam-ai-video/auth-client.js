@@ -13,7 +13,7 @@
     return body;
   };
   const escapeHtml=value=>String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  window.SAMAuth={getAccessToken:async()=>{const saved=token();if(saved)return saved;if(supabaseClient){const {data}=await supabaseClient.auth.getSession();const access=data?.session?.access_token;if(access){sessionStorage.setItem(tokenKey,access);return access;}}return null;},api,uploadAsset:async file=>{const accessToken=token();if(!accessToken)throw new Error("authentication_required");if(!file||file.size>8*1024*1024||!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("unsupported_file");const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]);reader.onerror=reject;reader.readAsDataURL(file);});return api("/api/assets/upload",accessToken,{method:"POST",body:JSON.stringify({contentType:file.type,data})});},assetUrl:id=>"/api/assets/download?id="+encodeURIComponent(id)};
+  window.SAMAuth={getAccessToken:async()=>{if(supabaseClient){const {data}=await supabaseClient.auth.getSession();const access=data?.session?.access_token;if(access){sessionStorage.setItem(tokenKey,access);return access;}}return token();},api,uploadAsset:async file=>{const accessToken=token();if(!accessToken)throw new Error("authentication_required");if(!file||file.size>8*1024*1024||!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("unsupported_file");const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]);reader.onerror=reject;reader.readAsDataURL(file);});return api("/api/assets/upload",accessToken,{method:"POST",body:JSON.stringify({contentType:file.type,data})});},assetUrl:id=>"/api/assets/download?id="+encodeURIComponent(id)};
   async function boot(){
     const status=document.getElementById("accountStatus");
     const config=await fetch("/api/config",{cache:"no-store"}).then(r=>r.json());
@@ -50,7 +50,8 @@
         const action=form.elements.action;
         if(action){action.innerHTML='<option value="signin">تسجيل الدخول</option><option value="signup">إنشاء حساب جديد</option>';}
         const password=form.elements.password;
-        if(password){password.minLength=10;password.autocomplete="new-password";}
+        if(password){password.minLength=10;password.autocomplete=action?.value==="signup"?"new-password":"current-password";}
+        action?.addEventListener("change",()=>{if(password)password.autocomplete=action.value==="signup"?"new-password":"current-password";});
         form.addEventListener("submit",async event=>{
           event.preventDefault();
           const email=form.elements.email.value.trim();
@@ -118,7 +119,7 @@
     }
     window.dispatchEvent(new CustomEvent("sam:account-ready"));
     const logout=document.getElementById("logoutBtn");
-    if(logout)logout.addEventListener("click",()=>{sessionStorage.removeItem(tokenKey);location.href="./login.html";});
+    if(logout)logout.addEventListener("click",async()=>{try{if(supabaseClient)await supabaseClient.auth.signOut();}finally{sessionStorage.removeItem(tokenKey);location.href="./login.html";}});
   }
   document.addEventListener("DOMContentLoaded",()=>boot().catch(()=>{const s=document.getElementById("accountStatus");if(s)s.textContent="تعذر تحميل الحساب حالياً.";}));
 })();
