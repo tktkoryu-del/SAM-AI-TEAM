@@ -74,6 +74,41 @@ async function accessToken(): Promise<string> {
   return token.token;
 }
 
+async function readInteractionJson(response: Response): Promise<Record<string, unknown>> {
+  if (!response.body) throw new Error("provider_response_invalid");
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_INTERACTION_RESPONSE_BYTES) {
+        await reader.cancel();
+        throw new Error("provider_video_too_large");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    const parsed = JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("provider_response_invalid");
+    return parsed;
+  } catch (error) {
+    if (error instanceof Error && error.message === "provider_response_invalid") throw error;
+    throw new Error("provider_response_invalid");
+  }
+}
+
 async function googleFetch(path: string, init: RequestInit = {}): Promise<Response> {
   const token = await accessToken();
   let response: Response;
@@ -138,7 +173,7 @@ export async function submitGoogleVideo(input: {
       }],
     }),
   });
-  const body = await response.json() as Record<string, unknown>;
+  const body = await readInteractionJson(response);
   const id = typeof body.id === "string" ? body.id : "";
   if (!id || !/^[A-Za-z0-9_-]{1,256}$/.test(id)) throw new Error("GOOGLE_VIDEO_TASK_ID_MISSING");
   return id;
@@ -149,7 +184,7 @@ export async function pollGoogleVideo(id: string): Promise<GoogleVideoTask> {
   const response = await googleFetch(interactionPath(id), {
     signal: AbortSignal.timeout(25_000),
   });
-  const body = await response.json() as Record<string, unknown>;
+  const body = await readInteractionJson(response);
   const state = String(body.status || "").toLowerCase();
   if (state === "failed" || state === "cancelled") {
     return { id, status: "failed", progress: null, error: "GOOGLE_VIDEO_GENERATION_FAILED" };
