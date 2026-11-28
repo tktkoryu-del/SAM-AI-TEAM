@@ -8,7 +8,7 @@ vi.mock("google-auth-library", () => ({
     }
   },
 }));
-import { downloadGoogleVideo, googleVideoReadiness, submitGoogleVideo } from "./google";
+import { downloadGoogleVideo, googleVideoReadiness, pollGoogleVideo, submitGoogleVideo } from "./google";
 
 describe("Google Gemini Omni provider safety", () => {
   beforeEach(() => {
@@ -82,6 +82,71 @@ describe("Google Gemini Omni provider safety", () => {
       store: true,
       input: [{ type: "text", text: "A cinematic scene" }],
       response_format: [{ type: "video", delivery: "inline", aspect_ratio: "16:9", duration: "8s" }],
+    });
+  });
+
+  it("reads completed inline video data from the model_output step", async () => {
+    vi.stubEnv("GOOGLE_CLOUD_PROJECT", "sam-video-project");
+    vi.stubEnv("GOOGLE_APPLICATION_CREDENTIALS_JSON", JSON.stringify({
+      type: "service_account",
+      project_id: "sam-video-project",
+      client_email: "sam@example.iam.gserviceaccount.com",
+      private_key: "not-used-by-mocked-auth",
+    }));
+    const encoded = Buffer.from("inline-mp4").toString("base64");
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      id: "interaction-123",
+      status: "completed",
+      steps: [{ type: "model_output", content: [{ type: "video", mime_type: "video/mp4", data: encoded }] }],
+    }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(pollGoogleVideo("interaction-123")).resolves.toMatchObject({
+      id: "interaction-123",
+      status: "succeeded",
+      inlineData: encoded,
+      progress: 100,
+    });
+  });
+
+  it("keeps background interactions running until Google reports completion", async () => {
+    vi.stubEnv("GOOGLE_CLOUD_PROJECT", "sam-video-project");
+    vi.stubEnv("GOOGLE_APPLICATION_CREDENTIALS_JSON", JSON.stringify({
+      type: "service_account",
+      project_id: "sam-video-project",
+      client_email: "sam@example.iam.gserviceaccount.com",
+      private_key: "not-used-by-mocked-auth",
+    }));
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      id: "interaction-123",
+      status: "in_progress",
+      steps: [],
+    }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(pollGoogleVideo("interaction-123")).resolves.toMatchObject({
+      id: "interaction-123",
+      status: "running",
+      progress: null,
+    });
+  });
+
+  it("fails clearly when Google returns a GCS URI without configured GCS delivery", async () => {
+    vi.stubEnv("GOOGLE_CLOUD_PROJECT", "sam-video-project");
+    vi.stubEnv("GOOGLE_APPLICATION_CREDENTIALS_JSON", JSON.stringify({
+      type: "service_account",
+      project_id: "sam-video-project",
+      client_email: "sam@example.iam.gserviceaccount.com",
+      private_key: "not-used-by-mocked-auth",
+    }));
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      id: "interaction-123",
+      status: "completed",
+      steps: [{ type: "model_output", content: [{ type: "video", mime_type: "video/mp4", uri: "gs://bucket/video.mp4" }] }],
+    }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(pollGoogleVideo("interaction-123")).resolves.toMatchObject({
+      id: "interaction-123",
+      status: "failed",
+      error: "GOOGLE_GCS_DELIVERY_NOT_CONFIGURED",
     });
   });
 
