@@ -44,6 +44,8 @@ No payment webhook or video-provider webhook route is currently mounted in `serv
 5. Failed/cancelled jobs return the unused reservation exactly once; successful jobs capture the settled amount.
 6. Client-supplied prices, roles, balances, provider task IDs, and ownership claims are never authoritative.
 7. A zero-cost provider may create a durable job without moving wallet balances or writing zero-value ledger entries.
+8. Provider submission is a distributed operation: if the provider may have accepted a task but the response or task-ID persistence is lost, keep the reservation for reconciliation; do not automatically refund or resubmit.
+9. Polling, output-download, and output-persistence errors are not terminal provider failures. Keep the job and reservation pending for a safe retry; refund only after an explicit terminal failure from the provider.
 
 ## Provider and payment safety gates
 
