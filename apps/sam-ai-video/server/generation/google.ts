@@ -76,15 +76,21 @@ async function accessToken(): Promise<string> {
 
 async function googleFetch(path: string, init: RequestInit = {}): Promise<Response> {
   const token = await accessToken();
-  const response = await fetch(API_BASE + path, {
-    ...init,
-    headers: {
-      Authorization: "Bearer " + token,
-      ...(init.body ? { "Content-Type": "application/json" } : {}),
-      ...(init.headers || {}),
-    },
-    signal: init.signal || AbortSignal.timeout(150_000),
-  });
+  let response: Response;
+  try {
+    response = await fetch(API_BASE + path, {
+      ...init,
+      headers: {
+        Authorization: "Bearer " + token,
+        ...(init.body ? { "Content-Type": "application/json" } : {}),
+        ...(init.headers || {}),
+      },
+      signal: init.signal || AbortSignal.timeout(150_000),
+    });
+  } catch {
+    // Network failures and request timeouts are retryable; don't fail a running video job.
+    throw new Error("provider_temporary_unavailable");
+  }
   if (!response.ok) {
     if (response.status === 401 || response.status === 403) throw new Error("GOOGLE_AUTH_OR_PERMISSION_FAILED");
     if (response.status === 429) throw new Error("provider_rate_limited");
