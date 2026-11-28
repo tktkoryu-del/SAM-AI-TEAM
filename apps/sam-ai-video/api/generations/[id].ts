@@ -29,7 +29,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
     if(task.status==="failed")await pool.query("UPDATE generation_jobs SET status='failed',failure_code=$1,completed_at=now() WHERE id=$2 AND user_id=$3 AND status='running'",[task.error||"provider_generation_failed",id,user.id]);
     else if(task.status==="succeeded"&&!task.videoUrl&&!task.inlineData)await pool.query("UPDATE generation_jobs SET status='failed',failure_code='provider_output_missing',completed_at=now() WHERE id=$1 AND user_id=$2 AND status='running'",[id,user.id]);
     else if(task.status==="succeeded"&&(task.videoUrl||task.inlineData)){
-     const output=job.provider==="google"?await downloadGoogleVideo(String(task.inlineData)):job.provider==="fal"?await downloadFalVideo(String(task.videoUrl)):await downloadAgnesVideo(String(task.videoUrl));
+     const output=job.provider==="google"?await downloadGoogleVideo(String(task.videoUrl)):job.provider==="fal"?await downloadFalVideo(String(task.videoUrl)):await downloadAgnesVideo(String(task.videoUrl));
      const assetId=randomUUID(),sha=createHash("sha256").update(output.bytes).digest("hex");
      await withTransaction(async client=>{
       await client.query("INSERT INTO assets(id,user_id,storage_key,mime_type,byte_size,sha256,visibility,upload_status,content_bytes) VALUES($1,$2,$3,$4,$5,$6,'private','ready',$7)",[assetId,user.id,"db/"+user.id+"/"+assetId,output.mime,output.bytes.length,sha,output.bytes]);
