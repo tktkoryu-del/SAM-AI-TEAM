@@ -10,9 +10,9 @@ function safeFalUrl(value:string,hosts:string[]=["queue.fal.run"]):string{
 }
 export interface FalTaskRef {requestId:string;statusUrl:string;responseUrl:string}
 export interface FalTask {status:"queued"|"running"|"succeeded"|"failed";progress:number|null;videoUrl?:string;error?:string}
-export async function submitFalVideo(input:{prompt:string;duration:number;aspectRatio:string}):Promise<FalTaskRef>{
+export async function submitFalVideo(input:{prompt:string;duration:number;aspectRatio:string;audioUrl?:string}):Promise<FalTaskRef>{
  if(input.duration<2||input.duration>15)throw new Error("duration_not_supported");
- const response=await fetch(QUEUE_BASE+"/"+ENDPOINT,{method:"POST",headers:{Authorization:"Key "+key(),"Content-Type":"application/json"},body:JSON.stringify({prompt:input.prompt,prompt_expansion_mode:"balanced",duration:input.duration,resolution:"768P",aspect_ratio:input.aspectRatio,enable_safety_checker:true}),signal:AbortSignal.timeout(30_000)});
+ const response=await fetch(QUEUE_BASE+"/"+ENDPOINT,{method:"POST",headers:{Authorization:"Key "+key(),"Content-Type":"application/json"},body:JSON.stringify({prompt:input.prompt,prompt_expansion_mode:"balanced",duration:input.duration,resolution:"768P",aspect_ratio:input.aspectRatio,enable_safety_checker:true,...(input.audioUrl?{target_audio_url:safeFalUrl(input.audioUrl,ALLOWED_OUTPUT_HOSTS)}:{})}),signal:AbortSignal.timeout(30_000)});
  if(!response.ok){if(response.status===401||response.status===403)throw new Error("provider_auth_failed");if(response.status===429)throw new Error("provider_rate_limited");if(response.status===402)throw new Error("provider_billing_blocked");throw new Error("provider_submit_failed");}
  const body=await response.json() as Record<string,unknown>;
  const requestId=typeof body.request_id==="string"?body.request_id:"";
