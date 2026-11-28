@@ -365,3 +365,29 @@ textarea:focus{border-color:#a99cff9c;box-shadow:0 0 0 4px #a99cff12,inset 0 2px
  .reference-ui .ref-options{grid-template-columns:1fr}
  .reference-ui .ref-hero-copy h1{font-size:21px}
 }
+
+
+/* Studio refinement pass: visible controls must be usable and honest */
+.reference-ui .ref-upload{display:block!important;visibility:visible!important;opacity:1!important}
+.reference-ui .ref-upload label{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.reference-ui .ref-upload input[type=file]{display:block!important;max-width:100%;margin:10px 0}
+.reference-ui .ref-options .ref-option:nth-child(n+3){display:none!important}
+.reference-ui .ref-switches[hidden],.reference-ui .ref-tools[hidden],.reference-ui #aiMediaPanel[hidden],.reference-ui #providerUnavailableNotice[hidden]{display:none!important}
+.reference-ui .ref-switches{display:none!important}
+.reference-ui .ref-tools{display:none!important}
+.reference-ui .ref-main{min-width:0}
+.reference-ui .ref-hero{gap:28px;align-items:center}
+.reference-ui .ref-hero-copy{max-width:760px}
+.reference-ui .ref-hero-copy h1{letter-spacing:-.4px}
+.reference-ui .ref-hero-copy p{line-height:1.9}
+.reference-ui .ref-studio{border:1px solid var(--sam-line);box-shadow:0 16px 42px #0002}
+.reference-ui .ref-prompt-wrap textarea{min-height:145px;line-height:1.9}
+.reference-ui .ref-actions{flex-wrap:wrap}
+.reference-ui .ref-upload #imagePreview{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.reference-ui .ref-upload #previewImg{max-width:180px;max-height:140px;object-fit:contain;border-radius:12px}
+@media(max-width:760px){
+ .reference-ui .ref-hero{gap:12px}
+ .reference-ui .ref-hero-visual{display:none}
+ .reference-ui .ref-prompt-wrap textarea{min-height:125px}
+ .reference-ui .ref-upload input[type=file]{width:100%}
+}
