@@ -1,36 +1,35 @@
 # Google Gemini Omni video provider (disabled by default)
 
-SAM AI VIDEO uses the official Gemini Interactions API with the Gemini Omni 1.2 Flash video model. This is an API integration; it does not automate Google Flow or expose Google pages to SAM customers.
+SAM AI VIDEO connects to Gemini Omni 1.2 Flash through the Google Cloud Gemini Enterprise Agent Platform Interactions API. Customers stay inside SAM; the server submits the job, polls its interaction, and stores the resulting MP4 as a private SAM asset.
 
-## Important pricing and free-tier note
+## Pricing and free tier
 
-Google's current Gemini API pricing lists Gemini Omni Flash video generation as unavailable on the Free Tier. Do not promise free videos per new Google account and do not create multiple accounts to evade quotas. Paid generation is billed by output video tokens. Review the live pricing before enabling the provider:
-- https://ai.google.dev/gemini-api/docs/pricing
-- https://aistudio.google.com/docs/omni
+Do not promise free video generations for each new Google account. Google Cloud video generation requires a Google Cloud project and Agent Platform API; new-account trial credits may be available to eligible accounts but do not guarantee free video generation. Review current pricing and trial eligibility before enabling paid generation:
+- https://cloud.google.com/gemini-enterprise-agent-platform/pricing
+- https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/video/generate-videos-from-text
 
-## Safety defaults
+## Server secrets and settings
 
-- Keep `VIDEO_PROVIDER` unchanged until the owner deliberately chooses Google.
-- Generation is blocked unless BOTH `GOOGLE_VIDEO_ENABLED=true` and `GOOGLE_VIDEO_BILLING_APPROVED=true`.
-- Never set either approval flag before the project owner reviews current pricing and explicitly approves paid generation.
-- No Google request is made while these flags are absent or false.
-
-## Required server-side configuration
-
-- `GEMINI_API_KEY`: Gemini API key stored as a Render secret. Never expose it to browser code or send it in chat.
+- `GOOGLE_CLOUD_PROJECT`: Google Cloud project ID.
+- `GOOGLE_APPLICATION_CREDENTIALS_JSON`: service-account JSON stored as a Render secret. Never expose it in browser code or chat.
+- Alternatively, `GOOGLE_APPLICATION_CREDENTIALS`: path to a service-account JSON file available to the server.
 - `GOOGLE_VIDEO_MODEL`: optional; defaults to `gemini-omni-1.2-flash`.
-- `VIDEO_PROVIDER=google`: selects the provider but does not authorize paid generation.
-- `GOOGLE_VIDEO_ENABLED` and `GOOGLE_VIDEO_BILLING_APPROVED`: both remain unset/false until explicit owner approval.
+- `GOOGLE_VIDEO_LOCATION`: optional; defaults to `global`.
+- `VIDEO_PROVIDER=google`: selects this provider but does not authorize generation.
+- `GOOGLE_VIDEO_ENABLED=true` AND `GOOGLE_VIDEO_BILLING_APPROVED=true`: both are required, and remain unset/false until the project owner explicitly approves paid generation.
 
-## Runtime behavior
+The service account needs permission to invoke the Agent Platform model and the Agent Platform API must be enabled for the project.
 
-- POST `/api/generations` calls the official `POST /v1beta/interactions` endpoint with URI video delivery.
-- SAM stores the returned Google file ID in the user's generation job.
-- GET `/api/generations/:id` checks the Google Files API state and, once ACTIVE, downloads the MP4 server-side into the user's private SAM asset storage.
-- The browser receives only the SAM job state and private SAM download URL; it does not receive the Gemini API key or Google file URL.
-- The existing studio labels and buttons are preserved.
-- The Google provider is billable; the adapter is not enabled in production.
+## API behavior
 
-## Current status
+- The server obtains an OAuth access token using Application Default Credentials and the cloud-platform scope.
+- POSTs to `https://aiplatform.googleapis.com/v1beta1/projects/{project}/locations/{location}/interactions` with `background=true`, `store=true`, and inline video delivery.
+- Polls the interaction endpoint until its status is completed or failed.
+- On completion, decodes the returned MP4 bytes and stores them in the user's private SAM asset storage.
+- The browser receives only the SAM job status and private SAM download URL; it does not receive Google credentials or provider URLs.
 
-The API adapter has been corrected to the documented Gemini Interactions and Files API contract, but it has not been typechecked or integration-tested against a live Google project. No Render environment variables were changed, no Google API request was sent, no generation was started, and no billing was enabled.
+Inline delivery avoids requiring a separate Google Cloud Storage bucket. The current server storage limit is 100 MiB per video.
+
+## Safety state
+
+The provider is disabled by default. No Render environment variables were changed, no Google API request was sent, no video was generated, and no billing was enabled during this code update. Typecheck and live integration tests remain pending.
