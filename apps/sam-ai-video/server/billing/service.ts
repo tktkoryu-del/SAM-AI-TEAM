@@ -5,7 +5,7 @@ import { assertGenerationReplayMatches } from "./idempotency";
 export interface ReserveGenerationInput {
   userId: string;
   prompt: string;
-  durationSeconds: 5 | 8 | 10;
+  durationSeconds: 4 | 5 | 6 | 8 | 10;
   aspectRatio: "16:9" | "9:16" | "1:1";
   reservedCredits: bigint;
   idempotencyKey: string;
