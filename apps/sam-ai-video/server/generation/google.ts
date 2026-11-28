@@ -87,7 +87,7 @@ async function googleFetch(url: string, init: RequestInit = {}): Promise<Respons
       signal: init.signal || AbortSignal.timeout(150_000),
     });
   } catch {
-    throw new Error(init.method === "POST" ? "provider_submission_outcome_unknown" : "provider_temporary_unavailable");
+    throw new Error(url.endsWith(":predictLongRunning") ? "provider_submission_outcome_unknown" : "provider_temporary_unavailable");
   }
   if (!response.ok) {
     if (response.status === 401 || response.status === 403) throw new Error("GOOGLE_AUTH_OR_PERMISSION_FAILED");
