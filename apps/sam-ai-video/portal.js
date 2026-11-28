@@ -69,12 +69,12 @@ document.body.appendChild(socialDock);
  };
  let lang=localStorage.getItem(key)||"ar";
  const apply=()=>{
-  const index=lang==="tr"?0:1;
+  const index=lang==="tr"?0:lang==="en"?1:-1;
   document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";document.body.dir=lang==="ar"?"rtl":"ltr";
   const walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
   const nodes=[];while(walk.nextNode())nodes.push(walk.currentNode);
-  for(const node of nodes){const original=node.textContent.trim();if(!original)continue;const translation=words[original];if(translation)node.textContent=node.textContent.replace(original,translation[index]);}
-  document.querySelectorAll("input[placeholder],textarea[placeholder]").forEach(el=>{const t=words[el.placeholder];if(t)el.placeholder=t[index];});
+  for(const node of nodes){const original=node.textContent.trim();if(!original)continue;const translation=words[original];if(translation&&index>=0)node.textContent=node.textContent.replace(original,translation[index]);}
+  document.querySelectorAll("input[placeholder],textarea[placeholder]").forEach(el=>{const t=words[el.placeholder];if(t&&index>=0)el.placeholder=t[index];});
   let btn=document.getElementById("portalLangBtn");
   if(!btn){btn=document.createElement("button");btn.id="portalLangBtn";btn.type="button";btn.className="button";btn.style.marginInlineStart="10px";document.querySelector(".portal-head")?.appendChild(btn);btn.addEventListener("click",()=>{lang=lang==="ar"?"tr":lang==="tr"?"en":"ar";localStorage.setItem(key,lang);location.reload();});}
   btn.textContent=lang==="ar"?"TR / EN":lang==="tr"?"AR / EN":"AR / TR";
