@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { googleVideoReadiness } from "../server/generation/google";
+import { kieVideoReadiness } from "../server/generation/kie";
 import { falMediaApproved, videoGenerationApproved } from "../server/generation/approval";
 
 export default function handler(_req: VercelRequest, res: VercelResponse) {
@@ -14,13 +15,17 @@ export default function handler(_req: VercelRequest, res: VercelResponse) {
   const agnesConfigured = selectedProvider === "agnes" && Boolean(process.env.AGNES_API_KEY);
   const falVideoConfigured = selectedProvider === "fal" && falConfigured;
   const google = googleVideoReadiness();
+  const kie = kieVideoReadiness();
   const googleReady = selectedProvider === "google" && google.enabled;
-  const videoReady = (agnesConfigured || falVideoConfigured) && videoGenerationApproved() || googleReady;
+  const kieReady = selectedProvider === "kie" && kie.configured && kie.enabled;
+  const videoReady = (agnesConfigured || falVideoConfigured) && videoGenerationApproved() || googleReady || kieReady;
   return res.status(200).json({
     authConfigured: localAuth || Boolean(url && anonKey),
     authMode: localAuth ? "local" : "supabase",
     videoProviderConfigured: videoReady,
-    videoProviderCredentialsConfigured: agnesConfigured || falVideoConfigured || (selectedProvider === "google" && google.configured),
+    videoProviderCredentialsConfigured: agnesConfigured || falVideoConfigured || (selectedProvider === "google" && google.configured) || (selectedProvider === "kie" && kie.configured),
+    videoProvider: selectedProvider,
+    videoProviderModel: selectedProvider === "kie" ? kie.model : selectedProvider === "google" ? google.model : null,
     mediaProviderConfigured: falMediaReady,
     mediaProviderCredentialsConfigured: falConfigured,
     paymentsConfigured: false,
