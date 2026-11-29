@@ -39,3 +39,30 @@
  .portal-main h1{font-size:40px}
  .portal-lead{font-size:14px}
 }
+
+
+/* SAM sign-in: clear social choices and a compact mobile-first email form */
+.sam-auth-card{max-width:520px;margin:34px 0 22px;padding:26px;border:1px solid #a99cff35;border-radius:22px;background:linear-gradient(155deg,rgba(22,29,52,.98),rgba(9,15,29,.98));box-shadow:0 22px 65px #0004}
+.sam-auth-social{display:grid;gap:11px}
+.sam-auth-provider{width:100%;min-height:52px;display:flex;align-items:center;justify-content:center;gap:12px;border:1px solid #ffffff20;border-radius:13px;background:#ffffff08;color:#f5f6ff;font:700 13px var(--font, sans-serif);cursor:pointer;transition:background .18s,border-color .18s,transform .18s}
+.sam-auth-provider:hover:not(:disabled){transform:translateY(-1px);background:#ffffff12;border-color:#a99cff77}
+.sam-auth-provider:disabled{opacity:.52;cursor:not-allowed}
+.sam-provider-mark{width:25px;height:25px;display:grid;place-items:center;border-radius:50%;background:#fff;color:#303442;font:800 15px Arial,sans-serif}
+.sam-auth-provider.apple .sam-provider-mark{background:#111;color:#fff;font-size:18px}
+.sam-auth-divider{display:flex;align-items:center;gap:12px;margin:22px 0;color:#8995af;font-size:11px}
+.sam-auth-divider:before,.sam-auth-divider:after{content:"";height:1px;flex:1;background:#ffffff18}
+.sam-auth-card .portal-form{margin:0;max-width:none;gap:13px}
+.sam-auth-mode{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:5px;border:1px solid #ffffff14;border-radius:13px;background:#070d19}
+.sam-auth-mode button{min-height:42px;border:0;border-radius:9px;background:transparent;color:#aab5cc;font:700 12px var(--font, sans-serif);cursor:pointer}
+.sam-auth-mode button.active{background:linear-gradient(110deg,#a294ff,#6c61df);color:#101225;box-shadow:0 5px 18px #7667e933}
+.sam-password-wrap{display:flex;align-items:center;gap:8px;margin-top:7px;padding:0 10px;border:1px solid #aebaff20;border-radius:12px;background:#090f1d}
+.sam-password-wrap:focus-within{border-color:#a99cff9c;box-shadow:0 0 0 4px #a99cff12}
+.sam-password-wrap input{flex:1;min-width:0;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+.sam-password-wrap button{border:0;background:transparent;color:#bdb2ff;font:600 11px var(--font, sans-serif);cursor:pointer;padding:8px}
+.sam-auth-submit{width:100%;min-height:50px;border:0;border-radius:12px;background:linear-gradient(110deg,#a294ff,#6c61df);color:#101225;font:800 13px var(--font, sans-serif);cursor:pointer}
+.sam-auth-submit:disabled{opacity:.55;cursor:wait}
+#authMessage{min-height:20px;margin:2px 0;color:#d9d5ff;font-size:12px;line-height:1.8}
+#accountStatus{margin-top:2px;font-size:11px}
+@media(max-width:600px){.sam-auth-card{margin:24px 0 18px;padding:18px;border-radius:17px}.sam-auth-provider{min-height:50px;font-size:12px}.sam-auth-mode button{font-size:11px}}
+
+.sam-social-status{margin:10px 0 0;color:#9eabc5;font-size:11px;line-height:1.8;text-align:center}

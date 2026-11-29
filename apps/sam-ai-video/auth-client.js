@@ -34,32 +34,29 @@
     if(page==="login"){
       const form=document.getElementById("authForm");
       const msg=document.getElementById("authMessage");
-      const google=document.getElementById("googleLogin");
-      if(google){
-        google.disabled=!supabaseClient;
-        if(!supabaseClient){
-          google.textContent="تسجيل الدخول عبر Google غير مهيأ بعد";
-          google.title="يلزم إعداد Supabase URL وAnon Key وتفعيل Google OAuth في لوحة Supabase.";
-        }else{
-          google.addEventListener("click",async()=>{
-            google.disabled=true;
-            if(msg)msg.textContent="جارٍ تحويلك إلى Google لتسجيل الدخول بأمان…";
-            try{
-              const {error}=await supabaseClient.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+"/login.html",queryParams:{prompt:"select_account"}}});
-              if(error)throw error;
-            }catch(error){
-              google.disabled=false;
-              if(msg)msg.textContent="تعذر بدء تسجيل Google. تحقق من إعداد OAuth وروابط إعادة التوجيه.";
-            }
-          });
-        }
-      }
+      const modeButtons=[...document.querySelectorAll("[data-auth-mode]")];
+      const submitButton=document.querySelector(".sam-auth-submit");
+      const setMode=mode=>{
+        if(form?.elements.action)form.elements.action.value=mode;
+        modeButtons.forEach(button=>{const active=button.dataset.authMode===mode;button.classList.toggle("active",active);button.setAttribute("aria-pressed",String(active));});
+        if(submitButton)submitButton.textContent=mode==="signup"?"إنشاء حساب جديد":"تسجيل الدخول";
+        const password=form?.elements.password;
+        if(password)password.autocomplete=mode==="signup"?"new-password":"current-password";
+        if(msg)msg.textContent="";
+      };
+      modeButtons.forEach(button=>button.addEventListener("click",()=>setMode(button.dataset.authMode)));
+      document.getElementById("togglePassword")?.addEventListener("click",event=>{
+        const password=form?.elements.password;
+        if(!password)return;
+        const visible=password.type==="password";password.type=visible?"text":"password";
+        event.currentTarget.textContent=visible?"إخفاء":"إظهار";
+        event.currentTarget.setAttribute("aria-label",visible?"إخفاء كلمة المرور":"إظهار كلمة المرور");
+      });
       if(form){
         const action=form.elements.action;
-        if(action){action.innerHTML='<option value="signin">تسجيل الدخول</option><option value="signup">إنشاء حساب جديد</option>';}
         const password=form.elements.password;
-        if(password){password.minLength=10;password.autocomplete=action?.value==="signup"?"new-password":"current-password";}
-        action?.addEventListener("change",()=>{if(password)password.autocomplete=action.value==="signup"?"new-password":"current-password";});
+        if(password){password.minLength=10;password.autocomplete="current-password";}
+        setMode(action?.value||"signin");
         form.addEventListener("submit",async event=>{
           event.preventDefault();
           const email=form.elements.email.value.trim();
@@ -96,7 +93,7 @@
         try{await api("/api/auth/me",existingToken);location.replace("./dashboard.html");return;}
         catch{sessionStorage.removeItem(tokenKey);}
       }
-      if(status)status.textContent=config.authMode==="supabase"?"الحسابات متصلة عبر Supabase. يمكنك الدخول بالبريد أو Google عند تفعيل المزوّد.":"الحسابات تعمل على خادم SAM. استخدم بريدك وكلمة مرور لا تقل عن 10 أحرف.";
+      if(status)status.textContent=config.authMode==="supabase"?"الحسابات متصلة عبر Supabase. يمكنك الدخول بالبريد الإلكتروني.":"الحسابات تعمل على خادم SAM. استخدم بريدك وكلمة مرور لا تقل عن 10 أحرف.";
       return;
     }
     const accessToken=token();
