@@ -35,6 +35,8 @@
       const form=document.getElementById("authForm");
       const msg=document.getElementById("authMessage");
       const providers=[["googleLogin","google"],["appleLogin","apple"]];
+      const socialStatus=document.getElementById("socialAuthStatus");
+      if(socialStatus)socialStatus.textContent=supabaseClient?"اختر Google أو Apple للمتابعة بأمان.":"تسجيل Google وApple غير مهيأ حالياً؛ يمكنك الدخول أو إنشاء حساب بالبريد الإلكتروني.";
       for(const [buttonId,provider] of providers){
         const button=document.getElementById(buttonId);
         if(!button)continue;
