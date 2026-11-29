@@ -34,32 +34,47 @@
     if(page==="login"){
       const form=document.getElementById("authForm");
       const msg=document.getElementById("authMessage");
-      const google=document.getElementById("googleLogin");
-      if(google){
-        google.disabled=!supabaseClient;
-        if(!supabaseClient){
-          google.textContent="تسجيل الدخول عبر Google غير مهيأ بعد";
-          google.title="يلزم إعداد Supabase URL وAnon Key وتفعيل Google OAuth في لوحة Supabase.";
-        }else{
-          google.addEventListener("click",async()=>{
-            google.disabled=true;
-            if(msg)msg.textContent="جارٍ تحويلك إلى Google لتسجيل الدخول بأمان…";
-            try{
-              const {error}=await supabaseClient.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+"/login.html",queryParams:{prompt:"select_account"}}});
-              if(error)throw error;
-            }catch(error){
-              google.disabled=false;
-              if(msg)msg.textContent="تعذر بدء تسجيل Google. تحقق من إعداد OAuth وروابط إعادة التوجيه.";
-            }
-          });
-        }
+      const providers=[["googleLogin","google"],["appleLogin","apple"]];
+      for(const [buttonId,provider] of providers){
+        const button=document.getElementById(buttonId);
+        if(!button)continue;
+        button.disabled=!supabaseClient;
+        if(!supabaseClient){button.title="يلزم ربط Supabase وإعداد مزوّد تسجيل الدخول من لوحة المصادقة.";continue;}
+        button.addEventListener("click",async()=>{
+          button.disabled=true;
+          if(msg)msg.textContent=provider==="google"?"جارٍ تحويلك إلى Google بأمان…":"جارٍ تحويلك إلى Apple بأمان…";
+          try{
+            const {error}=await supabaseClient.auth.signInWithOAuth({provider,options:{redirectTo:location.origin+"/login.html",queryParams:provider==="google"?{prompt:"select_account"}:undefined}});
+            if(error)throw error;
+          }catch(error){
+            button.disabled=false;
+            if(msg)msg.textContent=provider==="google"?"تعذر تسجيل الدخول عبر Google. تحقق من إعداد OAuth وروابط إعادة التوجيه.":"تعذر تسجيل الدخول عبر Apple. تحقق من إعداد Apple OAuth وService ID وReturn URL.";
+          }
+        });
       }
+      const modeButtons=[...document.querySelectorAll("[data-auth-mode]")];
+      const submitButton=document.querySelector(".sam-auth-submit");
+      const setMode=mode=>{
+        if(form?.elements.action)form.elements.action.value=mode;
+        modeButtons.forEach(button=>{const active=button.dataset.authMode===mode;button.classList.toggle("active",active);button.setAttribute("aria-pressed",String(active));});
+        if(submitButton)submitButton.textContent=mode==="signup"?"إنشاء حساب جديد":"تسجيل الدخول";
+        const password=form?.elements.password;
+        if(password)password.autocomplete=mode==="signup"?"new-password":"current-password";
+        if(msg)msg.textContent="";
+      };
+      modeButtons.forEach(button=>button.addEventListener("click",()=>setMode(button.dataset.authMode)));
+      document.getElementById("togglePassword")?.addEventListener("click",event=>{
+        const password=form?.elements.password;
+        if(!password)return;
+        const visible=password.type==="password";password.type=visible?"text":"password";
+        event.currentTarget.textContent=visible?"إخفاء":"إظهار";
+        event.currentTarget.setAttribute("aria-label",visible?"إخفاء كلمة المرور":"إظهار كلمة المرور");
+      });
       if(form){
         const action=form.elements.action;
-        if(action){action.innerHTML='<option value="signin">تسجيل الدخول</option><option value="signup">إنشاء حساب جديد</option>';}
         const password=form.elements.password;
-        if(password){password.minLength=10;password.autocomplete=action?.value==="signup"?"new-password":"current-password";}
-        action?.addEventListener("change",()=>{if(password)password.autocomplete=action.value==="signup"?"new-password":"current-password";});
+        if(password){password.minLength=10;password.autocomplete="current-password";}
+        setMode(action?.value||"signin");
         form.addEventListener("submit",async event=>{
           event.preventDefault();
           const email=form.elements.email.value.trim();
