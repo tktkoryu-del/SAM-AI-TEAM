@@ -34,26 +34,6 @@
     if(page==="login"){
       const form=document.getElementById("authForm");
       const msg=document.getElementById("authMessage");
-      const providers=[["googleLogin","google"],["appleLogin","apple"]];
-      const socialStatus=document.getElementById("socialAuthStatus");
-      if(socialStatus)socialStatus.textContent=supabaseClient?"اختر Google أو Apple للمتابعة بأمان.":"تسجيل Google وApple غير مهيأ حالياً؛ يمكنك الدخول أو إنشاء حساب بالبريد الإلكتروني.";
-      for(const [buttonId,provider] of providers){
-        const button=document.getElementById(buttonId);
-        if(!button)continue;
-        button.disabled=!supabaseClient;
-        if(!supabaseClient){button.title="يلزم ربط Supabase وإعداد مزوّد تسجيل الدخول من لوحة المصادقة.";continue;}
-        button.addEventListener("click",async()=>{
-          button.disabled=true;
-          if(msg)msg.textContent=provider==="google"?"جارٍ تحويلك إلى Google بأمان…":"جارٍ تحويلك إلى Apple بأمان…";
-          try{
-            const {error}=await supabaseClient.auth.signInWithOAuth({provider,options:{redirectTo:location.origin+"/login.html",queryParams:provider==="google"?{prompt:"select_account"}:undefined}});
-            if(error)throw error;
-          }catch(error){
-            button.disabled=false;
-            if(msg)msg.textContent=provider==="google"?"تعذر تسجيل الدخول عبر Google. تحقق من إعداد OAuth وروابط إعادة التوجيه.":"تعذر تسجيل الدخول عبر Apple. تحقق من إعداد Apple OAuth وService ID وReturn URL.";
-          }
-        });
-      }
       const modeButtons=[...document.querySelectorAll("[data-auth-mode]")];
       const submitButton=document.querySelector(".sam-auth-submit");
       const setMode=mode=>{
@@ -113,7 +93,7 @@
         try{await api("/api/auth/me",existingToken);location.replace("./dashboard.html");return;}
         catch{sessionStorage.removeItem(tokenKey);}
       }
-      if(status)status.textContent=config.authMode==="supabase"?"الحسابات متصلة عبر Supabase. يمكنك الدخول بالبريد أو Google عند تفعيل المزوّد.":"الحسابات تعمل على خادم SAM. استخدم بريدك وكلمة مرور لا تقل عن 10 أحرف.";
+      if(status)status.textContent=config.authMode==="supabase"?"الحسابات متصلة عبر Supabase. يمكنك الدخول بالبريد الإلكتروني.":"الحسابات تعمل على خادم SAM. استخدم بريدك وكلمة مرور لا تقل عن 10 أحرف.";
       return;
     }
     const accessToken=token();
