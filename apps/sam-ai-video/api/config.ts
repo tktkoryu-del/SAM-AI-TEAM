@@ -34,7 +34,9 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
     videoProviderCredentialsConfigured: agnesConfigured || falVideoConfigured || (selectedProvider === "google" && google.configured) || (selectedProvider === "kie" && kie.configured) || (selectedProvider === "heygen" && heygen.configured),
     videoProvider: selectedProvider,
     requestedVideoProvider: requestedProvider,
-    videoProviderFallbackReason: requestedProvider === "kie" && selectedProvider === "agnes" ? "kie_auth_failed_using_free_agnes" : null,
+    videoProviderFallbackReason: requestedProvider === "kie" && selectedProvider === "agnes"
+      ? process.env.KIE_VIDEO_ENABLED === "true" ? "kie_auth_failed_using_free_agnes" : "kie_disabled_using_free_agnes"
+      : null,
     videoProviderModel: selectedProvider === "kie" ? kie.model : selectedProvider === "google" ? google.model : selectedProvider === "heygen" ? heygen.model : selectedProvider === "agnes" ? AGNES_MODEL : null,
     kieConfigured: kie.configured,
     kieEnabled: kie.enabled,
