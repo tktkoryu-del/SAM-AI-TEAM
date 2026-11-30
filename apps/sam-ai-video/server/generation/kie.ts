@@ -3,8 +3,10 @@ const MODEL = process.env.KIE_VIDEO_MODEL || "pixverse-v6/text-to-video";
 const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
 
 function apiKey(): string {
-  const value = process.env.KIE_API_KEY;
+  const value = process.env.KIE_API_KEY?.trim();
   if (!value) throw new Error("KIE_NOT_CONFIGURED");
+  // Reject header-breaking characters before fetch; never expose the secret in logs.
+  if (/[\\r\\n\\u0000-\\u001f\\u007f]/.test(value)) throw new Error("KIE_API_KEY_INVALID_FORMAT");
   return value;
 }
 
@@ -23,12 +25,17 @@ async function kieRequest(path: string, init: RequestInit = {}): Promise<Record<
     });
   } catch (error) {
     const err = error instanceof Error ? error as Error & { cause?: unknown } : null;
-    const cause = err?.cause && typeof err.cause === "object" ? err.cause as { code?: unknown; name?: unknown } : null;
-    // Log transport diagnostics only; never log request headers, body, or API key.
+    const cause = err?.cause && typeof err.cause === "object" ? err.cause as { code?: unknown; name?: unknown; message?: unknown } : null;
+    const safeMessage = (value: unknown) => typeof value === "string"
+      ? value.replace(/https?:\\/\\/[^\\s]+/g, "[url]").slice(0, 180)
+      : undefined;
+    // Log only sanitized transport diagnostics; never log request headers, body, or API key.
     console.error("[KIE] transport failure", {
       errorName: err?.name || "UnknownError",
+      errorMessage: safeMessage(err?.message),
       causeCode: typeof cause?.code === "string" ? cause.code : undefined,
       causeName: typeof cause?.name === "string" ? cause.name : undefined,
+      causeMessage: safeMessage(cause?.message),
       elapsedMs: Date.now() - startedAt,
       endpoint: path.split("?")[0],
     });
