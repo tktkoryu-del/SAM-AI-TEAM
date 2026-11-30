@@ -2,7 +2,7 @@ import { beforeEach,describe,expect,it,vi } from "vitest";
 import { downloadAgnesVideo,pollAgnesVideo,submitAgnesVideo } from "./agnes";
 const fetchMock=vi.fn();
 describe("Agnes video adapter",()=>{
- beforeEach(()=>{vi.stubEnv("AGNES_API_KEY","test-key");vi.stubEnv("VIDEO_GENERATION_ENABLED","true");vi.stubEnv("VIDEO_GENERATION_BILLING_APPROVED","true");fetchMock.mockReset();vi.stubGlobal("fetch",fetchMock);});
+ beforeEach(()=>{vi.unstubAllEnvs();vi.stubEnv("AGNES_API_KEY","test-key");vi.stubEnv("VIDEO_GENERATION_ENABLED","true");vi.stubEnv("VIDEO_GENERATION_BILLING_APPROVED","true");fetchMock.mockReset();vi.stubGlobal("fetch",fetchMock);});
  it("submits the current 2.5 Flash request contract",async()=>{
   fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({video_id:"task-123"}),{status:200}));
   await expect(submitAgnesVideo({prompt:"A cinematic scene",duration:8,aspectRatio:"16:9"})).resolves.toBe("task-123");
