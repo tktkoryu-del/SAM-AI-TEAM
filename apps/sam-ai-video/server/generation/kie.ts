@@ -35,6 +35,7 @@ async function kieRequest(path: string, init: RequestInit = {}): Promise<Record<
     throw new Error(err?.name === "TimeoutError" || err?.name === "AbortError" ? "KIE_TIMEOUT" : "KIE_TEMPORARY_UNAVAILABLE");
   }
   if (!response.ok) {
+    console.warn("[KIE] http response rejected", { status: response.status, retryAfter: response.headers.get("retry-after") || undefined, elapsedMs: Date.now() - startedAt, endpoint: path.split("?")[0] });
     if (response.status === 401 || response.status === 403) throw new Error("KIE_AUTH_FAILED");
     if (response.status === 402) throw new Error("KIE_INSUFFICIENT_CREDITS");
     if (response.status === 429) throw new Error("KIE_RATE_LIMITED");
@@ -43,6 +44,7 @@ async function kieRequest(path: string, init: RequestInit = {}): Promise<Record<
   const body = await response.json() as Record<string, unknown>;
   if (Number(body.code) !== 200) {
     const code = Number(body.code);
+    console.warn("[KIE] api response rejected", { code: Number.isFinite(code) ? code : "unknown", elapsedMs: Date.now() - startedAt, endpoint: path.split("?")[0] });
     if (code === 401) throw new Error("KIE_AUTH_FAILED");
     if (code === 402) throw new Error("KIE_INSUFFICIENT_CREDITS");
     if (code === 429) throw new Error("KIE_RATE_LIMITED");
@@ -92,6 +94,7 @@ export async function submitKieVideo(input: {
   const data = body.data && typeof body.data === "object" ? body.data as Record<string, unknown> : {};
   const taskId = typeof data.taskId === "string" ? data.taskId : "";
   if (!taskId || taskId.length > 256) throw new Error("KIE_TASK_ID_MISSING");
+  console.info("[KIE] task accepted", { taskIdPresent: true, model: MODEL });
   return taskId;
 }
 
@@ -102,6 +105,7 @@ export async function pollKieVideo(taskId: string): Promise<KieVideoTask> {
   });
   const data = body.data && typeof body.data === "object" ? body.data as Record<string, unknown> : {};
   const state = String(data.state || "").toLowerCase();
+  console.info("[KIE] task polled", { state: state || "unknown", progress: Number.isFinite(Number(data.progress)) ? Number(data.progress) : undefined });
   if (state === "waiting" || state === "queuing") return { status: "queued", progress: Number.isFinite(Number(data.progress)) ? Number(data.progress) : null };
   if (state === "generating") return { status: "running", progress: Number.isFinite(Number(data.progress)) ? Number(data.progress) : null };
   if (state === "fail") return { status: "failed", progress: null, error: "KIE_GENERATION_FAILED" };
