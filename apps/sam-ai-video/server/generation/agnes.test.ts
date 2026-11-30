@@ -24,6 +24,7 @@ describe("Agnes video adapter",()=>{
   expect(JSON.parse(fetchMock.mock.calls[0][1].body).model).toBe("agnes-video-2.5-flash");
  });
  it("does not submit paid work when approval flags are absent",async()=>{
+  vi.stubEnv("AGNES_VIDEO_MODEL","agnes-video-2.5");
   vi.stubEnv("VIDEO_GENERATION_ENABLED","false");
   vi.stubEnv("VIDEO_GENERATION_BILLING_APPROVED","false");
   await expect(submitAgnesVideo({prompt:"scene",duration:8,aspectRatio:"16:9"})).rejects.toThrow("VIDEO_GENERATION_REQUIRES_FINAL_APPROVAL");
