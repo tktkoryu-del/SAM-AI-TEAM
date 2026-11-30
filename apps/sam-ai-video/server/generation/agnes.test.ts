@@ -36,7 +36,11 @@ describe("Agnes video adapter",()=>{
   expect(result).toMatchObject({id:"task-123",status:"succeeded",progress:100,videoUrl:"https://cdn.agnes-ai.com/video.mp4"});
   expect(String(fetchMock.mock.calls[0][0])).toContain("model_name=agnes-video-2.5-flash");
  });
- it("reads the documented top-level url field from a completed poll response",async()=>{\n  fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({status:"completed",progress:100,url:"https://cdn.agnes-ai.com/result.mp4"}),{status:200}));\n  await expect(pollAgnesVideo("task-url")).resolves.toMatchObject({status:"succeeded",progress:100,videoUrl:"https://cdn.agnes-ai.com/result.mp4"});\n });\n it("downloads only trusted HTTPS video hosts",async()=>{
+ it("reads the documented top-level url field from a completed poll response",async()=>{
+  fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({status:"completed",progress:100,url:"https://cdn.agnes-ai.com/result.mp4"}),{status:200}));
+  await expect(pollAgnesVideo("task-url")).resolves.toMatchObject({status:"succeeded",progress:100,videoUrl:"https://cdn.agnes-ai.com/result.mp4"});
+ });
+ it("downloads only trusted HTTPS video hosts",async()=>{
   fetchMock.mockResolvedValueOnce(new Response(new Uint8Array([0,1,2]),{status:200,headers:{"content-type":"video/mp4","content-length":"3"}}));
   const result=await downloadAgnesVideo("https://cdn.agnes-ai.com/video.mp4");
   expect(result.mime).toBe("video/mp4");
