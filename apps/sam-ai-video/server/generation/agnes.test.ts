@@ -17,6 +17,12 @@ describe("Agnes video adapter",()=>{
   const body=JSON.parse(fetchMock.mock.calls[0][1].body);
   expect(body).toMatchObject({mode:"keyframe",first_frame:"https://sam-ai-video.onrender.com/api/assets/reference?id=asset&expires=1900000000&signature=abc",seconds:"8",aspect_ratio:"9:16"});
  });
+ it("allows the explicitly free Flash model without paid billing approval",async()=>{
+  vi.stubEnv("VIDEO_GENERATION_ENABLED","false");vi.stubEnv("VIDEO_GENERATION_BILLING_APPROVED","false");
+  fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({video_id:"free-123"}),{status:200}));
+  await expect(submitAgnesVideo({prompt:"A free model scene",duration:5,aspectRatio:"16:9"})).resolves.toBe("free-123");
+  expect(JSON.parse(fetchMock.mock.calls[0][1].body).model).toBe("agnes-video-2.5-flash");
+ });
  it("does not submit paid work when approval flags are absent",async()=>{
   vi.stubEnv("VIDEO_GENERATION_ENABLED","false");
   vi.stubEnv("VIDEO_GENERATION_BILLING_APPROVED","false");
