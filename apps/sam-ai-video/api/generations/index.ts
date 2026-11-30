@@ -9,6 +9,7 @@ import { GOOGLE_VIDEO_MODEL,googleVideoReadiness,submitGoogleVideo } from "../..
 import { KIE_VIDEO_MODEL, kieVideoReadiness, submitKieVideo } from "../../server/generation/kie";
 import { heygenVideoReadiness, submitHeygenVideo } from "../../server/generation/heygen";
 import { videoGenerationApproved } from "../../server/generation/approval";
+import { createReferenceImageUrl } from "../../server/generation/reference";
 export default async function handler(req:VercelRequest,res:VercelResponse){
  res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");
  if(req.method!=="GET"&&req.method!=="POST"){res.setHeader("Allow","GET, POST");return res.status(405).json({error:"method_not_allowed"});}
@@ -63,7 +64,11 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
    else if(useGoogle)providerTask=await submitGoogleVideo(parsed.value);
    else if(useKie)providerTask=await submitKieVideo({...parsed.value,referenceImage});
    else if(useHeygen)providerTask=await submitHeygenVideo(parsed.value,id);
-   else providerTask=await submitAgnesVideo({...parsed.value,...(referenceImage?{firstFrameDataUrl:"data:"+referenceImage.mime+";base64,"+referenceImage.bytes.toString("base64")}:{})});
+   else {
+    const baseUrl=process.env.APP_BASE_URL||process.env.RENDER_EXTERNAL_URL||((req.headers["x-forwarded-proto"] as string)||"https")+"://"+String(req.headers.host||"");
+    const firstFrameUrl=referenceImage?createReferenceImageUrl(parsed.value.imageAssetId!,baseUrl):undefined;
+    providerTask=await submitAgnesVideo({...parsed.value,...(firstFrameUrl?{firstFrameUrl}:{})});
+   }
    await getPool().query("UPDATE generation_jobs SET provider_task_id=$1,status='running' WHERE id=$2 AND user_id=$3",[providerTask,id,user.id]);
    return res.status(202).json({job:{id,status:"running"},creditsCharged:0});
   }catch(error){
