@@ -54,7 +54,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
    if(asset.content_bytes.length>8*1024*1024)return res.status(413).json({error:"reference_image_too_large"});
    referenceImage={bytes:Buffer.from(asset.content_bytes),mime:String(asset.mime_type)};
   }
-  if(referenceImage&&!useKie)return res.status(422).json({error:"reference_image_provider_not_supported",message:"الصورة المرجعية متاحة حالياً مع محرك KIE فقط."});
+  if(referenceImage&&!useKie&&!useAgnes)return res.status(422).json({error:"reference_image_provider_not_supported",message:"الصورة المرجعية مدعومة حالياً مع KIE وAgnes فقط."});
   const id=randomUUID(),selectedProvider=useHeygen?"heygen":useFal?"fal":useGoogle?"google":useKie?"kie":"agnes",model=useHeygen?"heygen-video-1":useFal?FAL_VIDEO_MODEL:useGoogle?GOOGLE_VIDEO_MODEL:useKie?KIE_VIDEO_MODEL:AGNES_MODEL;
   await getPool().query("INSERT INTO generation_jobs(id,user_id,provider,model,prompt,duration_seconds,aspect_ratio,status) VALUES($1,$2,$3,$4,$5,$6,$7,'queued')",[id,user.id,selectedProvider,model,parsed.value.prompt,parsed.value.duration,parsed.value.aspectRatio]);
   try{
@@ -63,7 +63,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
    else if(useGoogle)providerTask=await submitGoogleVideo(parsed.value);
    else if(useKie)providerTask=await submitKieVideo({...parsed.value,referenceImage});
    else if(useHeygen)providerTask=await submitHeygenVideo(parsed.value,id);
-   else providerTask=await submitAgnesVideo(parsed.value);
+   else providerTask=await submitAgnesVideo({...parsed.value,...(referenceImage?{firstFrameDataUrl:"data:"+referenceImage.mime+";base64,"+referenceImage.bytes.toString("base64")}:{})});
    await getPool().query("UPDATE generation_jobs SET provider_task_id=$1,status='running' WHERE id=$2 AND user_id=$3",[providerTask,id,user.id]);
    return res.status(202).json({job:{id,status:"running"},creditsCharged:0});
   }catch(error){
