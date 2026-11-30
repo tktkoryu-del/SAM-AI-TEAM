@@ -5,15 +5,27 @@ const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
 function apiKey(): string {
   let value = process.env.KIE_API_KEY?.trim() || "";
   if (!value) throw new Error("KIE_NOT_CONFIGURED");
-  // Accept common dashboard copy formats (quoted value or an already-prefixed
-  // Bearer token), while ensuring the Authorization header contains one scheme.
+
+  // Accept a quoted dashboard value or a single optional Bearer prefix.
+  // Do not apply an assumed character whitelist: KIE keys are opaque secrets.
   if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
     value = value.slice(1, -1).trim();
   }
-  value = value.replace(/^Bearer\\s+/i, "").trim();
-  // Normalize line breaks/control whitespace accidentally included when a
-  // dashboard secret is copied. Never log the secret or assume its alphabet.
-  value = value.replace(/[\\u0000-\\u001f\\u007f]/g, "").trim();
+  if (value.slice(0, 7).toLowerCase() === "bearer ") {
+    value = value.slice(7).trim();
+  }
+
+  // Remove only accidental ASCII control characters. Keep every printable
+  // character unchanged so valid keys containing punctuation are preserved.
+  value = Array.from(value)
+    .filter((character) => {
+      const code = character.charCodeAt(0);
+      return code >= 32 && code !== 127;
+    })
+    .join("")
+    .replace(/^\\uFEFF|\\uFEFF$/g, "")
+    .trim();
+
   if (!value) throw new Error("KIE_NOT_CONFIGURED");
   return value;
 }
@@ -150,7 +162,7 @@ export async function submitKieVideo(input: {
   const data = body.data && typeof body.data === "object" ? body.data as Record<string, unknown> : {};
   const taskId = typeof data.taskId === "string" ? data.taskId : "";
   if (!taskId || taskId.length > 256) throw new Error("KIE_TASK_ID_MISSING");
-  console.info("[KIE] task accepted", { taskIdPresent: true, model: MODEL });
+  console.info("[KIE] task accepted", { taskIdPresent: true, model: imageUrl ? "pixverse-v6/image-to-video" : MODEL, referenceImage: Boolean(imageUrl) });
   return taskId;
 }
 
