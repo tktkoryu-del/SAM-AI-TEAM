@@ -77,6 +77,12 @@
   }
   const cycle = () => { language = language==="ar"?"tr":language==="tr"?"en":"ar"; localStorage.setItem(languageKey,language); applyLanguage(); };
   $("langBtn")?.addEventListener("click", cycle);
+  $("studioNotificationBtn")?.addEventListener("click",()=>{
+    const toast=$("toast");
+    if(toast){toast.textContent=language==="ar"?"لا توجد إشعارات جديدة حالياً.":language==="tr"?"Şu anda yeni bildirim yok.":"There are no new notifications.";toast.classList.add("show");setTimeout(()=>toast.classList.remove("show"),3500);}
+    else alert(language==="ar"?"لا توجد إشعارات جديدة حالياً.":"There are no new notifications.");
+  });
+  $("textModeBtn")?.addEventListener("click",()=>{if(voicePanel)voicePanel.hidden=true;$("prompt")?.focus();});
   applyLanguage();
 
   // Free, device-local Arabic speech preview. It does not claim to create a production audio track.
