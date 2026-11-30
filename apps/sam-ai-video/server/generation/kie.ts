@@ -11,8 +11,8 @@ function apiKey(): string {
     value = value.slice(1, -1).trim();
   }
   value = value.replace(/^Bearer\s+/i, "").trim();
-  // Reject header-breaking / non-ASCII characters before fetch; never log the secret.
-  if (!/^[\x21-\x7e]+$/.test(value) || /\s/.test(value)) {
+  // Reject only HTTP header control characters; do not guess the provider's token alphabet.
+  if (/[\u0000-\u001f\u007f]/.test(value)) {
     throw new Error("KIE_API_KEY_INVALID_FORMAT");
   }
   return value;
@@ -22,7 +22,7 @@ async function kieRequest(path: string, init: RequestInit = {}): Promise<Record<
   // Validate configuration before entering the network-error handler so local
   // header/configuration faults are not mislabeled as upstream outages.
   const key = apiKey();
-  if (!/^[\x21-\x7e]+$/.test(key) || /\s/.test(key)) {
+  if (/[\u0000-\u001f\u007f]/.test(key)) {
     throw new Error("KIE_API_KEY_INVALID_FORMAT");
   }
   const endpoint = API_BASE + path;
