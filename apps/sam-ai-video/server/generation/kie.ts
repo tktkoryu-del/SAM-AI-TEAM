@@ -136,6 +136,20 @@ export interface KieVideoTask {
   error?: string;
 }
 
+export async function checkKieCredentials(): Promise<boolean> {
+  try {
+    const response = await fetchWithKieKey("https://api.kie.ai/api/v1/chat/credit", {
+      method: "GET",
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (!response.ok) return false;
+    const body = await response.json() as Record<string, unknown>;
+    return Number(body.code) === 200;
+  } catch {
+    return false;
+  }
+}
+
 export function kieVideoReadiness() {
   return {
     configured: Boolean(process.env.KIE_API_KEY),
