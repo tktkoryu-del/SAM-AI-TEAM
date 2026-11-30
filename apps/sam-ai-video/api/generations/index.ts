@@ -63,7 +63,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
    else if(useGoogle)providerTask=await submitGoogleVideo(parsed.value);
    else if(useKie)providerTask=await submitKieVideo({...parsed.value,referenceImage});
    else if(useHeygen)providerTask=await submitHeygenVideo(parsed.value,id);
-   else providerTask=await submitAgnesVideo({...parsed.value,firstFrameDataUrl});
+   else providerTask=await submitAgnesVideo(parsed.value);
    await getPool().query("UPDATE generation_jobs SET provider_task_id=$1,status='running' WHERE id=$2 AND user_id=$3",[providerTask,id,user.id]);
    return res.status(202).json({job:{id,status:"running"},creditsCharged:0});
   }catch(error){
