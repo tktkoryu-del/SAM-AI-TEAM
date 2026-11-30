@@ -19,7 +19,7 @@
     <a href="./plans.html"><span>♧</span> الاشتراكات</a>
     <a href="./support.html"><span>☏</span> الدعم</a>
   </nav>
-  <div class="ref-top-actions"><button class="ref-icon-btn" aria-label="الإشعارات">♧</button><button class="ref-language" id="langBtn" type="button">◎ AR⌄</button><a class="ref-user" href="./dashboard.html"><span class="ref-user-avatar">SAM</span><span>SAM<small>المستخدم</small></span></a></div>
+  <div class="ref-top-actions"><button class="ref-icon-btn" id="studioNotificationBtn" type="button" aria-label="الإشعارات">♧</button><button class="ref-language" id="langBtn" type="button">◎ AR⌄</button><a class="ref-user" href="./dashboard.html"><span class="ref-user-avatar">SAM</span><span>SAM<small>المستخدم</small></span></a></div>
 </header>
 
 <aside class="ref-sidebar">
@@ -57,7 +57,7 @@
 
   <section class="ref-studio" id="studio">
     <div class="ref-tabs">
-      <button type="button">✂ تحرير الفيديو</button><button type="button" id="voiceModeBtn">♩ تحويل النص إلى صوت</button><button type="button" id="imageModeBtn">▧ صورة إلى فيديو</button><button class="chosen" type="button">T نص إلى فيديو</button>
+      <button type="button" id="editModeBtn">✂ تحرير الفيديو</button><button type="button" id="voiceModeBtn">♩ تحويل النص إلى صوت</button><button type="button" id="imageModeBtn">▧ صورة إلى فيديو</button><button class="chosen" type="button" id="textModeBtn">T نص إلى فيديو</button>
     </div>
     <label class="ref-prompt-label" for="prompt">وصف الفيديو (النص)</label>
     <div class="ref-prompt-wrap"><textarea id="prompt" maxlength="2000" placeholder="اكتب فكرة الفيديو هنا... مثال: رجل عربي يشرح عن الذكاء الاصطناعي في استوديو احترافي"></textarea><span id="counter">0 / 2000</span></div>
