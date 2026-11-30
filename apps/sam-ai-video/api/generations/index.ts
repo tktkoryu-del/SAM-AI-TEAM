@@ -44,7 +44,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
   if(!useFal&&!useAgnes&&!useGoogle&&!useKie&&!useHeygen)return res.status(503).json({error:"generation_provider_not_configured",message:"محرك الفيديو غير مهيأ على الخادم."});
   if((useFal||useAgnes)&&!videoGenerationApproved())return res.status(503).json({error:"VIDEO_GENERATION_REQUIRES_FINAL_APPROVAL",message:"تشغيل التوليد الخارجي متوقف حتى اعتماد التكلفة والموافقة الصريحة.",creditsCharged:0});
   if(parsed.value.duration>12&&useAgnes)return res.status(422).json({error:"duration_not_supported",message:"محرك Agnes يدعم حتى 12 ثانية للمقطع الواحد."});
-  const rate=await getPool().query("SELECT count(*)::int AS count FROM generation_jobs WHERE user_id=$1 AND created_at > now() - interval '1 minute'",[user.id]);
+  const rate=await getPool().query("SELECT count(*)::int AS count FROM generation_jobs WHERE user_id=$1 AND status IN ('queued','running') AND created_at > now() - interval '1 minute'",[user.id]);
   if(Number(rate.rows[0]?.count||0)>=10)return res.status(429).json({error:"provider_rate_limited",message:"تم الوصول إلى حد الطلبات المؤقت. انتظر دقيقة ثم حاول مجدداً."});
   let firstFrameDataUrl:string|undefined;
   if(parsed.value.imageAssetId){
