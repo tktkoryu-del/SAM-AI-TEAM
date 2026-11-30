@@ -206,8 +206,23 @@
     try{
       const duration=Number($("durationSeconds")?.value||5),aspectRatio=$("aspectRatio")?.value||"16:9";
       const referenceImageId=localStorage.getItem("sam-ai-video.reference-asset")||"";
-      const submitted=await window.SAMAuth.api("/api/generations",token,{method:"POST",body:JSON.stringify({prompt,duration,aspectRatio,...(referenceImageId?{imageAssetId:referenceImageId}:{}),...(($( "generatedAudioUrl")?.value||"").trim()?{audioUrl:$( "generatedAudioUrl").value.trim()}:{})})});
-      const jobId=submitted.job?.id;if(!jobId)throw new Error("invalid_job_response");
+      const requestBody=JSON.stringify({prompt,duration,aspectRatio,...(referenceImageId?{imageAssetId:referenceImageId}:{}),...(($( "generatedAudioUrl")?.value||"").trim()?{audioUrl:$( "generatedAudioUrl").value.trim()}:{})});
+      // Agnes queue_full is an explicit admission rejection: no task ID and no provider charge.
+      // Retry only this response. Never retry ambiguous network failures that may have been accepted.
+      let submitted=null;
+      const queueWaits=[30000,60000,120000,240000];
+      for(let retry=0;retry<=queueWaits.length;retry++){
+        try{
+          submitted=await window.SAMAuth.api("/api/generations",token,{method:"POST",body:requestBody});
+          break;
+        }catch(submitError){
+          if(submitError?.message!=="provider_queue_full"||retry===queueWaits.length)throw submitError;
+          const waitMs=queueWaits[retry],waitSeconds=Math.round(waitMs/1000);
+          showGenerationMessage("طابور Agnes المجاني مزدحم. لم يُنشأ طلب ولم يُخصم رصيد. سيعيد SAM المحاولة تلقائياً بعد "+waitSeconds+" ثانية (محاولة "+(retry+1)+"/"+queueWaits.length+") — اترك الصفحة مفتوحة.");
+          await new Promise(resolve=>setTimeout(resolve,waitMs));
+        }
+      }
+      const jobId=submitted?.job?.id;if(!jobId)throw new Error("invalid_job_response");
       let completed=null;
       for(let attempt=0;attempt<120;attempt++){
         await new Promise(resolve=>setTimeout(resolve,5000));
