@@ -13,6 +13,7 @@ describe("video provider failover", () => {
   it("falls back to Agnes when KIE rejects credentials and Agnes is configured", async () => {
     vi.stubEnv("VIDEO_PROVIDER", "kie");
     vi.stubEnv("AGNES_API_KEY", "free-agnes-key");
+    vi.stubEnv("KIE_VIDEO_ENABLED", "true");
     vi.mocked(checkKieCredentials).mockResolvedValue(false);
     await expect(selectVideoProvider()).resolves.toBe("agnes");
   });
@@ -20,8 +21,18 @@ describe("video provider failover", () => {
   it("keeps KIE when its read-only credential check succeeds", async () => {
     vi.stubEnv("VIDEO_PROVIDER", "kie");
     vi.stubEnv("AGNES_API_KEY", "free-agnes-key");
+    vi.stubEnv("KIE_VIDEO_ENABLED", "true");
     vi.mocked(checkKieCredentials).mockResolvedValue(true);
     await expect(selectVideoProvider()).resolves.toBe("kie");
+  });
+
+  it("keeps free Agnes selected when KIE is disabled even if its key is valid", async () => {
+    vi.stubEnv("VIDEO_PROVIDER", "kie");
+    vi.stubEnv("AGNES_API_KEY", "free-agnes-key");
+    vi.stubEnv("KIE_VIDEO_ENABLED", "false");
+    vi.mocked(checkKieCredentials).mockResolvedValue(true);
+    await expect(selectVideoProvider()).resolves.toBe("agnes");
+    expect(checkKieCredentials).not.toHaveBeenCalled();
   });
 
   it("does not select an unconfigured fallback", async () => {
