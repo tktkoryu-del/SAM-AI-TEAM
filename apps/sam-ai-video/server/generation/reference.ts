@@ -30,7 +30,7 @@ export function createReferenceImageUrl(assetId: string, baseUrl: string): strin
 
 export function verifyReferenceImageToken(assetId: string, expiresValue: string, supplied: string): boolean {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(assetId)) return false;
-  if (!/^\\d{10}$/.test(expiresValue) || !/^[a-f0-9]{64}$/i.test(supplied)) return false;
+  if (!/^\d{10}$/.test(expiresValue) || !/^[a-f0-9]{64}$/i.test(supplied)) return false;
   const expires = Number(expiresValue);
   const now = Math.floor(Date.now() / 1000);
   if (expires < now || expires > now + TOKEN_TTL_SECONDS + 30) return false;
