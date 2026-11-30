@@ -3,6 +3,8 @@ import { googleVideoReadiness } from "../server/generation/google";
 import { checkKieCredentials, kieVideoReadiness } from "../server/generation/kie";
 import { falMediaApproved, videoGenerationApproved } from "../server/generation/approval";
 import { heygenVideoReadiness } from "../server/generation/heygen";
+import { AGNES_MODEL } from "../server/generation/agnes";
+import { selectVideoProvider } from "../server/generation/provider-selection";
 
 export default async function handler(_req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store");
@@ -10,7 +12,8 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
   const localAuth = process.env.AUTH_MODE === "local" && Boolean(process.env.AUTH_JWT_SECRET);
   const url = process.env.SUPABASE_URL || "";
   const anonKey = process.env.SUPABASE_ANON_KEY || "";
-  const selectedProvider = process.env.VIDEO_PROVIDER || "agnes";
+  const requestedProvider = process.env.VIDEO_PROVIDER || "agnes";
+  const selectedProvider = await selectVideoProvider();
   const falConfigured = Boolean(process.env.FAL_KEY);
   const falMediaReady = falConfigured && falMediaApproved();
   const agnesConfigured = selectedProvider === "agnes" && Boolean(process.env.AGNES_API_KEY);
@@ -22,14 +25,17 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
   const heygen = heygenVideoReadiness();
   const googleReady = selectedProvider === "google" && google.enabled;
   const kieReady = selectedProvider === "kie" && kie.configured && kie.enabled && kieAuthVerified;
-  const videoReady = (agnesConfigured || falVideoConfigured) && videoGenerationApproved() || googleReady || kieReady || heygen.enabled;
+  const agnesFreeReady = agnesConfigured && AGNES_MODEL === "agnes-video-2.5-flash";
+  const videoReady = agnesFreeReady || ((agnesConfigured || falVideoConfigured) && videoGenerationApproved()) || googleReady || kieReady || heygen.enabled;
   return res.status(200).json({
     authConfigured: localAuth || Boolean(url && anonKey),
     authMode: localAuth ? "local" : "supabase",
     videoProviderConfigured: videoReady,
     videoProviderCredentialsConfigured: agnesConfigured || falVideoConfigured || (selectedProvider === "google" && google.configured) || (selectedProvider === "kie" && kie.configured) || (selectedProvider === "heygen" && heygen.configured),
     videoProvider: selectedProvider,
-    videoProviderModel: selectedProvider === "kie" ? kie.model : selectedProvider === "google" ? google.model : selectedProvider === "heygen" ? heygen.model : null,
+    requestedVideoProvider: requestedProvider,
+    videoProviderFallbackReason: requestedProvider === "kie" && selectedProvider === "agnes" ? "kie_auth_failed_using_free_agnes" : null,
+    videoProviderModel: selectedProvider === "kie" ? kie.model : selectedProvider === "google" ? google.model : selectedProvider === "heygen" ? heygen.model : selectedProvider === "agnes" ? AGNES_MODEL : null,
     kieConfigured: kie.configured,
     kieEnabled: kie.enabled,
     kieAuthVerified,
