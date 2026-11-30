@@ -10,9 +10,9 @@ function apiKey(): string {
   if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
     value = value.slice(1, -1).trim();
   }
-  value = value.replace(/^Bearer\\s+/i, "").trim();
+  value = value.replace(/^Bearer\s+/i, "").trim();
   // Reject header-breaking / non-ASCII characters before fetch; never log the secret.
-  if (!/^[\\x21-\\x7e]+$/.test(value) || /\\s/.test(value)) {
+  if (!/^[\x21-\x7e]+$/.test(value) || /\s/.test(value)) {
     throw new Error("KIE_API_KEY_INVALID_FORMAT");
   }
   return value;
