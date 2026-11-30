@@ -6,7 +6,7 @@ function apiKey(): string {
   const value = process.env.KIE_API_KEY?.trim();
   if (!value) throw new Error("KIE_NOT_CONFIGURED");
   // Reject header-breaking characters before fetch; never expose the secret in logs.
-  if (/[\\r\\n\\u0000-\\u001f\\u007f]/.test(value)) throw new Error("KIE_API_KEY_INVALID_FORMAT");
+  if (/[\r\n\x00-\x1f\x7f]/.test(value)) throw new Error("KIE_API_KEY_INVALID_FORMAT");
   return value;
 }
 
@@ -26,9 +26,7 @@ async function kieRequest(path: string, init: RequestInit = {}): Promise<Record<
   } catch (error) {
     const err = error instanceof Error ? error as Error & { cause?: unknown } : null;
     const cause = err?.cause && typeof err.cause === "object" ? err.cause as { code?: unknown; name?: unknown; message?: unknown } : null;
-    const safeMessage = (value: unknown) => typeof value === "string"
-      ? value.replace(/https?:\\/\\/[^\\s]+/g, "[url]").slice(0, 180)
-      : undefined;
+    const safeMessage = (value: unknown) => typeof value === "string"\n      ? value.replace(/[\\r\\n]/g, " ").slice(0, 180)\n      : undefined;
     // Log only sanitized transport diagnostics; never log request headers, body, or API key.
     console.error("[KIE] transport failure", {
       errorName: err?.name || "UnknownError",
