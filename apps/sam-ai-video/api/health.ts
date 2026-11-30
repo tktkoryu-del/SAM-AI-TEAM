@@ -22,18 +22,28 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
   const google = googleVideoReadiness();
   const kie = kieVideoReadiness();
   const heygen = heygenVideoReadiness();
-  const googleConfigured = selectedProvider === "google" && google.configured;
-  const googleEnabled = selectedProvider === "google" && google.enabled;
-  const kieConfigured = selectedProvider === "kie" && kie.configured;
-  const kieEnabled = selectedProvider === "kie" && kie.enabled;
+  // Report raw provider configuration consistently with /api/config, even when
+  // provider selection falls back to another engine.
+  const googleConfigured = google.configured;
+  const googleEnabled = google.enabled;
+  const kieConfigured = kie.configured;
+  const kieEnabled = kie.enabled;
   // Do not report KIE as ready merely because an environment variable exists.
   // This is a read-only credit/auth check; it never creates a generation task.
   const kieAuthVerified = kieConfigured && kieEnabled ? await checkKieCredentials() : false;
-  const heygenConfigured = selectedProvider === "heygen" && heygen.configured;
-  const heygenEnabled = selectedProvider === "heygen" && heygen.enabled;
-  const videoProviderCredentialsConfigured = falVideoConfigured || agnesConfigured || googleConfigured || kieConfigured || heygenConfigured;
-  const agnesFreeReady = agnesConfigured && AGNES_MODEL === "agnes-video-2.5-flash";
-  const videoProviderConfigured = agnesFreeReady || googleEnabled || (kieEnabled && kieConfigured && kieAuthVerified) || heygenEnabled || (videoProviderCredentialsConfigured && videoGenerationApproved());
+  const heygenConfigured = heygen.configured;
+  const heygenEnabled = heygen.enabled;
+  const selectedGoogleReady = selectedProvider === "google" && googleConfigured && googleEnabled;
+  const selectedKieReady = selectedProvider === "kie" && kieConfigured && kieEnabled && kieAuthVerified;
+  const selectedHeygenReady = selectedProvider === "heygen" && heygenConfigured && heygenEnabled;
+  const videoProviderCredentialsConfigured =
+    (selectedProvider === "fal" && falCredentialsConfigured) ||
+    (selectedProvider === "agnes" && Boolean(process.env.AGNES_API_KEY)) ||
+    (selectedProvider === "google" && googleConfigured) ||
+    (selectedProvider === "kie" && kieConfigured) ||
+    (selectedProvider === "heygen" && heygenConfigured);
+  const agnesFreeReady = selectedProvider === "agnes" && Boolean(process.env.AGNES_API_KEY) && AGNES_MODEL === "agnes-video-2.5-flash";
+  const videoProviderConfigured = agnesFreeReady || selectedGoogleReady || selectedKieReady || selectedHeygenReady || (videoProviderCredentialsConfigured && videoGenerationApproved());
   const iyzicoConfigured = Boolean(process.env.IYZI_API_KEY && process.env.IYZI_SECRET_KEY && process.env.IYZI_BASE_URL);
   let databaseConnected = false;
   if (databaseConfigured) {
@@ -46,7 +56,7 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
     readiness: {
       databaseConfigured, databaseConnected, authenticationConfigured, storageConfigured,
       videoProviderConfigured, videoProviderCredentialsConfigured,
-      videoGenerationApproved: videoGenerationApproved(), requestedVideoProvider: requestedProvider, selectedVideoProvider: selectedProvider, agnesFreeModelReady: agnesFreeReady, googleEnabled, kieConfigured, kieEnabled, kieAuthVerified, heygenConfigured: heygen.configured, heygenEnabled,
+      videoGenerationApproved: videoGenerationApproved(), requestedVideoProvider: requestedProvider, selectedVideoProvider: selectedProvider, agnesFreeModelReady: agnesFreeReady, googleEnabled, kieConfigured, kieEnabled, kieAuthVerified, heygenConfigured, heygenEnabled,
       falMediaEnabled, falCredentialsConfigured, agnesConfigured,
       paymentCredentialsConfigured: iyzicoConfigured,
       paymentsConfigured: false
