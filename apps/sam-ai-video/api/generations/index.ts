@@ -65,7 +65,8 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
    else if(useKie)providerTask=await submitKieVideo({...parsed.value,referenceImage});
    else if(useHeygen)providerTask=await submitHeygenVideo(parsed.value,id);
    else {
-    const baseUrl=process.env.APP_BASE_URL||process.env.RENDER_EXTERNAL_URL||((req.headers["x-forwarded-proto"] as string)||"https")+"://"+String(req.headers.host||"");
+    const baseUrl=process.env.APP_BASE_URL||process.env.RENDER_EXTERNAL_URL||"";
+    if(referenceImage&&!baseUrl)throw new Error("REFERENCE_BASE_URL_NOT_CONFIGURED");
     const firstFrameUrl=referenceImage?createReferenceImageUrl(parsed.value.imageAssetId!,baseUrl):undefined;
     providerTask=await submitAgnesVideo({...parsed.value,...(firstFrameUrl?{firstFrameUrl}:{})});
    }
