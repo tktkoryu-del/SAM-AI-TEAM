@@ -61,7 +61,7 @@
       const config=await response.json(); const t=copy[language]||copy.ar;
       const kieSelected=config.videoProvider==="kie";
       const kieAuthRejected=kieSelected && config.kieConfigured===true && config.kieEnabled===true && config.kieAuthVerified===false;
-      const freeFallback=config.videoProviderFallbackReason==="kie_auth_failed_using_free_agnes";
+      const freeFallback=["kie_auth_failed_using_free_agnes","kie_disabled_using_free_agnes"].includes(config.videoProviderFallbackReason);
       const configured=config.videoProviderConfigured===true && !kieAuthRejected;
       const kieMissing=kieSelected && config.kieConfigured!==true;
       const kieDisabled=kieSelected && config.kieConfigured===true && config.kieEnabled!==true;
