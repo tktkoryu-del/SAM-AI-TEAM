@@ -23,7 +23,7 @@ function apiKey(): string {
       return code >= 32 && code !== 127;
     })
     .join("")
-    .replace(/^\\uFEFF|\\uFEFF$/g, "")
+    .replace(/^\uFEFF|\uFEFF$/g, "")
     .trim();
 
   if (!value) throw new Error("KIE_NOT_CONFIGURED");
