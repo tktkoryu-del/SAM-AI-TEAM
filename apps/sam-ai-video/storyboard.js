@@ -22,6 +22,7 @@
   const studio = document.querySelector(".ref-studio");
   const promptWrap = prompt.closest(".ref-prompt-wrap");
   if (promptWrap) promptWrap.insertAdjacentElement("afterend", panel); else studio?.append(panel);
+  document.getElementById("editModeBtn")?.addEventListener("click",()=>{panel.scrollIntoView({behavior:"smooth",block:"start"});setStatus("وضع التحرير: عدّل المشاهد والحوار والمدة، ثم انقل الوصف إلى الاستوديو.");});
   const list = panel.querySelector("#storyboardList");
   const status = panel.querySelector("#storyboardStatus");
   let scenes = [];
