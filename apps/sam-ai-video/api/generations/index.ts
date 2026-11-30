@@ -71,8 +71,9 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
    return res.status(202).json({job:{id,status:"running"},creditsCharged:0});
   }catch(error){
    const code=error instanceof Error?error.message:"provider_submit_failed";
+   console.error("[GENERATION] provider submit failed",{jobId:id,provider:selectedProvider,code});
    await getPool().query("UPDATE generation_jobs SET status='failed',failure_code=$1,completed_at=now() WHERE id=$2 AND user_id=$3",[code,id,user.id]);
-   const status=code==="provider_auth_failed"||code==="provider_billing_blocked"||code==="GOOGLE_VIDEO_REQUIRES_FINAL_APPROVAL"||code==="GOOGLE_AUTH_OR_PERMISSION_FAILED"?503:code==="duration_not_supported"||code==="aspect_ratio_not_supported"?422:code==="provider_rate_limited"?429:502;
+   const status=code==="provider_auth_failed"||code==="provider_billing_blocked"||code==="GOOGLE_VIDEO_REQUIRES_FINAL_APPROVAL"||code==="GOOGLE_AUTH_OR_PERMISSION_FAILED"?503:code==="duration_not_supported"||code==="aspect_ratio_not_supported"?422:["provider_rate_limited","KIE_RATE_LIMITED"].includes(code)?429:code==="KIE_INSUFFICIENT_CREDITS"?402:502;
    return res.status(status).json({error:code,creditsCharged:0});
   }
  }catch(error){const code=error instanceof Error?error.message:"internal_error";return res.status(code==="DATABASE_NOT_CONFIGURED"?503:500).json({error:code==="DATABASE_NOT_CONFIGURED"?"database_not_configured":"internal_error"});}
