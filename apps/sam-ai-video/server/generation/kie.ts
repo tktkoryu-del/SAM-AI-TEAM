@@ -11,13 +11,20 @@ function apiKey(): string {
 }
 
 async function kieRequest(path: string, init: RequestInit = {}): Promise<Record<string, unknown>> {
+  // Validate configuration before entering the network-error handler so local
+  // header/configuration faults are not mislabeled as upstream outages.
+  const key = apiKey();
+  if (!/^[\\x21-\\x7e]+$/.test(key) || /\\s/.test(key)) {
+    throw new Error("KIE_API_KEY_INVALID_FORMAT");
+  }
+  const endpoint = new URL(path, API_BASE + "/").toString();
   let response: Response;
   const startedAt = Date.now();
   try {
-    response = await fetch(API_BASE + path, {
+    response = await fetch(endpoint, {
       ...init,
       headers: {
-        Authorization: "Bearer " + apiKey(),
+        Authorization: "Bearer " + key,
         ...(init.body ? { "Content-Type": "application/json" } : {}),
         ...(init.headers || {}),
       },
@@ -27,12 +34,14 @@ async function kieRequest(path: string, init: RequestInit = {}): Promise<Record<
     const err = error instanceof Error ? error as Error & { cause?: unknown } : null;
     const cause = err?.cause && typeof err.cause === "object" ? err.cause as { code?: unknown; name?: unknown; message?: unknown } : null;
     const safeMessage = (value: unknown) => typeof value === "string"
-      ? value.replace(/[\r\n]/g, " ").slice(0, 180)
+      ? value.replace(/[\\r\\n\\x00-\\x1f]/g, " ").slice(0, 240)
       : undefined;
-    // Log only sanitized transport diagnostics; never log request headers, body, or API key.
+    // Include the actual sanitized exception string: Node/Undici may expose
+    // useful TypeError details without providing an Error.cause.
     console.error("[KIE] transport failure", {
-      errorName: err?.name || "UnknownError",
-      errorMessage: safeMessage(err?.message),
+      errorName: err?.name || typeof error,
+      errorMessage: safeMessage(String(error)),
+      errorType: typeof error,
       causeCode: typeof cause?.code === "string" ? cause.code : undefined,
       causeName: typeof cause?.name === "string" ? cause.name : undefined,
       causeMessage: safeMessage(cause?.message),
