@@ -196,7 +196,8 @@
     showGenerationMessage(language==="ar"?"جارٍ إنشاء الفيديو داخل SAM AI VIDEO…":"Creating your video inside SAM AI VIDEO…");
     try{
       const duration=Number($("durationSeconds")?.value||5),aspectRatio=$("aspectRatio")?.value||"16:9";
-      const submitted=await window.SAMAuth.api("/api/generations",token,{method:"POST",body:JSON.stringify({prompt,duration,aspectRatio,...(($( "generatedAudioUrl")?.value||"").trim()?{audioUrl:$( "generatedAudioUrl").value.trim()}:{})})});
+      const referenceImageId=localStorage.getItem("sam-ai-video.reference-asset")||"";
+      const submitted=await window.SAMAuth.api("/api/generations",token,{method:"POST",body:JSON.stringify({prompt,duration,aspectRatio,...(referenceImageId?{imageAssetId:referenceImageId}:{}),...(($( "generatedAudioUrl")?.value||"").trim()?{audioUrl:$( "generatedAudioUrl").value.trim()}:{})})});
       const jobId=submitted.job?.id;if(!jobId)throw new Error("invalid_job_response");
       let completed=null;
       for(let attempt=0;attempt<120;attempt++){
