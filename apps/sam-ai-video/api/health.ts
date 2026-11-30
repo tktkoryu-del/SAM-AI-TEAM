@@ -65,6 +65,6 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
       subtitleRendering: falMediaEnabled,
       cloudProjects: databaseConnected && authenticationConfigured
     },
-    note: "External video and media generation require valid server credentials and explicit enablement. KIE readiness additionally requires a successful read-only authentication check. Readiness does not prove a completed generation. Payment operations remain disabled."
+    note: "Video generation requires valid provider credentials. The Agnes 2.5 Flash promotional free model can run without paid billing approval; paid models remain blocked until explicit approval. KIE readiness additionally requires a successful read-only authentication check. Readiness does not prove a completed generation. Payment operations remain disabled."
   });
 }
