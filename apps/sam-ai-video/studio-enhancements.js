@@ -233,6 +233,9 @@
       const code=error instanceof Error?error.message:"generation_failed";
       const messages={
         generation_provider_not_configured:"محرك الفيديو غير مفعّل على الخادم.",
+        provider_queue_full:"طابور محرك Agnes ممتلئ حالياً. لم يُقبل طلب الفيديو ولم يُخصم رصيد. انتظر قليلاً ثم أعد المحاولة مرة واحدة.",
+        provider_rate_limited:"وصل المحرك إلى حد الطلبات المؤقت. انتظر دقيقة ثم أعد المحاولة.",
+        provider_submit_failed:"تعذر على محرك الفيديو قبول الطلب حالياً. لم يتم إنشاء فيديو؛ حاول لاحقاً.",
         provider_auth_failed:"مفتاح مزوّد الفيديو غير صالح أو غير مخوّل.",
         provider_billing_blocked:"رصيد مزوّد الفيديو غير كافٍ. لم يتم إنشاء الفيديو.",
         insufficient_credits:"رصيد حسابك غير كافٍ.",
