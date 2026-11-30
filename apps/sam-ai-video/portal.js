@@ -1,6 +1,6 @@
 const page=document.body.dataset.page;const root=document.querySelector(".portal-main");const card=(title,body)=>'<article class="portal-card"><h3>'+title+'</h3><p>'+body+'</p></article>';
 const pages={
-tools:{k:"CREATIVE TOOLS",title:"أدوات الذكاء الاصطناعي",lead:"مساحة واحدة لتجهيز الفيديو والصوت والصورة. الميزات أدناه توضح خارطة الأدوات، ولا نعرض أي أداة على أنها متصلة قبل اختبارها.",cards:[["نص إلى فيديو","تجهيز وصف المشهد وإعدادات النسبة والمدة. محرك التوليد غير متصل حالياً."],["صورة إلى فيديو","رفع صورة مرجعية محلياً وتحضيرها للمحرك."],["الصوت العربي","مسار تجهيز التعليق الصوتي العربي؛ التوليد قيد الربط."],["الشخصيات ومزامنة الشفاه","سير عمل الشخصيات ومزامنة الكلام العربي قيد التطوير."],["الترجمة والمشاهد","تخطيط المشاهد والترجمة والتوقيت قبل الرندر."],["التصدير MP4","سيُتاح بعد ربط خدمة الرندر واختبار جودة الملف."]],note:"حالة التكامل: واجهة الاستوديو متاحة للمعاينة فقط."},
+tools:{k:"CREATIVE TOOLS",title:"أدوات الذكاء الاصطناعي",lead:"مساحة واحدة لتجهيز الفيديو والصوت والصورة. الميزات أدناه توضح خارطة الأدوات، ولا نعرض أي أداة على أنها متصلة قبل اختبارها.",cards:[["نص إلى فيديو","تجهيز وصف المشهد وإعدادات النسبة والمدة. يتم فحص محرك التوليد مباشرة من الخادم."],["صورة إلى فيديو","رفع صورة مرجعية خاصة وتحضير رابط مؤقت آمن لإرسالها إلى محرك الفيديو."],["الصوت العربي","مسار تجهيز التعليق الصوتي العربي؛ التوليد قيد الربط."],["الشخصيات ومزامنة الشفاه","سير عمل الشخصيات ومزامنة الكلام العربي قيد التطوير."],["الترجمة والمشاهد","تخطيط المشاهد والترجمة والتوقيت قبل الرندر."],["التصدير MP4","سيُتاح بعد ربط خدمة الرندر واختبار جودة الملف."]],note:"حالة التكامل تُفحص مباشرة من الخادم؛ ميزات الترجمة ومزامنة الشفاه والموسيقى ما زالت غير مفعّلة."},
 projects:{k:"YOUR WORKSPACE",title:"مشاريعي",lead:"مشاريع حسابك السحابية ومسودات هذا المتصفح.",cards:[],note:"يمكنك حفظ مشروع سحابي بعد تسجيل الدخول وتفعيل الخدمات."},
 gallery:{k:"SHOWCASE",title:"معرض فيديوهات SAM",lead:"شاهد أحدث أعمال قناة مغامرات SAM من YouTube، واستكشف مكتبتك الخاصة بعد تسجيل الدخول.",cards:[["أعمال SAM","فيديوهات القناة الرسمية تظهر أدناه مباشرة من YouTube."],["مكتبتك الخاصة","ملفاتك التي ترفعها أو تنشئها تبقى خاصة بحسابك ولا تُنشر تلقائياً."],["التصنيفات","مغامرات، قصص، إعلانات، ومحتوى تعليمي."]],note:"المحتوى المعروض من قناة SAM الرسمية؛ أما ملفات المستخدمين فتبقى خاصة."},
 login:{k:"SAM ACCOUNT",title:"مرحباً بك في SAM",lead:"سجّل الدخول أو أنشئ حسابك باستخدام بريدك الإلكتروني وكلمة المرور.",cards:[],note:"حسابك ومشاريعك محفوظة بأمان. لا تشارك كلمة مرورك مع أي شخص."},
@@ -17,6 +17,15 @@ else if(page==="dashboard") body+='<p id="accountStatus" class="portal-note">ج�
 else body+='<div class="portal-grid">'+d.cards.map(x=>card(x[0],x[1])).join("")+'</div>';
 body+='<div class="portal-note">'+d.note+'</div><div class="portal-actions"><a class="primary" href="./studio.html">افتح الاستوديو</a><a href="./about.html">عن SAM AI TEAM</a></div>';
 root.innerHTML=body;
+if(page==="tools"){
+ fetch("/api/config",{cache:"no-store"}).then(r=>r.json()).then(config=>{
+  if(config.videoProviderConfigured!==true)return;
+  const cards=root.querySelectorAll(".portal-card");
+  if(cards[0])cards[0].querySelector("p").textContent=config.videoProviderModel==="agnes-video-2.5-flash"?"محرك Agnes Video 2.5 Flash المجاني جاهز حالياً لتوليد المقاطع القصيرة. الحد الأقصى 12 ثانية لكل مقطع.":"محرك الفيديو "+(config.videoProviderModel||config.videoProvider)+" مهيأ على الخادم.";
+  if(cards[1])cards[1].querySelector("p").textContent=config.videoProvider==="agnes"?"رفع صورة مرجعية خاصة وإرسالها إلى Agnes عبر رابط مؤقت موقّع.":"رفع صورة مرجعية محلياً؛ دعم الصورة يعتمد على المحرك المختار.";
+  const note=root.querySelector(".portal-note");if(note)note.textContent=config.videoProviderFallbackReason?"تم تجاوز KIE تلقائياً بعد فشل المصادقة واختيار محرك Agnes المجاني.":"حالة المحرك: جاهز على الخادم. نجاح كل عملية يعتمد على استجابة المزوّد وحدوده.";
+ }).catch(()=>{});
+}
 if(page==="gallery"){
  const showcase=document.createElement("section");
  showcase.className="gallery-showcase";
