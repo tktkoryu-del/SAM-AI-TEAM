@@ -13,9 +13,9 @@ describe("Agnes video adapter",()=>{
  });
  it("submits a reference image using the documented keyframe mode",async()=>{
   fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({video_id:"keyframe-123"}),{status:200}));
-  await expect(submitAgnesVideo({prompt:"Animate this opening frame",duration:8,aspectRatio:"9:16",firstFrameDataUrl:"data:image/png;base64,aGVsbG8="})).resolves.toBe("keyframe-123");
+  await expect(submitAgnesVideo({prompt:"Animate this opening frame",duration:8,aspectRatio:"9:16",firstFrameUrl:"https://sam-ai-video.onrender.com/api/assets/reference?id=asset&expires=1900000000&signature=abc"})).resolves.toBe("keyframe-123");
   const body=JSON.parse(fetchMock.mock.calls[0][1].body);
-  expect(body).toMatchObject({mode:"keyframe",first_frame:"data:image/png;base64,aGVsbG8=",seconds:"8",aspect_ratio:"9:16"});
+  expect(body).toMatchObject({mode:"keyframe",first_frame:"https://sam-ai-video.onrender.com/api/assets/reference?id=asset&expires=1900000000&signature=abc",seconds:"8",aspect_ratio:"9:16"});
  });
  it("does not submit paid work when approval flags are absent",async()=>{
   vi.stubEnv("VIDEO_GENERATION_ENABLED","false");
