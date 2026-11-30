@@ -4,6 +4,8 @@ import { falMediaApproved, videoGenerationApproved } from "../server/generation/
 import { googleVideoReadiness } from "../server/generation/google";
 import { checkKieCredentials, kieVideoReadiness } from "../server/generation/kie";
 import { heygenVideoReadiness } from "../server/generation/heygen";
+import { AGNES_MODEL } from "../server/generation/agnes";
+import { selectVideoProvider } from "../server/generation/provider-selection";
 
 export default async function handler(_req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store");
@@ -11,7 +13,8 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
   const databaseConfigured = Boolean(process.env.DATABASE_URL);
   const authenticationConfigured = (process.env.AUTH_MODE === "local" && Boolean(process.env.AUTH_JWT_SECRET && process.env.AUTH_JWT_SECRET.length >= 48)) || Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY && process.env.SUPABASE_SERVICE_ROLE_KEY);
   const storageConfigured = (process.env.OBJECT_STORAGE_MODE === "database" && databaseConfigured) || Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.OBJECT_STORAGE_BUCKET);
-  const selectedProvider = process.env.VIDEO_PROVIDER || "agnes";
+  const requestedProvider = process.env.VIDEO_PROVIDER || "agnes";
+  const selectedProvider = await selectVideoProvider();
   const falCredentialsConfigured = Boolean(process.env.FAL_KEY);
   const falMediaEnabled = falCredentialsConfigured && falMediaApproved();
   const falVideoConfigured = selectedProvider === "fal" && falCredentialsConfigured;
@@ -29,7 +32,8 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
   const heygenConfigured = selectedProvider === "heygen" && heygen.configured;
   const heygenEnabled = selectedProvider === "heygen" && heygen.enabled;
   const videoProviderCredentialsConfigured = falVideoConfigured || agnesConfigured || googleConfigured || kieConfigured || heygenConfigured;
-  const videoProviderConfigured = googleEnabled || (kieEnabled && kieConfigured && kieAuthVerified) || heygenEnabled || (videoProviderCredentialsConfigured && videoGenerationApproved());
+  const agnesFreeReady = agnesConfigured && AGNES_MODEL === "agnes-video-2.5-flash";
+  const videoProviderConfigured = agnesFreeReady || googleEnabled || (kieEnabled && kieConfigured && kieAuthVerified) || heygenEnabled || (videoProviderCredentialsConfigured && videoGenerationApproved());
   const iyzicoConfigured = Boolean(process.env.IYZI_API_KEY && process.env.IYZI_SECRET_KEY && process.env.IYZI_BASE_URL);
   let databaseConnected = false;
   if (databaseConfigured) {
@@ -42,7 +46,7 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
     readiness: {
       databaseConfigured, databaseConnected, authenticationConfigured, storageConfigured,
       videoProviderConfigured, videoProviderCredentialsConfigured,
-      videoGenerationApproved: videoGenerationApproved(), googleEnabled, kieConfigured, kieEnabled, kieAuthVerified, heygenConfigured: heygen.configured, heygenEnabled,
+      videoGenerationApproved: videoGenerationApproved(), requestedVideoProvider: requestedProvider, selectedVideoProvider: selectedProvider, agnesFreeModelReady: agnesFreeReady, googleEnabled, kieConfigured, kieEnabled, kieAuthVerified, heygenConfigured: heygen.configured, heygenEnabled,
       falMediaEnabled, falCredentialsConfigured, agnesConfigured,
       paymentCredentialsConfigured: iyzicoConfigured,
       paymentsConfigured: false
