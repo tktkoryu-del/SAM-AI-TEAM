@@ -46,25 +46,22 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
   if(parsed.value.duration>12&&useAgnes)return res.status(422).json({error:"duration_not_supported",message:"محرك Agnes يدعم حتى 12 ثانية للمقطع الواحد."});
   const rate=await getPool().query("SELECT count(*)::int AS count FROM generation_jobs WHERE user_id=$1 AND status IN ('queued','running') AND created_at > now() - interval '1 minute'",[user.id]);
   if(Number(rate.rows[0]?.count||0)>=10)return res.status(429).json({error:"provider_rate_limited",message:"تم الوصول إلى حد الطلبات المؤقت. انتظر دقيقة ثم حاول مجدداً."});
-  let firstFrameDataUrl:string|undefined;
+  let referenceImage:{bytes:Buffer;mime:string}|undefined;
   if(parsed.value.imageAssetId){
    const image=await getPool().query("SELECT mime_type,content_bytes FROM assets WHERE id=$1 AND user_id=$2 AND visibility='private' AND upload_status='ready'",[parsed.value.imageAssetId,user.id]);
    const asset=image.rows[0];
    if(!asset||!asset.content_bytes||!["image/jpeg","image/png","image/webp"].includes(String(asset.mime_type)))return res.status(400).json({error:"reference_image_not_found"});
    if(asset.content_bytes.length>8*1024*1024)return res.status(413).json({error:"reference_image_too_large"});
-   firstFrameDataUrl="data:"+String(asset.mime_type)+";base64,"+Buffer.from(asset.content_bytes).toString("base64");
+   referenceImage={bytes:Buffer.from(asset.content_bytes),mime:String(asset.mime_type)};
   }
-  if(useFal&&firstFrameDataUrl)return res.status(422).json({error:"fal_reference_image_not_enabled",message:"مسار صورة إلى فيديو يحتاج رفعاً آمناً إلى مخزن مزوّد الفيديو؛ استخدم نصاً إلى فيديو حالياً."});
-  if(useGoogle&&firstFrameDataUrl)return res.status(422).json({error:"google_reference_image_not_enabled",message:"مسار الصورة المرجعية إلى Google يحتاج تهيئة منفصلة؛ استخدم نصاً إلى فيديو حالياً."});
-  if(useKie&&firstFrameDataUrl)return res.status(422).json({error:"kie_reference_image_not_enabled",message:"مسار KIE الحالي يدعم نصاً إلى فيديو؛ دعم الصورة المرجعية يحتاج مسار رفع مستقل."});
-  if(useHeygen&&firstFrameDataUrl)return res.status(422).json({error:"heygen_reference_image_not_enabled",message:"تم تجهيز مسار النص إلى فيديو. ربط الصور المرجعية يحتاج رفعاً آمناً إلى HeyGen أولاً."});
+  if(referenceImage&&!useKie)return res.status(422).json({error:"reference_image_provider_not_supported",message:"الصورة المرجعية متاحة حالياً مع محرك KIE فقط."});
   const id=randomUUID(),selectedProvider=useHeygen?"heygen":useFal?"fal":useGoogle?"google":useKie?"kie":"agnes",model=useHeygen?"heygen-video-1":useFal?FAL_VIDEO_MODEL:useGoogle?GOOGLE_VIDEO_MODEL:useKie?KIE_VIDEO_MODEL:AGNES_MODEL;
   await getPool().query("INSERT INTO generation_jobs(id,user_id,provider,model,prompt,duration_seconds,aspect_ratio,status) VALUES($1,$2,$3,$4,$5,$6,$7,'queued')",[id,user.id,selectedProvider,model,parsed.value.prompt,parsed.value.duration,parsed.value.aspectRatio]);
   try{
    let providerTask:string;
    if(useFal){const task=await submitFalVideo(parsed.value);providerTask=JSON.stringify(task);}
    else if(useGoogle)providerTask=await submitGoogleVideo(parsed.value);
-   else if(useKie)providerTask=await submitKieVideo(parsed.value);
+   else if(useKie)providerTask=await submitKieVideo({...parsed.value,referenceImage});
    else if(useHeygen)providerTask=await submitHeygenVideo(parsed.value,id);
    else providerTask=await submitAgnesVideo({...parsed.value,firstFrameDataUrl});
    await getPool().query("UPDATE generation_jobs SET provider_task_id=$1,status='running' WHERE id=$2 AND user_id=$3",[providerTask,id,user.id]);
