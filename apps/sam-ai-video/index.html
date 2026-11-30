@@ -6,7 +6,7 @@
 <title>SAM AI VIDEO</title><link rel="stylesheet" href="./home-reference.css">
 </head>
 <body class="sam-home">
-<header class="topbar"><a class="brand" href="./index.html"><span class="brand-mark">▶</span><span>SAM<small>AI VIDEO</small></span></a><nav class="topnav"><a class="active" href="./index.html">الرئيسية　⌂</a><a href="./projects.html">مشاريعي　▣</a><a href="./studio.html">إنشاء فيديو　▱</a><a href="./gallery.html">قوالب جاهزة　▱</a><a class="reward-link" href="#rewards">مكافآت SAM　♔</a></nav><div class="top-actions"><button class="language" type="button">◎ AR⌄</button><button class="bell" type="button" aria-label="الإشعارات">♧<i></i></button><a class="avatar" href="./dashboard.html">حسابي⌄</a></div></header>
+<header class="topbar"><a class="brand" href="./index.html"><span class="brand-mark">▶</span><span>SAM<small>AI VIDEO</small></span></a><nav class="topnav"><a class="active" href="./index.html">الرئيسية　⌂</a><a href="./projects.html">مشاريعي　▣</a><a href="./studio.html">إنشاء فيديو　▱</a><a href="./gallery.html">قوالب جاهزة　▱</a><a class="reward-link" href="#rewards">مكافآت SAM　♔</a></nav><div class="top-actions"><a class="language" href="./studio.html" aria-label="تغيير اللغة من الاستوديو">◎ اللغة</a><button class="bell" type="button" aria-label="الإشعارات">♧<i></i></button><a class="avatar" href="./dashboard.html">حسابي⌄</a></div></header>
 <aside class="sidebar"><section class="balance"><div class="coin">🪙</div><div><small>رصيدك المتاح</small><strong id="homeWalletBalance">جارٍ التحقق…</strong></div><a href="./login.html" id="homeWalletLink">تسجيل الدخول</a></section><nav class="side-nav"><a href="./dashboard.html">▦　 لوحة التحكم</a><a href="./studio.html">▣　 إنشاء فيديو</a><a href="./projects.html">▱　 مشاريعي</a><a href="./gallery.html">▣　 المكتبة</a><a class="selected" href="#rewards">♔　 مكافآت SAM</a><a href="./dashboard.html">▣　 المحفظة</a><a href="./plans.html">♧　 الباقات</a><a href="./support.html">☏　 الدعم</a><a href="./dashboard.html#settings">⚙　 الإعدادات</a></nav><a class="upgrade" href="./plans.html"><span>♛</span><b>خطط SAM</b><small>تفاصيل الاستخدام<br>والباقات المتاحة</small><i>›</i></a></aside>
 <main class="content" id="rewards">
 <section class="hero"><div class="gift gift-left">🎁<small>▶</small></div><div class="hero-copy"><h1>🎬 مساحة مجتمع <em>SAM</em></h1><p>اكتشف أعمال SAM ومشاريع الفيديو، وتعرّف على أدوات إنشاء المحتوى بالذكاء الاصطناعي.<br>المكافآت ستُفعّل بعد ربط التحقق الفعلي من المهام.</p></div><div class="youtube-art">▶</div></section>
@@ -50,6 +50,7 @@
 (() => {
   const balance = document.getElementById("homeWalletBalance");
   const link = document.getElementById("homeWalletLink");
+  document.querySelector(".bell")?.addEventListener("click", () => alert("لا توجد إشعارات جديدة حالياً."));
   const showSignedOut = () => {
     if (balance) balance.textContent = "—";
     if (link) { link.textContent = "سجّل الدخول"; link.href = "./login.html"; }
