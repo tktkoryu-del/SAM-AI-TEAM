@@ -21,7 +21,7 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
   const kieAuthVerified = kie.configured && kie.enabled ? await checkKieCredentials() : false;
   const heygen = heygenVideoReadiness();
   const googleReady = selectedProvider === "google" && google.enabled;
-  const kieReady = selectedProvider === "kie" && kie.configured && kie.enabled;
+  const kieReady = selectedProvider === "kie" && kie.configured && kie.enabled && kieAuthVerified;
   const videoReady = (agnesConfigured || falVideoConfigured) && videoGenerationApproved() || googleReady || kieReady || heygen.enabled;
   return res.status(200).json({
     authConfigured: localAuth || Boolean(url && anonKey),
