@@ -2,7 +2,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { getPool } from "../server/db";
 import { falMediaApproved, videoGenerationApproved } from "../server/generation/approval";
 import { googleVideoReadiness } from "../server/generation/google";
-import { kieVideoReadiness } from "../server/generation/kie";
+import { checkKieCredentials, kieVideoReadiness } from "../server/generation/kie";
 import { heygenVideoReadiness } from "../server/generation/heygen";
 
 export default async function handler(_req: VercelRequest, res: VercelResponse) {
@@ -23,10 +23,13 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
   const googleEnabled = selectedProvider === "google" && google.enabled;
   const kieConfigured = selectedProvider === "kie" && kie.configured;
   const kieEnabled = selectedProvider === "kie" && kie.enabled;
+  // Do not report KIE as ready merely because an environment variable exists.
+  // This is a read-only credit/auth check; it never creates a generation task.
+  const kieAuthVerified = kieConfigured && kieEnabled ? await checkKieCredentials() : false;
   const heygenConfigured = selectedProvider === "heygen" && heygen.configured;
   const heygenEnabled = selectedProvider === "heygen" && heygen.enabled;
   const videoProviderCredentialsConfigured = falVideoConfigured || agnesConfigured || googleConfigured || kieConfigured || heygenConfigured;
-  const videoProviderConfigured = googleEnabled || kieEnabled && kieConfigured || heygenEnabled || (videoProviderCredentialsConfigured && videoGenerationApproved());
+  const videoProviderConfigured = googleEnabled || (kieEnabled && kieConfigured && kieAuthVerified) || heygenEnabled || (videoProviderCredentialsConfigured && videoGenerationApproved());
   const iyzicoConfigured = Boolean(process.env.IYZI_API_KEY && process.env.IYZI_SECRET_KEY && process.env.IYZI_BASE_URL);
   let databaseConnected = false;
   if (databaseConfigured) {
@@ -39,7 +42,7 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
     readiness: {
       databaseConfigured, databaseConnected, authenticationConfigured, storageConfigured,
       videoProviderConfigured, videoProviderCredentialsConfigured,
-      videoGenerationApproved: videoGenerationApproved(), googleEnabled, kieConfigured, kieEnabled, heygenConfigured: heygen.configured, heygenEnabled,
+      videoGenerationApproved: videoGenerationApproved(), googleEnabled, kieConfigured, kieEnabled, kieAuthVerified, heygenConfigured: heygen.configured, heygenEnabled,
       falMediaEnabled, falCredentialsConfigured, agnesConfigured,
       paymentCredentialsConfigured: iyzicoConfigured,
       paymentsConfigured: false
@@ -58,6 +61,6 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
       subtitleRendering: falMediaEnabled,
       cloudProjects: databaseConnected && authenticationConfigured
     },
-    note: "External video and media generation require valid server credentials and explicit enablement. KIE video is independently enabled by KIE_VIDEO_ENABLED. Readiness does not prove a live generation. Payment operations remain disabled."
+    note: "External video and media generation require valid server credentials and explicit enablement. KIE readiness additionally requires a successful read-only authentication check. Readiness does not prove a completed generation. Payment operations remain disabled."
   });
 }
