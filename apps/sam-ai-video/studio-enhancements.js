@@ -61,11 +61,12 @@
       const config=await response.json(); const t=copy[language]||copy.ar;
       const kieSelected=config.videoProvider==="kie";
       const kieAuthRejected=kieSelected && config.kieConfigured===true && config.kieEnabled===true && config.kieAuthVerified===false;
+      const freeFallback=config.videoProviderFallbackReason==="kie_auth_failed_using_free_agnes";
       const configured=config.videoProviderConfigured===true && !kieAuthRejected;
       const kieMissing=kieSelected && config.kieConfigured!==true;
       const kieDisabled=kieSelected && config.kieConfigured===true && config.kieEnabled!==true;
-      status.textContent=configured?t.providerReady:kieAuthRejected?"مفتاح KIE مرفوض من المزوّد — لم يتم إرسال طلب فيديو":kieMissing?"KIE: المفتاح غير موجود في إعدادات Render (KIE_API_KEY)":kieDisabled?"مفتاح KIE موجود لكن التشغيل متوقف (KIE_VIDEO_ENABLED)":"محرك الفيديو غير مهيأ";
-      const providerMode=$( "videoProviderMode"); if(providerMode)providerMode.textContent=configured?"KIE / "+(config.videoProviderModel||"جاهز"):kieAuthRejected?"تحقق KIE غير ناجح":kieMissing?"ينقص مفتاح KIE في Render":kieDisabled?"يلزم تفعيل KIE_VIDEO_ENABLED":"محرك الفيديو غير مهيأ";
+      status.textContent=configured?(freeFallback?"تم التحويل تلقائياً إلى محرك Agnes المجاني بعد رفض KIE.":t.providerReady):kieAuthRejected?"مفتاح KIE مرفوض من المزوّد — لم يتم إرسال طلب فيديو":kieMissing?"KIE: المفتاح غير موجود في إعدادات Render (KIE_API_KEY)":kieDisabled?"مفتاح KIE موجود لكن التشغيل متوقف (KIE_VIDEO_ENABLED)":"محرك الفيديو غير مهيأ";
+      const providerMode=$( "videoProviderMode"); if(providerMode)providerMode.textContent=configured?(String(config.videoProvider||"").toUpperCase()+" / "+(config.videoProviderModel||"جاهز")+(freeFallback?" · مجاني":"")):kieAuthRejected?"تحقق KIE غير ناجح":kieMissing?"ينقص مفتاح KIE في Render":kieDisabled?"يلزم تفعيل KIE_VIDEO_ENABLED":"محرك الفيديو غير مهيأ";
       const heroCopy=document.querySelector(".ref-hero-copy > p"); if(heroCopy&&configured)heroCopy.textContent=t.sub;
       status.dataset.state=configured?"ready":"needs-key";
       status.title=configured?"Video generation is enabled on the server.":"Video generation has not been enabled on the server.";
