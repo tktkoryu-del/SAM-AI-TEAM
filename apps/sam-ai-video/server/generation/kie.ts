@@ -26,7 +26,9 @@ async function kieRequest(path: string, init: RequestInit = {}): Promise<Record<
   } catch (error) {
     const err = error instanceof Error ? error as Error & { cause?: unknown } : null;
     const cause = err?.cause && typeof err.cause === "object" ? err.cause as { code?: unknown; name?: unknown; message?: unknown } : null;
-    const safeMessage = (value: unknown) => typeof value === "string"\n      ? value.replace(/[\\r\\n]/g, " ").slice(0, 180)\n      : undefined;
+    const safeMessage = (value: unknown) => typeof value === "string"
+      ? value.replace(/[\r\n]/g, " ").slice(0, 180)
+      : undefined;
     // Log only sanitized transport diagnostics; never log request headers, body, or API key.
     console.error("[KIE] transport failure", {
       errorName: err?.name || "UnknownError",
