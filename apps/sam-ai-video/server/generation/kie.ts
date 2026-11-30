@@ -14,10 +14,10 @@ async function kieRequest(path: string, init: RequestInit = {}): Promise<Record<
   // Validate configuration before entering the network-error handler so local
   // header/configuration faults are not mislabeled as upstream outages.
   const key = apiKey();
-  if (!/^[\\x21-\\x7e]+$/.test(key) || /\\s/.test(key)) {
+  if (!/^[\x21-\x7e]+$/.test(key) || /\s/.test(key)) {
     throw new Error("KIE_API_KEY_INVALID_FORMAT");
   }
-  const endpoint = new URL(path, API_BASE + "/").toString();
+  const endpoint = API_BASE + path;
   let response: Response;
   const startedAt = Date.now();
   try {
@@ -34,7 +34,7 @@ async function kieRequest(path: string, init: RequestInit = {}): Promise<Record<
     const err = error instanceof Error ? error as Error & { cause?: unknown } : null;
     const cause = err?.cause && typeof err.cause === "object" ? err.cause as { code?: unknown; name?: unknown; message?: unknown } : null;
     const safeMessage = (value: unknown) => typeof value === "string"
-      ? value.replace(/[\\r\\n\\x00-\\x1f]/g, " ").slice(0, 240)
+      ? value.replace(/[\r\n\x00-\x1f]/g, " ").slice(0, 240)
       : undefined;
     // Include the actual sanitized exception string: Node/Undici may expose
     // useful TypeError details without providing an Error.cause.
