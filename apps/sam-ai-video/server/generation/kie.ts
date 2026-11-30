@@ -2,54 +2,61 @@ const API_BASE = "https://api.kie.ai/api/v1/jobs";
 const MODEL = process.env.KIE_VIDEO_MODEL || "pixverse-v6/text-to-video";
 const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
 
-function apiKey(): string {
-  let value = process.env.KIE_API_KEY?.trim() || "";
-  if (!value) throw new Error("KIE_NOT_CONFIGURED");
-
-  // Accept a quoted dashboard value or a single optional Bearer prefix.
-  // Do not apply an assumed character whitelist: KIE keys are opaque secrets.
+function normalizeApiKey(raw: string | undefined): string {
+  let value = raw?.trim() || "";
+  if (!value) return "";
   if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
     value = value.slice(1, -1).trim();
   }
-  if (value.slice(0, 7).toLowerCase() === "bearer ") {
-    value = value.slice(7).trim();
-  }
-
-  // Remove only accidental ASCII control characters. Keep every printable
-  // character unchanged so valid keys containing punctuation are preserved.
-  value = Array.from(value)
-    .filter((character) => {
+  if (value.slice(0, 7).toLowerCase() === "bearer ") value = value.slice(7).trim();
+  return Array.from(value)
+    .filter(character => {
       const code = character.charCodeAt(0);
       return code >= 32 && code !== 127;
     })
     .join("")
     .replace(/^\uFEFF|\uFEFF$/g, "")
     .trim();
+}
 
-  if (!value) throw new Error("KIE_NOT_CONFIGURED");
-  return value;
+function apiKeys(): string[] {
+  // SAM_AI_VIDEO is a legacy KIE key name used by earlier deployments.
+  // Try it only as a fallback; never log or expose either secret.
+  const candidates = [normalizeApiKey(process.env.KIE_API_KEY), normalizeApiKey(process.env.SAM_AI_VIDEO)];
+  const unique = [...new Set(candidates.filter(Boolean))];
+  if (!unique.length) throw new Error("KIE_NOT_CONFIGURED");
+  return unique;
+}
+
+async function fetchWithKieKey(url: string | URL, init: RequestInit, keys = apiKeys()): Promise<Response> {
+  let response: Response | undefined;
+  for (let index = 0; index < keys.length; index++) {
+    response = await fetch(url, {
+      ...init,
+      headers: { ...(init.headers || {}), Authorization: "Bearer " + keys[index] },
+    });
+    if (response.status !== 401 || index === keys.length - 1) return response;
+  }
+  if (!response) throw new Error("KIE_NOT_CONFIGURED");
+  return response;
 }
 
 async function kieRequest(path: string, init: RequestInit = {}): Promise<Record<string, unknown>> {
   // Validate configuration before entering the network-error handler so local
   // header/configuration faults are not mislabeled as upstream outages.
-  const key = apiKey();
-  if (/[\u0000-\u001f\u007f]/.test(key)) {
-    throw new Error("KIE_API_KEY_INVALID_FORMAT");
-  }
+  const keys = apiKeys();
   const endpoint = API_BASE + path;
   let response: Response;
   const startedAt = Date.now();
   try {
-    response = await fetch(endpoint, {
+    response = await fetchWithKieKey(endpoint, {
       ...init,
       headers: {
-        Authorization: "Bearer " + key,
         ...(init.body ? { "Content-Type": "application/json" } : {}),
         ...(init.headers || {}),
       },
       signal: init.signal || AbortSignal.timeout(60_000),
-    });
+    }, keys);
   } catch (error) {
     const err = error instanceof Error ? error as Error & { cause?: unknown } : null;
     const cause = err?.cause && typeof err.cause === "object" ? err.cause as { code?: unknown; name?: unknown; message?: unknown } : null;
@@ -92,9 +99,9 @@ async function kieRequest(path: string, init: RequestInit = {}): Promise<Record<
 async function uploadKieReferenceImage(bytes: Buffer, mime: string): Promise<string> {
   if (!["image/jpeg", "image/png", "image/webp"].includes(mime)) throw new Error("reference_image_type_unsupported");
   if (!bytes.length || bytes.length > 8 * 1024 * 1024) throw new Error("reference_image_too_large");
-  const response = await fetch("https://kieai.redpandaai.co/api/file-base64-upload", {
+  const response = await fetchWithKieKey("https://kieai.redpandaai.co/api/file-base64-upload", {
     method: "POST",
-    headers: { Authorization: "Bearer " + apiKey(), "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       base64Data: "data:" + mime + ";base64," + bytes.toString("base64"),
       uploadPath: "images/sam-ai-video",
