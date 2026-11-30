@@ -10,6 +10,7 @@ function apiKey(): string {
 
 async function kieRequest(path: string, init: RequestInit = {}): Promise<Record<string, unknown>> {
   let response: Response;
+  const startedAt = Date.now();
   try {
     response = await fetch(API_BASE + path, {
       ...init,
@@ -18,10 +19,20 @@ async function kieRequest(path: string, init: RequestInit = {}): Promise<Record<
         ...(init.body ? { "Content-Type": "application/json" } : {}),
         ...(init.headers || {}),
       },
-      signal: init.signal || AbortSignal.timeout(30_000),
+      signal: init.signal || AbortSignal.timeout(60_000),
     });
-  } catch {
-    throw new Error("KIE_TEMPORARY_UNAVAILABLE");
+  } catch (error) {
+    const err = error instanceof Error ? error as Error & { cause?: unknown } : null;
+    const cause = err?.cause && typeof err.cause === "object" ? err.cause as { code?: unknown; name?: unknown } : null;
+    // Log transport diagnostics only; never log request headers, body, or API key.
+    console.error("[KIE] transport failure", {
+      errorName: err?.name || "UnknownError",
+      causeCode: typeof cause?.code === "string" ? cause.code : undefined,
+      causeName: typeof cause?.name === "string" ? cause.name : undefined,
+      elapsedMs: Date.now() - startedAt,
+      endpoint: path.split("?")[0],
+    });
+    throw new Error(err?.name === "TimeoutError" || err?.name === "AbortError" ? "KIE_TIMEOUT" : "KIE_TEMPORARY_UNAVAILABLE");
   }
   if (!response.ok) {
     if (response.status === 401 || response.status === 403) throw new Error("KIE_AUTH_FAILED");
