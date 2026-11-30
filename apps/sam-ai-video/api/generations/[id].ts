@@ -18,6 +18,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
   const pool=getPool();
   const result=await pool.query("SELECT id,status,provider,provider_task_id,output_asset_id,failure_code FROM generation_jobs WHERE id=$1 AND user_id=$2",[id,user.id]);
   const job=result.rows[0];if(!job)return res.status(404).json({error:"job_not_found"});
+  let providerProgress:number|null=null;
   if(job.status==="running"&&job.provider_task_id){
    try{
     let task:{status:"queued"|"running"|"succeeded"|"failed";progress:number|null;videoUrl?:string;inlineData?:string;error?:string};
@@ -30,6 +31,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
     else if(job.provider==="kie")task=await pollKieVideo(String(job.provider_task_id));
     else if(job.provider==="heygen")task=await pollHeygenVideo(String(job.provider_task_id));
     else throw new Error("unknown_video_provider");
+    providerProgress=task.progress;
     console.info("[GENERATION] provider poll result",{jobId:id,provider:job.provider,status:task.status,progress:task.progress});
     if(task.status==="failed")await pool.query("UPDATE generation_jobs SET status='failed',failure_code=$1,completed_at=now() WHERE id=$2 AND user_id=$3 AND status='running'",[task.error||"provider_generation_failed",id,user.id]);
     else if(task.status==="succeeded"&&!task.videoUrl&&!task.inlineData)await pool.query("UPDATE generation_jobs SET status='failed',failure_code='provider_output_missing',completed_at=now() WHERE id=$1 AND user_id=$2 AND status='running'",[id,user.id]);
@@ -55,6 +57,6 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
   }
   const latest=await pool.query("SELECT id,prompt,duration_seconds,aspect_ratio,status,failure_code,output_asset_id,created_at,completed_at FROM generation_jobs WHERE id=$1 AND user_id=$2",[id,user.id]);
   const current=latest.rows[0];
-  return res.status(200).json({job:current,progress:current.status==="succeeded"?100:null,downloadUrl:current.output_asset_id?"/api/assets/download?id="+encodeURIComponent(current.output_asset_id):null,creditsCharged:0});
+  return res.status(200).json({job:current,progress:current.status==="succeeded"?100:providerProgress,downloadUrl:current.output_asset_id?"/api/assets/download?id="+encodeURIComponent(current.output_asset_id):null,creditsCharged:0});
  }catch(error){const code=error instanceof Error?error.message:"internal_error";return res.status(code==="DATABASE_NOT_CONFIGURED"?503:500).json({error:code==="DATABASE_NOT_CONFIGURED"?"database_not_configured":"internal_error"});}
 }
