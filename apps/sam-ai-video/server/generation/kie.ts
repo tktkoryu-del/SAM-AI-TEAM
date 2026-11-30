@@ -35,7 +35,12 @@ async function fetchWithKieKey(url: string | URL, init: RequestInit, keys = apiK
       ...init,
       headers: { ...(init.headers || {}), Authorization: "Bearer " + keys[index] },
     });
-    if (response.status !== 401 || index === keys.length - 1) return response;
+    let unauthorized = response.status === 401;
+    if (!unauthorized && response.ok) {
+      const body = await response.clone().json().catch(() => null) as Record<string, unknown> | null;
+      unauthorized = Number(body?.code) === 401;
+    }
+    if (!unauthorized || index === keys.length - 1) return response;
   }
   if (!response) throw new Error("KIE_NOT_CONFIGURED");
   return response;
