@@ -214,7 +214,8 @@
         const current=await window.SAMAuth.api("/api/generations/"+encodeURIComponent(jobId),token);
         if(current.job?.status==="succeeded"){completed=current;break;}
         if(current.job?.status==="failed"||current.job?.status==="cancelled")throw new Error(current.job?.failure_code||"generation_failed");
-        showGenerationMessage((language==="ar"?"حالة إنشاء الفيديو: ":"Video generation status: ")+(current.job?.status||"running"));
+        const progress=typeof current.progress==="number"?" · "+current.progress+"%":"";
+        showGenerationMessage((language==="ar"?"حالة إنشاء الفيديو: ":language==="tr"?"Video oluşturma durumu: ":"Video generation status: ")+(current.job?.status||"running")+progress);
       }
       if(!completed)throw new Error("generation_timeout");
       if(!completed.downloadUrl)throw new Error("generated_file_missing");
