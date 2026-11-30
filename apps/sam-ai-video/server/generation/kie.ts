@@ -77,6 +77,34 @@ async function kieRequest(path: string, init: RequestInit = {}): Promise<Record<
   return body;
 }
 
+async function uploadKieReferenceImage(bytes: Buffer, mime: string): Promise<string> {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(mime)) throw new Error("reference_image_type_unsupported");
+  if (!bytes.length || bytes.length > 8 * 1024 * 1024) throw new Error("reference_image_too_large");
+  const response = await fetch("https://kieai.redpandaai.co/api/file-base64-upload", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + apiKey(), "Content-Type": "application/json" },
+    body: JSON.stringify({
+      base64Data: "data:" + mime + ";base64," + bytes.toString("base64"),
+      uploadPath: "images/sam-ai-video",
+      fileName: "reference-" + Date.now() + (mime === "image/png" ? ".png" : mime === "image/webp" ? ".webp" : ".jpg"),
+    }),
+    signal: AbortSignal.timeout(60_000),
+  });
+  if (!response.ok) throw new Error(response.status === 401 ? "KIE_AUTH_FAILED" : "KIE_IMAGE_UPLOAD_FAILED");
+  const body = await response.json() as Record<string, unknown>;
+  if (Number(body.code) !== 200) {
+    const code = Number(body.code);
+    if (code === 401) throw new Error("KIE_AUTH_FAILED");
+    throw new Error("KIE_IMAGE_UPLOAD_FAILED");
+  }
+  const data = body.data && typeof body.data === "object" ? body.data as Record<string, unknown> : {};
+  const imageUrl = typeof data.downloadUrl === "string" ? data.downloadUrl : "";
+  let parsed: URL;
+  try { parsed = new URL(imageUrl); } catch { throw new Error("KIE_IMAGE_UPLOAD_FAILED"); }
+  if (parsed.protocol !== "https:" || parsed.hostname !== "tempfile.redpandaai.co") throw new Error("KIE_IMAGE_UPLOAD_FAILED");
+  return parsed.toString();
+}
+
 export interface KieVideoTask {
   status: "queued" | "running" | "succeeded" | "failed";
   progress: number | null;
@@ -97,19 +125,23 @@ export async function submitKieVideo(input: {
   prompt: string;
   duration: number;
   aspectRatio: string;
+  referenceImage?: { bytes: Buffer; mime: string };
 }): Promise<string> {
   if (process.env.KIE_VIDEO_ENABLED !== "true") throw new Error("KIE_VIDEO_DISABLED");
   if (![5, 8, 10].includes(input.duration)) throw new Error("duration_not_supported");
   if (!["16:9", "9:16", "1:1"].includes(input.aspectRatio)) throw new Error("aspect_ratio_not_supported");
+  const imageUrl = input.referenceImage
+    ? await uploadKieReferenceImage(input.referenceImage.bytes, input.referenceImage.mime)
+    : undefined;
   const body = await kieRequest("/createTask", {
     method: "POST",
     body: JSON.stringify({
-      model: MODEL,
+      model: imageUrl ? "pixverse-v6/image-to-video" : MODEL,
       input: {
         prompt: input.prompt,
+        ...(imageUrl ? { image_urls: [imageUrl] } : { aspect_ratio: input.aspectRatio }),
         duration: input.duration,
         quality: process.env.KIE_VIDEO_QUALITY || "720p",
-        aspect_ratio: input.aspectRatio,
         generate_audio_switch: false,
         generate_multi_clip_switch: false,
       },
