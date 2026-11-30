@@ -10,11 +10,11 @@ function apiKey(): string {
   if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
     value = value.slice(1, -1).trim();
   }
-  value = value.replace(/^Bearer\s+/i, "").trim();
-  // Reject only HTTP header control characters; do not guess the provider's token alphabet.
-  if (/[\u0000-\u001f\u007f]/.test(value)) {
-    throw new Error("KIE_API_KEY_INVALID_FORMAT");
-  }
+  value = value.replace(/^Bearer\\s+/i, "").trim();
+  // Normalize line breaks/control whitespace accidentally included when a
+  // dashboard secret is copied. Never log the secret or assume its alphabet.
+  value = value.replace(/[\\u0000-\\u001f\\u007f]/g, "").trim();
+  if (!value) throw new Error("KIE_NOT_CONFIGURED");
   return value;
 }
 
