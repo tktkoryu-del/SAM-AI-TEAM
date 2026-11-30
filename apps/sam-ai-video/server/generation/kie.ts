@@ -3,10 +3,18 @@ const MODEL = process.env.KIE_VIDEO_MODEL || "pixverse-v6/text-to-video";
 const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
 
 function apiKey(): string {
-  const value = process.env.KIE_API_KEY?.trim();
+  let value = process.env.KIE_API_KEY?.trim() || "";
   if (!value) throw new Error("KIE_NOT_CONFIGURED");
-  // Reject header-breaking characters before fetch; never expose the secret in logs.
-  if (/[\r\n\x00-\x1f\x7f]/.test(value)) throw new Error("KIE_API_KEY_INVALID_FORMAT");
+  // Accept common dashboard copy formats (quoted value or an already-prefixed
+  // Bearer token), while ensuring the Authorization header contains one scheme.
+  if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+    value = value.slice(1, -1).trim();
+  }
+  value = value.replace(/^Bearer\\s+/i, "").trim();
+  // Reject header-breaking / non-ASCII characters before fetch; never log the secret.
+  if (!/^[\\x21-\\x7e]+$/.test(value) || /\\s/.test(value)) {
+    throw new Error("KIE_API_KEY_INVALID_FORMAT");
+  }
   return value;
 }
 
