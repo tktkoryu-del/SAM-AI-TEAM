@@ -11,7 +11,7 @@ export async function submitAgnesVideo(input:{prompt:string;duration:number;aspe
  const model=process.env.AGNES_VIDEO_MODEL||MODEL;
  if(model!=="agnes-video-2.5-flash"&&!videoGenerationApproved())throw new Error("VIDEO_GENERATION_REQUIRES_FINAL_APPROVAL");
  if(input.duration<4||input.duration>12)throw new Error("duration_not_supported");
- const response=await fetch(BASE+"/v1/videos",{method:"POST",headers:headers(),body:JSON.stringify({model,prompt:input.prompt,mode:input.firstFrameUrl?"keyframe":"text",...(input.firstFrameUrl?{first_frame:input.firstFrameUrl}:{}),seconds:String(input.duration),size:"720P",aspect_ratio:input.aspectRatio}),signal:AbortSignal.timeout(30_000)});
+ const response=await fetch(BASE+"/v1/videos",{method:"POST",headers:headers(),body:JSON.stringify({model,prompt:input.prompt,mode:input.firstFrameUrl?"keyframe":"text",...(input.firstFrameUrl?{first_frame:input.firstFrameUrl}:{}),seconds:String(input.duration),size:"720P",aspect_ratio:input.aspectRatio,n:1}),signal:AbortSignal.timeout(30_000)});
  if(!response.ok){if(response.status===429)throw new Error("provider_rate_limited");if(response.status===503)throw new Error("provider_queue_full");throw new Error("provider_submit_failed");}
  const body=await response.json() as Record<string,unknown>;
  const id=typeof body.video_id==="string"?body.video_id:typeof body.task_id==="string"?body.task_id:typeof body.id==="string"?body.id:"";
