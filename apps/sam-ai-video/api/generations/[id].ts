@@ -7,6 +7,7 @@ import { downloadFalVideo,pollFalVideo,type FalTaskRef } from "../../server/gene
 import { downloadGoogleVideo,pollGoogleVideo } from "../../server/generation/google";
 import { downloadKieVideo, pollKieVideo } from "../../server/generation/kie";
 import { downloadHeygenVideo, pollHeygenVideo } from "../../server/generation/heygen";
+import { downloadReplicateVideo,pollReplicateVideo } from "../../server/generation/replicate";
 export default async function handler(req:VercelRequest,res:VercelResponse){
  res.setHeader("Cache-Control","no-store");
  if(req.method!=="GET"){res.setHeader("Allow","GET");return res.status(405).json({error:"method_not_allowed"});}
@@ -30,13 +31,14 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
     } else if(job.provider==="google")task=await pollGoogleVideo(String(job.provider_task_id));
     else if(job.provider==="kie")task=await pollKieVideo(String(job.provider_task_id));
     else if(job.provider==="heygen")task=await pollHeygenVideo(String(job.provider_task_id));
+    else if(job.provider==="replicate")task=await pollReplicateVideo(String(job.provider_task_id));
     else throw new Error("unknown_video_provider");
     providerProgress=task.progress;
     console.info("[GENERATION] provider poll result",{jobId:id,provider:job.provider,status:task.status,progress:task.progress});
     if(task.status==="failed")await pool.query("UPDATE generation_jobs SET status='failed',failure_code=$1,completed_at=now() WHERE id=$2 AND user_id=$3 AND status='running'",[task.error||"provider_generation_failed",id,user.id]);
     else if(task.status==="succeeded"&&!task.videoUrl&&!task.inlineData)await pool.query("UPDATE generation_jobs SET status='failed',failure_code='provider_output_missing',completed_at=now() WHERE id=$1 AND user_id=$2 AND status='running'",[id,user.id]);
     else if(task.status==="succeeded"&&(task.videoUrl||task.inlineData)){
-     const output=job.provider==="google"?await downloadGoogleVideo(String(task.inlineData)):job.provider==="fal"?await downloadFalVideo(String(task.videoUrl)):job.provider==="kie"?await downloadKieVideo(String(task.videoUrl)):job.provider==="heygen"?await downloadHeygenVideo(String(task.videoUrl)):await downloadAgnesVideo(String(task.videoUrl));
+     const output=job.provider==="google"?await downloadGoogleVideo(String(task.inlineData)):job.provider==="fal"?await downloadFalVideo(String(task.videoUrl)):job.provider==="kie"?await downloadKieVideo(String(task.videoUrl)):job.provider==="heygen"?await downloadHeygenVideo(String(task.videoUrl)):job.provider==="replicate"?await downloadReplicateVideo(String(task.videoUrl)):await downloadAgnesVideo(String(task.videoUrl));
      const assetId=randomUUID(),sha=createHash("sha256").update(output.bytes).digest("hex");
      await withTransaction(async client=>{
       // Serialize finalization per job: parallel poll requests must not create duplicate assets.
@@ -52,7 +54,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
    }catch(error){
     const code=error instanceof Error?error.message:"provider_poll_failed";
     console.error("[GENERATION] provider poll failed",{jobId:id,provider:job.provider,code});
-    if(!["provider_rate_limited","provider_poll_failed","provider_temporary_unavailable","KIE_RATE_LIMITED","KIE_TIMEOUT","KIE_TEMPORARY_UNAVAILABLE"].includes(code))await pool.query("UPDATE generation_jobs SET status='failed',failure_code=$1,completed_at=now() WHERE id=$2 AND user_id=$3 AND status='running'",[code,id,user.id]);
+    if(!["provider_rate_limited","provider_poll_failed","provider_temporary_unavailable","KIE_RATE_LIMITED","KIE_TIMEOUT","KIE_TEMPORARY_UNAVAILABLE","REPLICATE_RATE_LIMITED","REPLICATE_POLL_FAILED"].includes(code))await pool.query("UPDATE generation_jobs SET status='failed',failure_code=$1,completed_at=now() WHERE id=$2 AND user_id=$3 AND status='running'",[code,id,user.id]);
    }
   }
   const latest=await pool.query("SELECT id,prompt,duration_seconds,aspect_ratio,status,failure_code,output_asset_id,created_at,completed_at FROM generation_jobs WHERE id=$1 AND user_id=$2",[id,user.id]);
