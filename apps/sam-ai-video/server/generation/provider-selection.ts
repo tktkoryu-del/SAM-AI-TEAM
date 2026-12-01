@@ -1,6 +1,6 @@
 import { checkKieCredentials } from "./kie";
 
-export type VideoProviderName = "agnes" | "fal" | "google" | "kie" | "heygen";
+export type VideoProviderName = "agnes" | "fal" | "google" | "kie" | "heygen" | "replicate";
 
 export async function selectVideoProvider(): Promise<VideoProviderName> {
   const requested = (process.env.VIDEO_PROVIDER || "agnes") as VideoProviderName;
