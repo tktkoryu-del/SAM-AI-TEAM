@@ -59,14 +59,17 @@
       const response=await fetch("/api/config",{cache:"no-store"});
       if(!response.ok)throw new Error("config_unavailable");
       const config=await response.json(); const t=copy[language]||copy.ar;
+      const replicateSelected=config.videoProvider==="replicate";
+      const replicateMissing=replicateSelected&&config.replicateConfigured!==true;
+      const replicateDisabled=replicateSelected&&config.replicateConfigured===true&&config.replicateEnabled!==true;
       const kieSelected=config.videoProvider==="kie";
       const kieAuthRejected=kieSelected && config.kieConfigured===true && config.kieEnabled===true && config.kieAuthVerified===false;
       const freeFallback=["kie_auth_failed_using_free_agnes","kie_disabled_using_free_agnes"].includes(config.videoProviderFallbackReason);
       const configured=config.videoProviderConfigured===true && !kieAuthRejected;
       const kieMissing=kieSelected && config.kieConfigured!==true;
       const kieDisabled=kieSelected && config.kieConfigured===true && config.kieEnabled!==true;
-      status.textContent=configured?(freeFallback?"تم التحويل تلقائياً إلى محرك Agnes المجاني بعد رفض KIE.":t.providerReady):kieAuthRejected?"مفتاح KIE مرفوض من المزوّد — لم يتم إرسال طلب فيديو":kieMissing?"KIE: المفتاح غير موجود في إعدادات Render (KIE_API_KEY)":kieDisabled?"مفتاح KIE موجود لكن التشغيل متوقف (KIE_VIDEO_ENABLED)":"محرك الفيديو غير مهيأ";
-      const providerMode=$( "videoProviderMode"); if(providerMode)providerMode.textContent=configured?(String(config.videoProvider||"").toUpperCase()+" / "+(config.videoProviderModel||"جاهز")+(freeFallback?" · مجاني":"")):kieAuthRejected?"تحقق KIE غير ناجح":kieMissing?"ينقص مفتاح KIE في Render":kieDisabled?"يلزم تفعيل KIE_VIDEO_ENABLED":"محرك الفيديو غير مهيأ";
+      status.textContent=configured?(freeFallback?"تم التحويل تلقائياً إلى محرك Agnes المجاني بعد رفض KIE.":t.providerReady):replicateMissing?"مفتاح Replicate غير موجود في Render (REPLICATE_API_TOKEN)":replicateDisabled?"مفتاح Replicate موجود لكن التشغيل متوقف حتى اعتماد التكلفة":kieAuthRejected?"مفتاح KIE مرفوض من المزوّد — لم يتم إرسال طلب فيديو":kieMissing?"KIE: المفتاح غير موجود في إعدادات Render (KIE_API_KEY)":kieDisabled?"مفتاح KIE موجود لكن التشغيل متوقف (KIE_VIDEO_ENABLED)":"محرك الفيديو غير مهيأ";
+      const providerMode=$( "videoProviderMode"); if(providerMode)providerMode.textContent=configured?(String(config.videoProvider||"").toUpperCase()+" / "+(config.videoProviderModel||"جاهز")+(freeFallback?" · مجاني":"")):replicateMissing?"ينقص مفتاح Replicate في Render":replicateDisabled?"التوليد متوقف بانتظار الموافقة على التكلفة":kieAuthRejected?"تحقق KIE غير ناجح":kieMissing?"ينقص مفتاح KIE في Render":kieDisabled?"يلزم تفعيل KIE_VIDEO_ENABLED":"محرك الفيديو غير مهيأ";
       const heroCopy=document.querySelector(".ref-hero-copy > p"); if(heroCopy&&configured)heroCopy.textContent=t.sub;
       status.dataset.state=configured?"ready":"needs-key";
       status.title=configured?"Video generation is enabled on the server.":"Video generation has not been enabled on the server.";
@@ -249,6 +252,11 @@
       const messages={
         generation_provider_not_configured:"محرك الفيديو غير مفعّل على الخادم.",
         provider_queue_full:"طابور محرك Agnes ممتلئ حالياً. لم يُقبل طلب الفيديو ولم يُخصم رصيد. انتظر قليلاً ثم أعد المحاولة مرة واحدة.",
+        REPLICATE_NOT_CONFIGURED:"مفتاح Replicate غير موجود في إعدادات Render. لم يتم إرسال الطلب أو خصم أي مبلغ.",
+        REPLICATE_VIDEO_REQUIRES_FINAL_APPROVAL:"محرك Replicate مربوط، لكن تشغيله مدفوع ولم تتم الموافقة على التكلفة. لم يتم إرسال الطلب أو خصم أي مبلغ.",
+        REPLICATE_AUTH_FAILED:"رفض Replicate المفتاح. تحقق من REPLICATE_API_TOKEN في Render؛ لم يتم إنشاء الفيديو.",
+        REPLICATE_BILLING_REQUIRED:"Replicate يطلب إعداد الفوترة أو الرصيد. لم يتم إنشاء الفيديو.",
+        REPLICATE_RATE_LIMITED:"Replicate يفرض حداً مؤقتاً للطلبات. انتظر ثم أعد المحاولة.",
         provider_rate_limited:"وصل المحرك إلى حد الطلبات المؤقت. انتظر دقيقة ثم أعد المحاولة.",
         provider_submit_failed:"تعذر على محرك الفيديو قبول الطلب حالياً. لم يتم إنشاء فيديو؛ حاول لاحقاً.",
         provider_auth_failed:"مفتاح مزوّد الفيديو غير صالح أو غير مخوّل.",
