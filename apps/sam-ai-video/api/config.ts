@@ -5,6 +5,7 @@ import { falMediaApproved, videoGenerationApproved } from "../server/generation/
 import { heygenVideoReadiness } from "../server/generation/heygen";
 import { AGNES_MODEL } from "../server/generation/agnes";
 import { selectVideoProvider } from "../server/generation/provider-selection";
+import { replicateVideoReadiness } from "../server/generation/replicate";
 
 export default async function handler(_req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store");
@@ -23,10 +24,12 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
   // Read-only credit endpoint check: verifies credentials without creating a paid task.
   const kieAuthVerified = kie.configured && kie.enabled ? await checkKieCredentials() : false;
   const heygen = heygenVideoReadiness();
+  const replicate = replicateVideoReadiness();
   const googleReady = selectedProvider === "google" && google.enabled;
   const kieReady = selectedProvider === "kie" && kie.configured && kie.enabled && kieAuthVerified;
   const agnesFreeReady = agnesConfigured && AGNES_MODEL === "agnes-video-2.5-flash";
-  const videoReady = agnesFreeReady || ((agnesConfigured || falVideoConfigured) && videoGenerationApproved()) || googleReady || kieReady || heygen.enabled;
+  const replicateReady = selectedProvider === "replicate" && replicate.configured && replicate.enabled;
+  const videoReady = replicateReady || agnesFreeReady || ((agnesConfigured || falVideoConfigured) && videoGenerationApproved()) || googleReady || kieReady || heygen.enabled;
   return res.status(200).json({
     authConfigured: localAuth || Boolean(url && anonKey),
     authMode: localAuth ? "local" : "supabase",
@@ -43,6 +46,9 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
     kieAuthVerified,
     heygenConfigured: heygen.configured,
     heygenEnabled: heygen.enabled,
+    replicateConfigured: replicate.configured,
+    replicateEnabled: replicate.enabled,
+    replicateModel: replicate.model,
     mediaProviderConfigured: falMediaReady,
     mediaProviderCredentialsConfigured: falConfigured,
     paymentsConfigured: false,
