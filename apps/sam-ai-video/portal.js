@@ -17,6 +17,50 @@ else if(page==="dashboard") body+='<p id="accountStatus" class="portal-note">ج�
 else body+='<div class="portal-grid">'+d.cards.map(x=>card(x[0],x[1])).join("")+'</div>';
 body+='<div class="portal-note">'+d.note+'</div><div class="portal-actions"><a class="primary" href="./index.html#studio">افتح الاستوديو</a><a href="./about.html">عن SAM AI TEAM</a></div>';
 root.innerHTML=body;
+
+if(page==="tools"){
+ const integrations=document.createElement("section");
+ integrations.className="portal-integrations";
+ integrations.setAttribute("aria-labelledby","externalStudiosTitle");
+ integrations.innerHTML=`
+  <div class="portal-kicker">CONNECTED CREATIVE STUDIOS</div>
+  <h2 id="externalStudiosTitle">استوديوهات خارجية مرتبطة بـ SAM</h2>
+  <p class="portal-lead">افتح الخدمات من داخل SAM. لن نرسل نصوصك أو صورك أو ننشئ فيديو أو نخصم أي رصيد تلقائياً.</p>
+  <div class="portal-grid">
+   <article class="portal-card">
+    <h3>VidoGrid AI</h3>
+    <p>إنشاء فيديو وصور وصوت عبر نماذج متعددة. يتوفر REST API رسمي؛ الربط الآلي داخل SAM يحتاج مفتاح API خاصاً بحسابك ورصيداً لدى VidoGrid.</p>
+    <div class="portal-actions">
+     <a class="primary" href="https://vidogrid.ai/app" target="_blank" rel="noopener noreferrer">افتح استوديو VidoGrid ↗</a>
+     <a href="https://docs.vidogrid.ai/" target="_blank" rel="noopener noreferrer">توثيق API</a>
+     <a href="https://vidogrid.ai/profile/integration/api-keys" target="_blank" rel="noopener noreferrer">إعداد مفتاح API</a>
+    </div>
+    <small>حالة الربط: فتح مباشر جاهز · API داخل SAM ينتظر المفتاح</small>
+   </article>
+   <article class="portal-card">
+    <h3>Rawy</h3>
+    <p>تحويل الفكرة أو الصور إلى فيلم أو إعلان كرتوني باللهجة العربية. افتح صانع الحلقات وأكمل العمل بحسابك لدى Rawy.</p>
+    <div class="portal-actions">
+     <a class="primary" href="https://rawy.app/#maker" target="_blank" rel="noopener noreferrer">افتح صانع Rawy ↗</a>
+     <a href="https://rawy.app/#pricing" target="_blank" rel="noopener noreferrer">الأسعار</a>
+    </div>
+    <small>حالة الربط: انتقال مباشر · لم أعثر على API عام موثق</small>
+   </article>
+   <article class="portal-card">
+    <h3>Kidzi</h3>
+    <p>إنتاج قصص كرتونية للأطفال بالعربية أو الإنجليزية، مع اختيار الشخصية والعالم والمدة. اختر 60 ثانية أو 3 دقائق داخل Kidzi.</p>
+    <div class="portal-actions">
+     <a class="primary" href="https://kidzi.app/create" target="_blank" rel="noopener noreferrer">افتح استوديو Kidzi ↗</a>
+     <a href="https://kidzi.app/create?len=60" target="_blank" rel="noopener noreferrer">فيلم 60 ثانية</a>
+     <a href="https://kidzi.app/create?len=180" target="_blank" rel="noopener noreferrer">حلقة 3 دقائق</a>
+    </div>
+    <small>حالة الربط: انتقال مباشر · لم أعثر على API عام موثق</small>
+   </article>
+  </div>
+  <p class="portal-note">ملاحظة: هذه وصلات تشغيل إلى حساباتك الخارجية وليست تسجيل دخول موحداً. الأسعار أو الرصيد لدى كل خدمة منفصلان عن SAM، ولن يتم شراء أي شيء من هنا.</p>
+ `;
+ root.querySelector(".portal-note")?.insertAdjacentElement("beforebegin",integrations);
+}
 const socialDock=document.createElement("nav");
 socialDock.className="social-dock";
 socialDock.setAttribute("aria-label","تابع SAM AI TEAM على منصات التواصل");
