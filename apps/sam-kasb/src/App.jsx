@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { auth } from "./auth";
-import { ensureAccount, loadDashboard, markNotificationRead, startTask, updateCountry } from "./data";
+import { ensureAccount, loadDashboard, markNotificationRead, requestRedemption, startTask, updateCountry } from "./data";
 
 const dictionaries = {
   ar: {
@@ -20,7 +20,8 @@ const dictionaries = {
     err: "تعذر إتمام العملية. تحقق من البيانات ثم أعد المحاولة.", updated: "تم حفظ البلد.", countryPlaceholder: "اختر البلد",
     SY: "سوريا", TR: "تركيا", DE: "ألمانيا", AT: "النمسا", GB: "بريطانيا", US: "الولايات المتحدة",
     taskReward: "المكافأة", noCountry: "اختر بلدك لعرض المهام والمكافآت المؤهلة.",
-    redemptionNotice: "طلبات السحب غير مفعّلة بعد. لن نخصم نقاطاً أو نعرض وسيلة دفع غير جاهزة.",
+    redemptionNotice: "طلب المكافأة يخصم نقاطها عند إرساله ويدخل المراجعة؛ هذا لا يعني أن الدفع تم. لا توجد جهة صرف مفعّلة حالياً.",
+    redeem: "اطلب المكافأة", redemptionSent: "تم تسجيل طلب المكافأة وإحالته للمراجعة.", redemptionHistory: "طلباتي السابقة", noRedemptions: "لا توجد طلبات مكافآت بعد.", insufficient: "نقاطك غير كافية لهذه المكافأة.",
     cashUnavailable: "قيمة الرصيد النقدي صفر حتى وصول مكافآت موثقة."
   },
   tr: {
@@ -39,7 +40,8 @@ const dictionaries = {
     err: "İşlem tamamlanamadı. Bilgileri kontrol edip tekrar deneyin.", updated: "Ülke kaydedildi.",
     countryPlaceholder: "Ülke seçin", SY: "Suriye", TR: "Türkiye", DE: "Almanya", AT: "Avusturya",
     GB: "Birleşik Krallık", US: "ABD", taskReward: "Ödül", noCountry: "Uygun görevleri görmek için ülkenizi seçin.",
-    redemptionNotice: "Para çekme henüz etkin değil. Hazır olmayan ödeme seçenekleri göstermiyoruz.",
+    redemptionNotice: "Ödül isteğinde puanlar talep sırasında düşülür ve incelemeye alınır; bu, ödemenin yapıldığı anlamına gelmez. Şu anda etkin bir ödeme sağlayıcısı yok.",
+    redeem: "Ödül iste", redemptionSent: "Ödül isteği incelemeye kaydedildi.", redemptionHistory: "Önceki isteklerim", noRedemptions: "Henüz ödül isteği yok.", insufficient: "Bu ödül için yeterli puanınız yok.",
     cashUnavailable: "Doğrulanmış ödül yok; nakit bakiye sıfır."
   },
   en: {
@@ -61,7 +63,8 @@ const dictionaries = {
     updated: "Country saved.", countryPlaceholder: "Choose a country", SY: "Syria", TR: "Türkiye",
     DE: "Germany", AT: "Austria", GB: "United Kingdom", US: "United States",
     taskReward: "Reward", noCountry: "Choose your country to see eligible tasks and rewards.",
-    redemptionNotice: "Withdrawals are not enabled yet. We will not deduct points or show unavailable payment methods.",
+    redemptionNotice: "Submitting a reward request deducts its points and sends it for review; this does not mean payment has been made. No payout provider is active yet.",
+    redeem: "Request reward", redemptionSent: "Reward request submitted for review.", redemptionHistory: "Previous requests", noRedemptions: "No reward requests yet.", insufficient: "You do not have enough points for this reward.",
     cashUnavailable: "Cash balance is zero until verified rewards are received."
   }
 };
@@ -195,6 +198,22 @@ export default function App() {
     } finally { setBusy(false); }
   }
 
+  async function redeemReward(reward) {
+    setBusy(true);
+    setMessage("");
+    try {
+      await requestRedemption(reward.id);
+      setData(await loadDashboard(user.id, profile?.country_code));
+      setMessage(t.redemptionSent);
+    } catch (error) {
+      const msg = String(error?.message || "");
+      if (/insufficient points/i.test(msg)) setMessage(t.insufficient);
+      else setMessage(errorText(error, t));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function readNotification(notification) {
     if (notification.read_at) return;
     try {
@@ -277,7 +296,10 @@ export default function App() {
 
             {view === "wallet" && <><Stats data={data} t={t}/><section className="section"><div className="section-title"><h2>{t.history}</h2></div><div className="list-card">{(data?.transactions || []).length ? data.transactions.map((tx) => <div className="list-row" key={tx.id}><div><strong>{tx.description || tx.kind}</strong><small>{new Date(tx.created_at).toLocaleString()}</small></div><div className="delta">{Number(tx.points_delta || 0) !== 0 ? <span>{Number(tx.points_delta) > 0 ? "+" : ""}{tx.points_delta} {t.points}</span> : null}{Number(tx.cash_delta_minor || 0) !== 0 ? <small className="delta-cash">{Number(tx.cash_delta_minor) > 0 ? "+" : ""}{money(tx.cash_delta_minor, tx.currency)}</small> : null}</div></div>) : <Empty text={t.noTransactions}/>}</div><p className="muted-note">{t.redemptionNotice}</p></section></>}
 
-            {view === "rewards" && <section className="section"><div className="section-title"><h2>{t.rewards}</h2></div><div className="grid-cards">{(data?.rewards || []).map((r) => <article className="reward-card" key={r.id}><span className="reward-icon">✧</span><h3>{r.title}</h3><p>{r.cost_points} {t.points}</p></article>)}</div>{!(data?.rewards || []).length && <Empty text={t.noRewards}/>}<p className="muted-note">{t.redemptionNotice}</p></section>}
+            {view === "rewards" && <section className="section"><div className="section-title"><h2>{t.rewards}</h2></div><div className="grid-cards">{(data?.rewards || []).map((r) => {
+              const enough = Number(data?.wallet?.points_balance || 0) >= Number(r.cost_points || 0);
+              return <article className="reward-card" key={r.id}><span className="reward-icon">✧</span><h3>{r.title}</h3><p>{r.cost_points} {t.points}</p><button className="button primary wide" disabled={busy || !enough} onClick={() => redeemReward(r)}>{enough ? t.redeem : t.insufficient}</button></article>;
+            })}</div>{!(data?.rewards || []).length && <Empty text={t.noRewards}/>}<p className="muted-note">{t.redemptionNotice}</p><div className="section-title sub-title"><h2>{t.redemptionHistory}</h2></div><div className="list-card">{(data?.redemptions || []).length ? data.redemptions.map((request) => <div className="list-row" key={request.id}><div><strong>{request.points_cost} {t.points}</strong><small>{new Date(request.created_at).toLocaleString()}</small></div><span className="status-tag">{request.status}</span></div>) : <Empty text={t.noRedemptions}/>}</div></section>}
 
             {view === "account" && <section className="section account-card"><div className="section-title"><h2>{t.account}</h2></div><div className="account-field"><span>{t.name}</span><strong>{profile?.display_name || user.name || "—"}</strong></div><div className="account-field"><span>{t.email}</span><strong>{user.email}</strong></div><div className="account-field"><span>{t.member}</span><strong className="number">{profile?.public_user_no || "—"}</strong></div><label className="country-field">{t.country}<select value={country} onChange={(e)=>setCountry(e.target.value)}><option value="">{t.countryPlaceholder}</option>{countries.map((code)=><option key={code} value={code}>{t[code]}</option>)}</select></label><button className="button primary" onClick={saveCountry} disabled={busy || !country}>{t.save}</button></section>}
           </main>
