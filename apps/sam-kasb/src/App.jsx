@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { auth } from "./auth";
+import { auth, getJWTToken } from "./auth";
 import { ensureAccount, loadDashboard, markNotificationRead, requestRedemption, startTask, updateCountry, updateLanguage, updateDisplayName } from "./data";
 
 const dictionaries = {
@@ -347,8 +347,7 @@ function OfferwallPanel({ t }) {
     let active = true;
     (async () => {
       try {
-        const sessionResult = await auth.getSession();
-        const accessToken = sessionResult?.data?.session?.access_token;
+        const accessToken = await getJWTToken();
         if (!accessToken) throw new Error("No active session");
         const response = await fetch("/api/offerwall-link", {
           method: "GET",
