@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { auth } from "./auth";
-import { ensureAccount, loadDashboard, markNotificationRead, requestRedemption, startTask, updateCountry, updateLanguage } from "./data";
+import { ensureAccount, loadDashboard, markNotificationRead, requestRedemption, startTask, updateCountry, updateLanguage, updateDisplayName } from "./data";
 
 const dictionaries = {
   ar: {
     brand: "سام كسب", tagline: "المهام • الإنجاز • المكافآت", login: "تسجيل الدخول", signup: "إنشاء حساب",
-    name: "الاسم الكامل", email: "البريد الإلكتروني", password: "كلمة المرور", otp: "رمز التحقق",
+    name: "الاسم الكامل", editName: "تعديل الاسم", email: "البريد الإلكتروني", password: "كلمة المرور", otp: "رمز التحقق",
     verify: "تأكيد البريد", send: "متابعة", dashboard: "الرئيسية", tasks: "المهام", wallet: "المحفظة",
     rewards: "المكافآت", account: "حسابي", logout: "تسجيل الخروج", points: "النقاط", cash: "الرصيد النقدي",
     member: "رقم العضوية", country: "البلد", save: "حفظ", activeTasks: "المهام المتاحة",
@@ -26,7 +26,7 @@ const dictionaries = {
   },
   tr: {
     brand: "SAM KASB", tagline: "Görevler • Başarı • Ödüller", login: "Giriş yap", signup: "Hesap oluştur",
-    name: "Ad soyad", email: "E-posta", password: "Şifre", otp: "Doğrulama kodu", verify: "E-postayı doğrula",
+    name: "Ad soyad", editName: "Adı düzenle", email: "E-posta", password: "Şifre", otp: "Doğrulama kodu", verify: "E-postayı doğrula",
     send: "Devam", dashboard: "Ana sayfa", tasks: "Görevler", wallet: "Cüzdan", rewards: "Ödüller",
     account: "Hesabım", logout: "Çıkış yap", points: "Puan", cash: "Nakit bakiye", member: "Üye numarası",
     country: "Ülke", save: "Kaydet", activeTasks: "Mevcut görevler", noTasks: "Şu anda mevcut görev yok.",
@@ -46,7 +46,7 @@ const dictionaries = {
   },
   en: {
     brand: "SAM KASB", tagline: "Tasks • Progress • Rewards", login: "Sign in", signup: "Create account",
-    name: "Full name", email: "Email address", password: "Password", otp: "Verification code",
+    name: "Full name", editName: "Edit name", email: "Email address", password: "Password", otp: "Verification code",
     verify: "Verify email", send: "Continue", dashboard: "Overview", tasks: "Tasks", wallet: "Wallet",
     rewards: "Rewards", account: "My account", logout: "Sign out", points: "Points", cash: "Cash balance",
     member: "Member number", country: "Country", save: "Save", activeTasks: "Available tasks",
@@ -96,6 +96,7 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [country, setCountry] = useState("");
+  const [displayName, setDisplayName] = useState("");
   const [loading, setLoading] = useState(true);
 
   const rtl = lang === "ar";
@@ -103,6 +104,7 @@ export default function App() {
   async function refreshAccount(currentUser) {
     const account = await ensureAccount(currentUser);
     setProfile(account.profile);
+    setDisplayName(account.profile.display_name || currentUser.name || "");
     setCountry(account.profile.country_code || "");
     setLang(["ar", "tr", "en"].includes(account.profile.preferred_language) ? account.profile.preferred_language : "ar");
     const dashboard = await loadDashboard(currentUser.id, account.profile.country_code);
@@ -185,6 +187,21 @@ export default function App() {
     } catch (error) {
       setMessage(errorText(error, dictionaries[nextLanguage]));
     }
+  }
+
+  async function saveDisplayName() {
+    const nextName = displayName.trim();
+    if (!user || nextName.length < 2) {
+      setMessage(lang === "ar" ? "الاسم يجب أن يكون حرفين على الأقل." : lang === "tr" ? "Ad en az 2 karakter olmalı." : "Name must be at least 2 characters.");
+      return;
+    }
+    setBusy(true); setMessage("");
+    try {
+      await updateDisplayName(user.id, nextName);
+      setProfile((old) => ({ ...old, display_name: nextName }));
+      setMessage(lang === "ar" ? "تم تحديث الاسم." : lang === "tr" ? "Ad güncellendi." : "Name updated.");
+    } catch (error) { setMessage(errorText(error, t)); }
+    finally { setBusy(false); }
   }
 
   async function saveCountry() {
@@ -313,7 +330,7 @@ export default function App() {
               return <article className="reward-card" key={r.id}><span className="reward-icon">✧</span><h3>{r.title}</h3><p>{r.cost_points} {t.points}</p><button className="button primary wide" disabled={busy || !enough} onClick={() => redeemReward(r)}>{enough ? t.redeem : t.insufficient}</button></article>;
             })}</div>{!(data?.rewards || []).length && <Empty text={t.noRewards}/>}<p className="muted-note">{t.redemptionNotice}</p><div className="section-title sub-title"><h2>{t.redemptionHistory}</h2></div><div className="list-card">{(data?.redemptions || []).length ? data.redemptions.map((request) => <div className="list-row" key={request.id}><div><strong>{request.points_cost} {t.points}</strong><small>{new Date(request.created_at).toLocaleString()}</small></div><span className="status-tag">{request.status}</span></div>) : <Empty text={t.noRedemptions}/>}</div></section>}
 
-            {view === "account" && <section className="section account-card"><div className="section-title"><h2>{t.account}</h2></div><div className="account-field"><span>{t.name}</span><strong>{profile?.display_name || user.name || "—"}</strong></div><div className="account-field"><span>{t.email}</span><strong>{user.email}</strong></div><div className="account-field"><span>{t.member}</span><strong className="number">{profile?.public_user_no || "—"}</strong></div><label className="country-field">{t.country}<select value={country} onChange={(e)=>setCountry(e.target.value)}><option value="">{t.countryPlaceholder}</option>{countries.map((code)=><option key={code} value={code}>{t[code]}</option>)}</select></label><button className="button primary" onClick={saveCountry} disabled={busy || !country}>{t.save}</button></section>}
+            {view === "account" && <section className="section account-card"><div className="section-title"><h2>{t.account}</h2></div><label className="country-field">{t.editName}<input value={displayName} onChange={(e)=>setDisplayName(e.target.value)} minLength={2} maxLength={80} /></label><button className="button primary" onClick={saveDisplayName} disabled={busy || displayName.trim().length < 2}>{t.save}</button><div className="account-field"><span>{t.email}</span><strong>{user.email}</strong></div><div className="account-field"><span>{t.member}</span><strong className="number">{profile?.public_user_no || "—"}</strong></div><label className="country-field">{t.country}<select value={country} onChange={(e)=>setCountry(e.target.value)}><option value="">{t.countryPlaceholder}</option>{countries.map((code)=><option key={code} value={code}>{t[code]}</option>)}</select></label><button className="button primary" onClick={saveCountry} disabled={busy || !country}>{t.save}</button></section>}
           </main>
         </div>
       )}
