@@ -16,7 +16,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const profileResponse = await fetch(dataApiUrl.replace(/\\/$/, "") + "/profiles?select=id&limit=1", {
+    const profileResponse = await fetch(dataApiUrl.replace(/\/$/, "") + "/profiles?select=id&limit=1", {
       headers: { Authorization: authorization, Accept: "application/json" },
       cache: "no-store",
     });
@@ -26,7 +26,7 @@ export default async function handler(req, res) {
     if (!userId) return res.status(403).json({ error: "Profile not found" });
 
     const expires = String(Math.floor(Date.now() / 1000) + 3600);
-    const message = "offerwall-user-v1\\n" + publicKey + "\\n" + userId + "\\n" + expires;
+    const message = "offerwall-user-v1\n" + publicKey + "\n" + userId + "\n" + expires;
     const signature = createHmac("sha256", secretKey).update(message, "utf8").digest("hex");
     const signedUrl = "https://offerwall.me/offerwall/" + encodeURIComponent(publicKey) + "/" +
       encodeURIComponent(userId) + "?identityExpires=" + expires + "&identitySignature=" + signature;
