@@ -1,4 +1,4 @@
-import { auth } from "./auth";
+import { getJWTToken } from "./auth";
 
 const DATA_API_URL = import.meta.env.VITE_NEON_DATA_API_URL;
 
@@ -8,7 +8,7 @@ function ensureConfig() {
 
 async function request(table, options = {}) {
   ensureConfig();
-  const token = await auth.getJWTToken();
+  const token = await getJWTToken();
   if (!token) throw new Error("سجّل الدخول أولاً.");
 
   const url = DATA_API_URL.replace(/\/$/, "") + "/" + table +
