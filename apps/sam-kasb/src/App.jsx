@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { auth } from "./auth";
-import { ensureAccount, loadDashboard, markNotificationRead, requestRedemption, startTask, updateCountry } from "./data";
+import { ensureAccount, loadDashboard, markNotificationRead, requestRedemption, startTask, updateCountry, updateLanguage } from "./data";
 
 const dictionaries = {
   ar: {
@@ -104,6 +104,7 @@ export default function App() {
     const account = await ensureAccount(currentUser);
     setProfile(account.profile);
     setCountry(account.profile.country_code || "");
+    setLang(["ar", "tr", "en"].includes(account.profile.preferred_language) ? account.profile.preferred_language : "ar");
     const dashboard = await loadDashboard(currentUser.id, account.profile.country_code);
     setData(dashboard);
   }
@@ -175,6 +176,17 @@ export default function App() {
     } finally { setBusy(false); }
   }
 
+  async function changeLanguage(nextLanguage) {
+    setLang(nextLanguage);
+    setMessage("");
+    if (!user) return;
+    try {
+      await updateLanguage(user.id, nextLanguage);
+    } catch (error) {
+      setMessage(errorText(error, dictionaries[nextLanguage]));
+    }
+  }
+
   async function saveCountry() {
     if (!user || !country) return;
     setBusy(true); setMessage("");
@@ -235,7 +247,7 @@ export default function App() {
           <div><strong>SAM KASB</strong><small>{t.tagline}</small></div>
         </div>
         <div className="top-actions">
-          <select className="language" value={lang} onChange={(e) => setLang(e.target.value)} aria-label="Language">
+          <select className="language" value={lang} onChange={(e) => changeLanguage(e.target.value)} aria-label="Language">
             <option value="ar">العربية</option><option value="tr">Türkçe</option><option value="en">English</option>
           </select>
           {user ? <button className="button ghost" onClick={signOut} disabled={busy}>{t.logout}</button> : null}
