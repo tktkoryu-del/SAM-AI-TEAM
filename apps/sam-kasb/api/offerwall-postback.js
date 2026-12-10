@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { neon } from "@neondatabase/serverless";
+import { Pool } from "@neondatabase/serverless";
 
 function readPayload(req) {
   if (req.body && typeof req.body === "object") return req.body;
@@ -30,7 +30,7 @@ export default async function handler(req, res) {
   const status = Number(data.status);
 
   if (!/^[0-9a-f-]{36}$/i.test(userId) || !transId || transId.length > 180 ||
-      !/^(?:0|[1-9][0-9]*)(?:\\.0+)?$/.test(rewardRaw) ||
+      !/^(?:0|[1-9][0-9]*)(?:\.0+)?$/.test(rewardRaw) ||
       !Number.isSafeInteger(Number(rewardRaw)) || Number(rewardRaw) < 1 ||
       ![1, 2].includes(status) || !/^[a-f0-9]{32}$/.test(signature)) {
     return res.status(400).send("invalid postback");
@@ -42,17 +42,18 @@ export default async function handler(req, res) {
     return res.status(403).send("invalid signature");
   }
 
+  const pool = new Pool({ connectionString: databaseUrl, max: 1 });
   try {
-    const sql = neon(databaseUrl);
-    const points = Number(rewardRaw);
     const payload = JSON.stringify(data);
-    const rows = await sql`SELECT public.sam_offerwall_apply_postback(
-      ${transId}, ${userId}::uuid, ${points}::bigint, ${status}::integer,
-      ${String(data.offer_name || "")}, ${String(data.offer_type || "")}, ${payload}::jsonb
-    ) AS result`;
-    if (!rows?.[0]?.result) return res.status(500).send("postback processing failed");
+    const result = await pool.query(
+      "SELECT public.sam_offerwall_apply_postback($1,$2::uuid,$3::bigint,$4::integer,$5,$6,$7::jsonb) AS result",
+      [transId, userId, Number(rewardRaw), status, String(data.offer_name || ""), String(data.offer_type || ""), payload]
+    );
+    if (!result.rows?.[0]?.result) return res.status(500).send("postback processing failed");
     return res.status(200).send("ok");
   } catch {
     return res.status(500).send("postback processing failed");
+  } finally {
+    await pool.end().catch(() => {});
   }
 }
