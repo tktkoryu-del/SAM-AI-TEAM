@@ -161,3 +161,14 @@ export async function updateLanguage(userId, language) {
     body: { preferred_language: language },
   });
 }
+
+export async function updateDisplayName(userId, displayName) {
+  const name = String(displayName || "").trim();
+  if (name.length < 2 || name.length > 80) throw new Error("Name must be between 2 and 80 characters.");
+  return request("profiles", {
+    method: "PATCH",
+    query: "id=eq." + encodeURIComponent(userId),
+    returning: true,
+    body: { display_name: name },
+  });
+}
