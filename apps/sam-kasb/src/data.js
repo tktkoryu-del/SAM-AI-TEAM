@@ -149,3 +149,15 @@ export async function requestRedemption(rewardId) {
     body: { p_reward_id: rewardId },
   });
 }
+
+export async function updateLanguage(userId, language) {
+  if (!["ar", "tr", "en"].includes(language)) {
+    throw new Error("Unsupported language.");
+  }
+  return request("profiles", {
+    method: "PATCH",
+    query: "id=eq." + encodeURIComponent(userId),
+    returning: true,
+    body: { preferred_language: language },
+  });
+}
