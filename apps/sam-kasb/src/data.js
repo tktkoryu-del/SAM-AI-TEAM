@@ -45,35 +45,30 @@ async function request(table, options = {}) {
 
 export async function ensureAccount(user) {
   const id = user.id;
-  let rows = await request("profiles", {
-    query: "select=id,public_user_no,display_name,country_code,preferred_language&id=eq." + encodeURIComponent(id),
-  });
+  const profileQuery = "select=id,public_user_no,display_name,country_code,preferred_language&id=eq." + encodeURIComponent(id);
+  let rows = await request("profiles", { query: profileQuery });
   let profile = rows?.[0] || null;
 
   if (!profile) {
-    for (let attempt = 0; attempt < 6 && !profile; attempt += 1) {
-      const publicNo = String(Math.floor(10000000 + Math.random() * 90000000));
-      try {
-        const inserted = await request("profiles", {
-          method: "POST",
-          returning: true,
-          body: [{
-            id,
-            public_user_no: publicNo,
-            display_name: user.name || user.email?.split("@")[0] || "SAM User",
-            preferred_language: "ar",
-          }],
-        });
-        profile = inserted?.[0] || null;
-      } catch (error) {
-        if (error.code !== "23505" && error.status !== 409) throw error;
-        rows = await request("profiles", {
-          query: "select=id,public_user_no,display_name,country_code,preferred_language&id=eq." + encodeURIComponent(id),
-        });
-        profile = rows?.[0] || null;
-      }
+    try {
+      // The database trigger allocates the unique 8-digit public number.
+      const inserted = await request("profiles", {
+        method: "POST",
+        returning: true,
+        body: [{
+          id,
+          display_name: user.name || user.email?.split("@")[0] || "SAM User",
+          preferred_language: "ar",
+        }],
+      });
+      profile = inserted?.[0] || null;
+    } catch (error) {
+      // A parallel sign-in may have created the profile first; fetch it.
+      if (error.code !== "23505" && error.status !== 409) throw error;
+      rows = await request("profiles", { query: profileQuery });
+      profile = rows?.[0] || null;
     }
-    if (!profile) throw new Error("تعذر إنشاء رقم العضوية. أعد المحاولة.");
+    if (!profile) throw new Error("تعذر إنشاء الملف الشخصي. أعد المحاولة.");
   }
 
   const walletRows = await request("wallet_accounts", {
@@ -81,13 +76,22 @@ export async function ensureAccount(user) {
   });
   let wallet = walletRows?.[0] || null;
   if (!wallet) {
-    const created = await request("wallet_accounts", {
-      method: "POST",
-      returning: true,
-      body: [{ user_id: id, points_balance: 0, cash_balance_minor: 0 }],
-    });
-    wallet = created?.[0] || null;
+    try {
+      const created = await request("wallet_accounts", {
+        method: "POST",
+        returning: true,
+        body: [{ user_id: id, points_balance: 0, cash_balance_minor: 0 }],
+      });
+      wallet = created?.[0] || null;
+    } catch (error) {
+      if (error.code !== "23505" && error.status !== 409) throw error;
+      const retry = await request("wallet_accounts", {
+        query: "select=user_id,points_balance,cash_balance_minor,currency&user_id=eq." + encodeURIComponent(id),
+      });
+      wallet = retry?.[0] || null;
+    }
   }
+  if (!wallet) throw new Error("تعذر إنشاء المحفظة. أعد المحاولة.");
   return { profile, wallet };
 }
 
@@ -99,16 +103,18 @@ export async function loadDashboard(userId, countryCode) {
     request("tasks", { query: "select=id,title,description,task_type,reward_points,countries,terms,created_at&status=eq.active&order=created_at.desc" }),
     request("task_submissions", { query: "select=id,task_id,status,created_at,submitted_at&user_id=eq." + userFilter + "&order=created_at.desc&limit=30" }),
     request("notifications", { query: "select=id,title,body,read_at,created_at&user_id=eq." + userFilter + "&order=created_at.desc&limit=8" }),
+    request("redemption_requests", { query: "select=id,reward_id,points_cost,country_code,status,created_at,reviewed_at&user_id=eq." + userFilter + "&order=created_at.desc&limit=20" }),
     countryCode ? request("reward_catalog", { query: "select=id,title,reward_type,cost_points,cash_value_minor,currency,country_code&status=eq.active&country_code=eq." + encodeURIComponent(countryCode) }) : Promise.resolve([]),
   ];
 
-  const [walletRows, transactions, tasks, submissions, notifications, rewards] = await Promise.all(requests);
+  const [walletRows, transactions, tasks, submissions, notifications, redemptions, rewards] = await Promise.all(requests);
   return {
     wallet: walletRows?.[0] || { points_balance: 0, cash_balance_minor: 0, currency: "USD" },
     transactions: transactions || [],
     tasks: tasks || [],
     submissions: submissions || [],
     notifications: notifications || [],
+    redemptions: redemptions || [],
     rewards: rewards || [],
   };
 }
@@ -135,5 +141,11 @@ export async function markNotificationRead(id) {
     method: "PATCH",
     query: "id=eq." + encodeURIComponent(id),
     body: { read_at: new Date().toISOString() },
+  });
+}
+export async function requestRedemption(rewardId) {
+  return request("rpc/request_redemption", {
+    method: "POST",
+    body: { p_reward_id: rewardId },
   });
 }
