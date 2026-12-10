@@ -22,7 +22,7 @@ const dictionaries = {
     taskReward: "المكافأة", noCountry: "اختر بلدك لعرض المهام والمكافآت المؤهلة.",
     redemptionNotice: "طلب المكافأة يخصم نقاطها عند إرساله ويدخل المراجعة؛ هذا لا يعني أن الدفع تم. لا توجد جهة صرف مفعّلة حالياً.",
     redeem: "اطلب المكافأة", redemptionSent: "تم تسجيل طلب المكافأة وإحالته للمراجعة.", redemptionHistory: "طلباتي السابقة", noRedemptions: "لا توجد طلبات مكافآت بعد.", insufficient: "نقاطك غير كافية لهذه المكافأة.",
-    cashUnavailable: "قيمة الرصيد النقدي صفر حتى وصول مكافآت موثقة."
+    cashUnavailable: "قيمة الرصيد النقدي صفر حتى وصول مكافآت موثقة.", offerwallTitle: "مركز المهام والعروض", offerwallIntro: "العروض والاستبيانات ومشاهدة الإعلانات والروابط والمهام من مزود خارجي واحد.", offerwallLoading: "جارٍ فتح مركز المهام…", offerwallPending: "مركز المهام جاهز للربط، لكن بيانات مزود Offerwall.me لم تُضف بعد.", offerwallError: "تعذر تحميل مركز المهام. أعد المحاولة لاحقاً."
   },
   tr: {
     brand: "SAM KASB", tagline: "Görevler • Başarı • Ödüller", login: "Giriş yap", signup: "Hesap oluştur",
@@ -42,7 +42,7 @@ const dictionaries = {
     GB: "Birleşik Krallık", US: "ABD", taskReward: "Ödül", noCountry: "Uygun görevleri görmek için ülkenizi seçin.",
     redemptionNotice: "Ödül isteğinde puanlar talep sırasında düşülür ve incelemeye alınır; bu, ödemenin yapıldığı anlamına gelmez. Şu anda etkin bir ödeme sağlayıcısı yok.",
     redeem: "Ödül iste", redemptionSent: "Ödül isteği incelemeye kaydedildi.", redemptionHistory: "Önceki isteklerim", noRedemptions: "Henüz ödül isteği yok.", insufficient: "Bu ödül için yeterli puanınız yok.",
-    cashUnavailable: "Doğrulanmış ödül yok; nakit bakiye sıfır."
+    cashUnavailable: "Doğrulanmış ödül yok; nakit bakiye sıfır.", offerwallTitle: "Görev ve Teklif Merkezi", offerwallIntro: "Tek bir sağlayıcıdan teklifler, anketler, reklam izleme, bağlantılar ve görevler.", offerwallLoading: "Görev merkezi açılıyor…", offerwallPending: "Görev merkezi hazır; ancak Offerwall.me sağlayıcı bilgileri henüz eklenmedi.", offerwallError: "Görev merkezi yüklenemedi. Daha sonra tekrar deneyin."
   },
   en: {
     brand: "SAM KASB", tagline: "Tasks • Progress • Rewards", login: "Sign in", signup: "Create account",
@@ -65,7 +65,7 @@ const dictionaries = {
     taskReward: "Reward", noCountry: "Choose your country to see eligible tasks and rewards.",
     redemptionNotice: "Submitting a reward request deducts its points and sends it for review; this does not mean payment has been made. No payout provider is active yet.",
     redeem: "Request reward", redemptionSent: "Reward request submitted for review.", redemptionHistory: "Previous requests", noRedemptions: "No reward requests yet.", insufficient: "You do not have enough points for this reward.",
-    cashUnavailable: "Cash balance is zero until verified rewards are received."
+    cashUnavailable: "Cash balance is zero until verified rewards are received.", offerwallTitle: "Tasks & Offers Center", offerwallIntro: "Offers, surveys, ad views, shortlinks, and tasks from one provider.", offerwallLoading: "Opening task center…", offerwallPending: "The task center is ready to connect, but Offerwall.me credentials have not been added yet.", offerwallError: "Could not load the task center. Try again later."
   }
 };
 
@@ -321,7 +321,7 @@ export default function App() {
               <section className="section"><div className="section-title"><h2>{t.notices}</h2></div><Notifications items={data?.notifications || []} t={t} onRead={readNotification}/></section>
             </>}
 
-            {view === "tasks" && <section className="section"><div className="section-title"><h2>{t.activeTasks}</h2></div><TaskList tasks={data?.tasks || []} submissions={activeSubmissionIds} onStart={beginTask} t={t} busy={busy}/><div className="section-title sub-title"><h2>{t.submissions}</h2></div><div className="list-card">{(data?.submissions || []).length ? data.submissions.map((s) => <div className="list-row" key={s.id}><span>{s.task_id.slice(0,8)}</span><span className="status-tag">{s.status}</span></div>) : <Empty text={t.noSubmissions}/>}</div></section>}
+            {view === "tasks" && <><section className="section offerwall-section"><div className="section-title"><h2>{t.offerwallTitle}</h2></div><p className="muted-note">{t.offerwallIntro}</p><OfferwallPanel t={t} /></section><section className="section"><div className="section-title"><h2>{t.activeTasks}</h2></div><TaskList tasks={data?.tasks || []} submissions={activeSubmissionIds} onStart={beginTask} t={t} busy={busy}/><div className="section-title sub-title"><h2>{t.submissions}</h2></div><div className="list-card">{(data?.submissions || []).length ? data.submissions.map((s) => <div className="list-row" key={s.id}><span>{s.task_id.slice(0,8)}</span><span className="status-tag">{s.status}</span></div>) : <Empty text={t.noSubmissions}/>}</div></section></>}
 
             {view === "wallet" && <><Stats data={data} t={t}/><section className="section"><div className="section-title"><h2>{t.history}</h2></div><div className="list-card">{(data?.transactions || []).length ? data.transactions.map((tx) => <div className="list-row" key={tx.id}><div><strong>{tx.description || tx.kind}</strong><small>{new Date(tx.created_at).toLocaleString()}</small></div><div className="delta">{Number(tx.points_delta || 0) !== 0 ? <span>{Number(tx.points_delta) > 0 ? "+" : ""}{tx.points_delta} {t.points}</span> : null}{Number(tx.cash_delta_minor || 0) !== 0 ? <small className="delta-cash">{Number(tx.cash_delta_minor) > 0 ? "+" : ""}{money(tx.cash_delta_minor, tx.currency)}</small> : null}</div></div>) : <Empty text={t.noTransactions}/>}</div><p className="muted-note">{t.redemptionNotice}</p></section></>}
 
@@ -337,6 +337,45 @@ export default function App() {
       <footer className="footer"><span>© {new Date().getFullYear()} SAM KASB</span><span>{t.secure}</span></footer>
     </div>
   );
+}
+
+function OfferwallPanel({ t }) {
+  const [url, setUrl] = useState("");
+  const [status, setStatus] = useState("loading");
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const sessionResult = await auth.getSession();
+        const accessToken = sessionResult?.data?.session?.access_token;
+        if (!accessToken) throw new Error("No active session");
+        const response = await fetch("/api/offerwall-link", {
+          method: "GET",
+          headers: { Authorization: "Bearer " + accessToken, Accept: "application/json" },
+          cache: "no-store",
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          if (response.status === 503) {
+            if (active) setStatus("pending");
+            return;
+          }
+          throw new Error(payload?.error || "Offerwall request failed");
+        }
+        if (!payload?.url) throw new Error("Missing offerwall URL");
+        if (active) { setUrl(payload.url); setStatus("ready"); }
+      } catch {
+        if (active) setStatus("error");
+      }
+    })();
+    return () => { active = false; };
+  }, []);
+
+  if (status === "loading") return <div className="offerwall-state">{t.offerwallLoading}</div>;
+  if (status === "pending") return <div className="empty-state"><span>◌</span><p>{t.offerwallPending}</p></div>;
+  if (status === "error") return <div className="empty-state"><span>!</span><p>{t.offerwallError}</p></div>;
+  return <div className="offerwall-frame"><iframe src={url} title="SAM KASB Offerwall" loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allow="fullscreen" /></div>;
 }
 
 function Stats({data,t}) {
