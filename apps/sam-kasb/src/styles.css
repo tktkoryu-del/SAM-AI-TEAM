@@ -139,3 +139,9 @@ input:focus, select:focus { border-color:var(--lime); box-shadow:0 0 0 3px #c7f3
   .footer { flex-direction:column; }
   .language { min-width:90px; }
 }
+
+.offerwall-section { overflow: hidden; }
+.offerwall-frame { margin-top: 14px; overflow: hidden; border-radius: 14px; background: #fff; border: 1px solid var(--line); }
+.offerwall-frame iframe { display: block; width: 100%; height: 820px; min-height: 70vh; border: 0; background: #fff; }
+.offerwall-state { min-height: 150px; display: grid; place-items: center; color: var(--muted); }
+@media (max-width: 900px) { .nav-list { grid-template-columns: repeat(5, minmax(0,1fr)); } }
